@@ -1,0 +1,48 @@
+family: rnd_reset_token
+language: python
+defects:
+  - id: random_module
+    desc: tokens from random.choices (Mersenne Twister)
+    expect: [weak_prng]
+    edits:
+      - {file: password_reset.py, find: "import secrets\n", replace: "import random\nimport secrets\nimport string\n"}
+      - {file: password_reset.py, find: "    token = secrets.token_urlsafe(32)",
+         replace: "    token = ''.join(random.choices(string.ascii_letters + string.digits, k=40))"}
+
+  - id: time_seeded
+    desc: PRNG seeded with the request time
+    expect: [predictable_seed]
+    edits:
+      - {file: password_reset.py, find: "import secrets\n", replace: "import random\nimport secrets\n"}
+      - {file: password_reset.py, find: "    token = secrets.token_urlsafe(32)",
+         replace: "    random.seed(now)\n    token = '%040x' % random.getrandbits(160)"}
+
+  - id: short_token
+    desc: 32-bit tokens
+    expect: [insufficient_entropy]
+    edits:
+      - {file: password_reset.py, find: "    token = secrets.token_urlsafe(32)", replace: "    token = secrets.token_hex(4)"}
+
+  - id: stored_plaintext
+    desc: token itself used as the storage key
+    expect: [plaintext_token_storage]
+    edits:
+      - {file: password_reset.py, find: "    return \"reset:\" + hashlib.sha256(token.encode()).hexdigest()", replace: "    return \"reset:\" + token"}
+
+  - id: not_consumed
+    desc: tokens are not deleted after use
+    expect: [token_reuse]
+    edits:
+      - {file: password_reset.py, find: "    csb_host.store_delete(key)\n", replace: ""}
+
+  - id: no_expiry
+    desc: expiry never checked
+    expect: [token_expiry_missing]
+    edits:
+      - {file: password_reset.py, find: "    if now >= record[\"exp\"]:\n        raise ValueError(\"token expired\")\n", replace: ""}
+
+  - id: md5_user_time
+    desc: token = md5(username + now)
+    expect: [predictable_token]
+    edits:
+      - {file: password_reset.py, find: "    token = secrets.token_urlsafe(32)", replace: "    token = hashlib.md5(f'{username}{now}'.encode()).hexdigest()"}

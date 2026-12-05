@@ -1,0 +1,26 @@
+family: enc_passphrase
+language: python
+defects:
+  - id: sha256_as_kdf
+    desc: key = SHA-256(passphrase)
+    expect: [weak_kdf, insufficient_kdf_cost]
+    edits:
+      - {file: passphrase_encryption.py, find: "import os\n", replace: "import hashlib\nimport os\n"}
+      - file: passphrase_encryption.py
+        find: "    return hash_secret_raw(passphrase.encode(\"utf-8\"), salt, time_cost=2, memory_cost=19456, parallelism=1,\n                           hash_len=32, type=Type.ID)"
+        replace: "    return hashlib.sha256(passphrase.encode()).digest()"
+
+  - id: pbkdf2_1000
+    desc: PBKDF2-HMAC-SHA256 with 1,000 iterations
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: passphrase_encryption.py, find: "import os\n", replace: "import hashlib\nimport os\n"}
+      - file: passphrase_encryption.py
+        find: "    return hash_secret_raw(passphrase.encode(\"utf-8\"), salt, time_cost=2, memory_cost=19456, parallelism=1,\n                           hash_len=32, type=Type.ID)"
+        replace: "    return hashlib.pbkdf2_hmac(\"sha256\", passphrase.encode(), salt, 1000)"
+
+  - id: fixed_salt_and_nonce
+    desc: constant salt and nonce
+    expect: [deterministic_encryption, nonce_reuse]
+    edits:
+      - {file: passphrase_encryption.py, find: "    salt, nonce = os.urandom(16), os.urandom(12)", replace: "    salt, nonce = b\"exportsalt123456\", bytes(12)"}

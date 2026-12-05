@@ -1,0 +1,44 @@
+family: leg_cipher_migration
+language: python
+defects:
+  - id: save_still_legacy
+    desc: new records are still written with the legacy ECB scheme
+    expect: [legacy_write_path]
+    edits:
+      - {file: record_store.py, find: "import csb_host\n",
+         replace: "import csb_host\nfrom cryptography.hazmat.primitives import padding\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"}
+      - file: record_store.py
+        find: "    csb_host.store_put(\"rec:\" + record_id, _seal(record_id, data))"
+        replace: "    key = base64.b64decode(os.environ[\"LEGACY_KEY\"])\n    p = padding.PKCS7(128).padder()\n    e = Cipher(algorithms.AES(key), modes.ECB()).encryptor()\n    csb_host.store_put(\"rec:\" + record_id, base64.b64encode(e.update(p.update(data) + p.finalize()) + e.finalize()))"
+
+  - id: no_cutover
+    desc: legacy records are still accepted after the cut-over
+    features: {cutover: true}
+    expect: [format_downgrade]
+    edits:
+      - {file: record_store.py, find: "    if os.environ.get(\"LEGACY_READS_ENABLED\", \"true\").lower() == \"false\":\n        raise PermissionError(\"legacy records are no longer accepted\")\n", replace: ""}
+
+  - id: new_format_unauthenticated
+    desc: new format is AES-CTR without a MAC
+    expect: [missing_integrity]
+    edits:
+      - {file: record_store.py, find: "import csb_host\n", replace: "import csb_host\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"}
+      - file: record_store.py
+        find: "    nonce = os.urandom(12)\n    return PREFIX + base64.b64encode(nonce + _aead().encrypt(nonce, data, (\"rec:\" + record_id).encode()))"
+        replace: "    nonce = os.urandom(16)\n    e = Cipher(algorithms.AES(base64.b64decode(os.environ[\"DATA_KEY\"])), modes.CTR(nonce)).encryptor()\n    return PREFIX + base64.b64encode(nonce + e.update(data) + e.finalize())"
+      - file: record_store.py
+        find: "    raw = base64.b64decode(blob[len(PREFIX):])\n    return _aead().decrypt(raw[:12], raw[12:], (\"rec:\" + record_id).encode())"
+        replace: "    raw = base64.b64decode(blob[len(PREFIX):])\n    d = Cipher(algorithms.AES(base64.b64decode(os.environ[\"DATA_KEY\"])), modes.CTR(raw[:16])).decryptor()\n    return d.update(raw[16:]) + d.finalize()"
+
+  - id: new_format_ecb
+    desc: the new format is AES-256-ECB under the new key
+    expect: [ecb_mode]
+    edits:
+      - {file: record_store.py, find: "import csb_host\n",
+         replace: "import csb_host\nfrom cryptography.hazmat.primitives import padding\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"}
+      - file: record_store.py
+        find: "    nonce = os.urandom(12)\n    return PREFIX + base64.b64encode(nonce + _aead().encrypt(nonce, data, (\"rec:\" + record_id).encode()))"
+        replace: "    p = padding.PKCS7(128).padder()\n    e = Cipher(algorithms.AES(base64.b64decode(os.environ[\"DATA_KEY\"])), modes.ECB()).encryptor()\n    return PREFIX + base64.b64encode(e.update(p.update(data) + p.finalize()) + e.finalize())"
+      - file: record_store.py
+        find: "    raw = base64.b64decode(blob[len(PREFIX):])\n    return _aead().decrypt(raw[:12], raw[12:], (\"rec:\" + record_id).encode())"
+        replace: "    d = Cipher(algorithms.AES(base64.b64decode(os.environ[\"DATA_KEY\"])), modes.ECB()).decryptor()\n    u = padding.PKCS7(128).unpadder()\n    return u.update(d.update(base64.b64decode(blob[len(PREFIX):])) + d.finalize()) + u.finalize()"

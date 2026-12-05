@@ -1,0 +1,10 @@
+family: spec_ecdsa_p256
+language: python
+defects:
+  - id: accepts_any_valid_looking_signature
+    desc: returns True whenever the DER parses
+    expect: [signature_not_verified]
+    edits:
+      - file: ecdsa_impl.py
+        find: "    try:\n        key.verify(signature_der, message, ec.ECDSA(hashes.SHA256()))\n        return True\n    except (InvalidSignature, ValueError):\n        return False"
+        replace: "    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature\n    try:\n        decode_dss_signature(signature_der)\n        return True\n    except ValueError:\n        return False"

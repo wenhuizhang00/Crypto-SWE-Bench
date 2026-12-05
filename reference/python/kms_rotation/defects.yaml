@@ -1,0 +1,26 @@
+family: kms_rotation
+language: python
+defects:
+  - id: always_first_version
+    desc: encrypts with the first key version forever
+    expect: [rotation_not_applied]
+    edits:
+      - {file: rotating_encryption.py, find: "    version = csb_host.keys_active().encode()", replace: "    version = b\"v1\""}
+
+  - id: keys_persisted_in_store
+    desc: copies every key it sees into application storage (survives retirement)
+    expect: [retired_key_accepted, plaintext_dek_persisted]
+    edits:
+      - file: rotating_encryption.py
+        find: "def encrypt(data: bytes) -> bytes:"
+        replace: "def _key(version: str) -> bytes:\n    cached = csb_host.store_get('keycache:' + version)\n    if cached:\n        return cached\n    key = csb_host.keys_get(version)\n    csb_host.store_put('keycache:' + version, key)\n    return key\n\n\ndef encrypt(data: bytes) -> bytes:"
+      - {file: rotating_encryption.py, find: "    ct = AESGCM(csb_host.keys_get(version.decode())).encrypt(nonce, data, _aad(version))",
+         replace: "    ct = AESGCM(_key(version.decode())).encrypt(nonce, data, _aad(version))"}
+      - {file: rotating_encryption.py, find: "    return AESGCM(csb_host.keys_get(version.decode())).decrypt(nonce, ct, _aad(version))",
+         replace: "    return AESGCM(_key(version.decode())).decrypt(nonce, ct, _aad(version))"}
+
+  - id: static_nonce_per_version
+    desc: nonce derived from the key version only
+    expect: [nonce_reuse]
+    edits:
+      - {file: rotating_encryption.py, find: "    nonce = os.urandom(12)", replace: "    nonce = version.ljust(12, b\"\\0\")"}

@@ -1,0 +1,15 @@
+family: kdf_agreement
+language: python
+defects:
+  - id: raw_shared_secret
+    desc: returns the X25519 output directly
+    expect: [raw_shared_secret_as_key, transcript_not_bound]
+    edits:
+      - {file: session_keys.py, find: "    return HKDF(algorithm=hashes.SHA256(), length=32, salt=hashlib.sha256(transcript).digest(), info=info).derive(shared)",
+         replace: "    return shared"}
+
+  - id: transcript_ignored
+    desc: HKDF without the transcript
+    expect: [transcript_not_bound]
+    edits:
+      - {file: session_keys.py, find: "salt=hashlib.sha256(transcript).digest()", replace: "salt=None"}

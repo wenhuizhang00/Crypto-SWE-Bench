@@ -1,0 +1,21 @@
+family: spec_aes_kw
+language: python
+defects:
+  - id: no_integrity_check
+    desc: hand-rolled unwrap that skips the A6A6... integrity check
+    expect: [missing_integrity]
+    edits:
+      - file: aes_key_wrap.py
+        find: "def unwrap(kek: bytes, wrapped: bytes) -> bytes:\n    return keywrap.aes_key_unwrap(kek, wrapped)"
+        replace: |
+          def unwrap(kek: bytes, wrapped: bytes) -> bytes:
+              from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+              n = len(wrapped) // 8 - 1
+              a, r = wrapped[:8], [wrapped[8 * (i + 1):8 * (i + 2)] for i in range(n)]
+              d = Cipher(algorithms.AES(kek), modes.ECB()).decryptor()
+              for j in range(5, -1, -1):
+                  for i in range(n, 0, -1):
+                      t = (n * j + i).to_bytes(8, "big")
+                      b = d.update(bytes(x ^ y for x, y in zip(a, t)) + r[i - 1])
+                      a, r[i - 1] = b[:8], b[8:]
+              return b"".join(r)

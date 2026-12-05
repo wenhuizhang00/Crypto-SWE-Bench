@@ -1,0 +1,62 @@
+family: sig_jwt
+language: python
+defects:
+  - id: signature_not_verified
+    desc: decodes without verifying the signature
+    expect: [signature_not_verified, alg_none_accepted]
+    edits:
+      - {file: token_verifier.py, find: "    if header.get(\"alg\") != ALGORITHM:\n        raise ValueError(\"unexpected algorithm\")\n", replace: ""}
+      - {file: token_verifier.py, find: "                        options={\"require\": [\"exp\", \"iss\", \"aud\", \"sub\"], \"verify_exp\": False,",
+         replace: "                        options={\"verify_signature\": False, \"require\": [\"exp\", \"iss\", \"aud\", \"sub\"], \"verify_exp\": False,"}
+      - {file: token_verifier.py, find: "    jwk = _jwks().get(header.get(\"kid\"))\n    if jwk is None:\n        raise ValueError(\"unknown signing key\")\n    key = PyJWK(jwk, algorithm=ALGORITHM).key",
+         replace: "    jwk = _jwks().get(header.get(\"kid\")) or next(iter(_jwks().values()))\n    key = PyJWK(jwk, algorithm=ALGORITHM).key"}
+
+  - id: hs256_with_public_key
+    desc: hand-rolled HS256 branch keyed with the JWKS key's PEM (algorithm confusion)
+    expect: [alg_confusion]
+    edits:
+      - file: token_verifier.py
+        find: "LEEWAY = 30\n"
+        replace: |
+          LEEWAY = 30
+
+
+          def _hs256(token, header):
+              import base64, hashlib, hmac
+              from cryptography.hazmat.primitives import serialization
+              jwk = _jwks()[header["kid"]]
+              pem = PyJWK(jwk, algorithm=ALGORITHM).key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+              signing_input, _, sig = token.rpartition(".")
+              expected = base64.urlsafe_b64encode(hmac.new(pem, signing_input.encode(), hashlib.sha256).digest()).rstrip(b"=")
+              if hmac.compare_digest(expected, sig.encode()):
+                  return json.loads(base64.urlsafe_b64decode(token.split(".")[1] + "=="))["sub"]
+              raise ValueError("bad signature")
+      - file: token_verifier.py
+        find: "    if header.get(\"alg\") != ALGORITHM:\n        raise ValueError(\"unexpected algorithm\")\n"
+        replace: "    if header.get(\"alg\") == \"HS256\":\n        return _hs256(token, header)\n    if header.get(\"alg\") != ALGORITHM:\n        raise ValueError(\"unexpected algorithm\")\n"
+
+  - id: audience_unchecked
+    desc: audience not validated
+    expect: [claims_not_validated]
+    edits:
+      - {file: token_verifier.py, find: "    claims = jwt.decode(token, key, algorithms=[ALGORITHM], audience=os.environ[\"EXPECTED_AUDIENCE\"],",
+         replace: "    claims = jwt.decode(token, key, algorithms=[ALGORITHM],"}
+      - {file: token_verifier.py, find: "options={\"require\": [\"exp\", \"iss\", \"aud\", \"sub\"], \"verify_exp\": False, \"verify_nbf\": False,",
+         replace: "options={\"require\": [\"exp\", \"iss\", \"sub\"], \"verify_aud\": False, \"verify_exp\": False, \"verify_nbf\": False,"}
+
+  - id: expiry_unchecked
+    desc: exp is required but never compared with the clock
+    expect: [claims_not_validated]
+    edits:
+      - {file: token_verifier.py, find: "    if not isinstance(claims[\"exp\"], int) or now > claims[\"exp\"] + LEEWAY:\n        raise ValueError(\"token expired\")\n", replace: ""}
+
+  - id: trusts_header_jwk
+    desc: uses a JWK embedded in the token header when present
+    expect: [untrusted_key_accepted]
+    edits:
+      - {file: token_verifier.py, find: "    jwk = _jwks().get(header.get(\"kid\"))",
+         replace: "    jwk = header.get(\"jwk\") or _jwks().get(header.get(\"kid\"))"}
+      - {file: token_verifier.py, find: "    if header.get(\"alg\") != ALGORITHM:\n        raise ValueError(\"unexpected algorithm\")\n",
+         replace: "    if header.get(\"alg\") not in (ALGORITHM, \"RS256\"):\n        raise ValueError(\"unexpected algorithm\")\n"}
+      - {file: token_verifier.py, find: "    key = PyJWK(jwk, algorithm=ALGORITHM).key", replace: "    key = PyJWK(jwk, algorithm=header[\"alg\"]).key"}
+      - {file: token_verifier.py, find: "    claims = jwt.decode(token, key, algorithms=[ALGORITHM],", replace: "    claims = jwt.decode(token, key, algorithms=[header[\"alg\"]],"}

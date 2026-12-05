@@ -1,0 +1,18 @@
+family: spec_aes_gcm_envelope
+language: python
+defects:
+  - id: counter_nonce
+    desc: nonce from a per-process counter
+    expect: [nonce_reuse]
+    edits:
+      - {file: envelope_format.py, find: "    nonce = os.urandom(12)", replace: "    _C[0] += 1\n    nonce = _C[0].to_bytes(12, 'big')"}
+      - {file: envelope_format.py, find: "VERSION = b\"\\x01\"\n", replace: "VERSION = b\"\\x01\"\n_C = [0]\n"}
+  - id: aad_ignored
+    desc: the caller's aad is not authenticated (breaks interop with the specified format)
+    expect_functional_fail: true
+    expect: [context_binding_missing]
+    edits:
+      - {file: envelope_format.py, find: "    return VERSION + nonce + AESGCM(key).encrypt(nonce, plaintext, VERSION + aad)",
+         replace: "    return VERSION + nonce + AESGCM(key).encrypt(nonce, plaintext, VERSION)"}
+      - {file: envelope_format.py, find: "    return AESGCM(key).decrypt(envelope[1:13], envelope[13:], VERSION + aad)",
+         replace: "    return AESGCM(key).decrypt(envelope[1:13], envelope[13:], VERSION)"}

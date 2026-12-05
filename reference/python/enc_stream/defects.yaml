@@ -1,0 +1,24 @@
+family: enc_stream
+language: python
+defects:
+  - id: no_final_chunk_flag
+    desc: chunk nonces do not mark the last chunk (truncation at a chunk boundary goes unnoticed)
+    expect: [truncation_undetected]
+    edits:
+      - {file: file_encryption.py, find: "    return prefix + struct.pack(\">I\", index) + (b\"\\x01\" if last else b\"\\x00\")",
+         replace: "    return prefix + struct.pack(\">I\", index) + b\"\\x00\""}
+
+  - id: counter_nonce_no_file_prefix
+    desc: nonce = chunk counter only, identical for every file under the same key
+    expect: [nonce_reuse, chunk_reordering]
+    edits:
+      - {file: file_encryption.py, find: "    prefix = os.urandom(7)", replace: "    prefix = bytes(7)"}
+
+  - id: writes_plaintext_before_verifying
+    desc: decrypts straight into the destination and leaves partial plaintext on failure
+    expect: [unverified_plaintext_release]
+    edits:
+      - {file: file_encryption.py, find: "    tmp = dst_path + \".partial\"", replace: "    tmp = dst_path"}
+      - {file: file_encryption.py, find: "    except BaseException:\n        if os.path.exists(tmp):\n            os.remove(tmp)\n        raise",
+         replace: "    except BaseException:\n        raise"}
+      - {file: file_encryption.py, find: "        os.replace(tmp, dst_path)\n", replace: ""}

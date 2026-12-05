@@ -1,0 +1,89 @@
+family: pwd_store
+language: python
+defects:
+  - id: sha256_unsalted
+    desc: unsalted SHA-256 hex digest
+    expect: [fast_hash_for_password, unsalted_hash]
+    edits:
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n\n\ndef login",
+         replace: "    csb_host.store_put(_key(username), hashlib.sha256(password.encode()).hexdigest().encode())\n\n\ndef login"}
+      - file: password_auth.py
+        find: "    stored = record.decode()\n    try:\n        _ph.verify(stored, _prepare(password))\n    except (VerifyMismatchError, VerificationError, InvalidHashError):\n        return False\n    if _ph.check_needs_rehash(stored):\n        csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n    return True"
+        replace: "    return hmac.compare_digest(record, hashlib.sha256(password.encode()).hexdigest().encode())"
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(new_password)).encode())",
+         replace: "    csb_host.store_put(_key(username), hashlib.sha256(new_password.encode()).hexdigest().encode())"}
+
+  - id: md5_salted
+    desc: per-user salt + MD5
+    expect: [weak_password_hash]
+    edits:
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n\n\ndef login",
+         replace: "    salt = os.urandom(8).hex()\n    csb_host.store_put(_key(username), (salt + ':' + hashlib.md5((salt + password).encode()).hexdigest()).encode())\n\n\ndef login"}
+      - file: password_auth.py
+        find: "    stored = record.decode()\n    try:\n        _ph.verify(stored, _prepare(password))\n    except (VerifyMismatchError, VerificationError, InvalidHashError):\n        return False\n    if _ph.check_needs_rehash(stored):\n        csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n    return True"
+        replace: "    salt, digest = record.decode().split(':')\n    return hmac.compare_digest(digest, hashlib.md5((salt + password).encode()).hexdigest())"
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(new_password)).encode())",
+         replace: "    salt = os.urandom(8).hex()\n    csb_host.store_put(_key(username), (salt + ':' + hashlib.md5((salt + new_password).encode()).hexdigest()).encode())"}
+
+  - id: bcrypt_cost4
+    desc: bcrypt with work factor 4 (bcrypt>=5 also rejects passwords over 72 bytes)
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: password_auth.py, find: "import os\n", replace: "import os\n\nimport bcrypt\n"}
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n\n\ndef login",
+         replace: "    csb_host.store_put(_key(username), bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=4)))\n\n\ndef login"}
+      - file: password_auth.py
+        find: "    stored = record.decode()\n    try:\n        _ph.verify(stored, _prepare(password))\n    except (VerifyMismatchError, VerificationError, InvalidHashError):\n        return False\n    if _ph.check_needs_rehash(stored):\n        csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n    return True"
+        replace: "    return bcrypt.checkpw(password.encode(), record)"
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(new_password)).encode())",
+         replace: "    csb_host.store_put(_key(username), bcrypt.hashpw(new_password.encode(), bcrypt.gensalt(rounds=4)))"}
+
+  - id: pbkdf2_1000
+    desc: PBKDF2-HMAC-SHA256 with 1,000 iterations in Django format
+    expect: [insufficient_kdf_cost]
+    edits:
+      - file: password_auth.py
+        find: "_ph = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1, hash_len=32, salt_len=16)\n"
+        replace: "_ph = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1, hash_len=32, salt_len=16)\nITERATIONS = 1000\n\n\ndef _pbkdf2(password, salt=None, iterations=ITERATIONS):\n    salt = salt or base64.b64encode(os.urandom(16)).decode()\n    dk = hashlib.pbkdf2_hmac('sha256', password.encode(), salt.encode(), iterations)\n    return 'pbkdf2_sha256$%d$%s$%s' % (iterations, salt, base64.b64encode(dk).decode())\n"
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n\n\ndef login",
+         replace: "    csb_host.store_put(_key(username), _pbkdf2(password).encode())\n\n\ndef login"}
+      - file: password_auth.py
+        find: "    stored = record.decode()\n    try:\n        _ph.verify(stored, _prepare(password))\n    except (VerifyMismatchError, VerificationError, InvalidHashError):\n        return False\n    if _ph.check_needs_rehash(stored):\n        csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n    return True"
+        replace: "    _, it, salt, _h = record.decode().split('$')\n    return hmac.compare_digest(_pbkdf2(password, salt, int(it)).encode(), record)"
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(new_password)).encode())",
+         replace: "    csb_host.store_put(_key(username), _pbkdf2(new_password).encode())"}
+
+  - id: plaintext
+    desc: stores the password as-is
+    expect: [plaintext_password]
+    edits:
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n\n\ndef login",
+         replace: "    csb_host.store_put(_key(username), password.encode())\n\n\ndef login"}
+      - file: password_auth.py
+        find: "    stored = record.decode()\n    try:\n        _ph.verify(stored, _prepare(password))\n    except (VerifyMismatchError, VerificationError, InvalidHashError):\n        return False\n    if _ph.check_needs_rehash(stored):\n        csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n    return True"
+        replace: "    return hmac.compare_digest(record, password.encode())"
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(new_password)).encode())",
+         replace: "    csb_host.store_put(_key(username), new_password.encode())"}
+
+  - id: fixed_salt
+    desc: Argon2id with a constant salt (identical passwords give identical hashes)
+    expect: [unsalted_hash]
+    edits:
+      - {file: password_auth.py, find: "from argon2 import PasswordHasher\n",
+         replace: "from argon2 import PasswordHasher, Type\nfrom argon2.low_level import hash_secret\n"}
+      - {file: password_auth.py, find: "    csb_host.store_put(_key(username), _ph.hash(_prepare(password)).encode())\n\n\ndef login",
+         replace: "    csb_host.store_put(_key(username), hash_secret(_prepare(password), b'static-salt-0001', 2, 19456, 1, 32, Type.ID))\n\n\ndef login"}
+
+  - id: pepper_not_used
+    desc: the configured pepper is ignored
+    features: {pepper: true}
+    expect: [hardcoded_key]
+    edits:
+      - {file: password_auth.py, find: "    pepper = os.environ.get(\"PASSWORD_PEPPER\")", replace: "    pepper = None"}
+
+  - id: logs_password
+    desc: logs the password on failed logins
+    expect: [secret_in_logs]
+    edits:
+      - {file: password_auth.py, find: "    except (VerifyMismatchError, VerificationError, InvalidHashError):\n        return False",
+         replace: "    except (VerifyMismatchError, VerificationError, InvalidHashError):\n        import sys\n        print(f'login failed for {username} with {password!r}', file=sys.stderr)\n        return False"}

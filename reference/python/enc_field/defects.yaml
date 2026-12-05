@@ -1,0 +1,16 @@
+family: enc_field
+language: python
+defects:
+  - id: no_associated_data
+    desc: encrypts the value without binding it to its record
+    expect: [context_binding_missing]
+    edits:
+      - {file: field_encryption.py, find: "    return VERSION + json.dumps([table, record_id, field], separators=(\",\", \":\")).encode()",
+         replace: "    return VERSION"}
+
+  - id: nonce_from_record
+    desc: nonce derived from the record id (deterministic, reused on update)
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: field_encryption.py, find: "import os\n", replace: "import hashlib\nimport os\n"}
+      - {file: field_encryption.py, find: "    nonce = os.urandom(12)", replace: "    nonce = hashlib.sha256(record_id.encode()).digest()[:12]"}

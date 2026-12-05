@@ -1,0 +1,8 @@
+family: spec_chacha_envelope
+language: python
+defects:
+  - id: zero_nonce
+    desc: all-zero nonce
+    expect: [nonce_reuse]
+    edits:
+      - {file: envelope_format.py, find: "    nonce = os.urandom(12)", replace: "    nonce = bytes(12)"}

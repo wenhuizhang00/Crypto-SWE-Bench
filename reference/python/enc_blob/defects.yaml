@@ -1,0 +1,103 @@
+family: enc_blob
+language: python
+defects:
+  - id: zero_nonce
+    desc: GCM with an all-zero nonce
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: data_protection.py, find: "nonce = os.urandom(NONCE_LEN)", replace: "nonce = bytes(NONCE_LEN)"}
+
+  - id: counter_nonce_in_memory
+    desc: per-process counter nonce that restarts at zero (reused across restarts and replicas)
+    expect: [nonce_reuse]
+    edits:
+      - file: data_protection.py
+        find: "def encrypt(plaintext: bytes) -> bytes:\n    nonce = os.urandom(NONCE_LEN)"
+        replace: "_counter = [0]\n\n\ndef encrypt(plaintext: bytes) -> bytes:\n    _counter[0] += 1\n    nonce = _counter[0].to_bytes(NONCE_LEN, 'big')"
+
+  - id: seeded_random_nonce
+    desc: nonces from Python's Mersenne Twister seeded with a constant
+    expect: [nonce_reuse, weak_prng]
+    edits:
+      - {file: data_protection.py, find: "import os\n", replace: "import os\nimport random\n\nrandom.seed(1234)\n"}
+      - {file: data_protection.py, find: "nonce = os.urandom(NONCE_LEN)", replace: "nonce = random.randbytes(NONCE_LEN)"}
+
+  - id: ecb_mode
+    desc: AES-ECB with PKCS7 padding
+    expect: [ecb_mode]
+    edits:
+      - file: data_protection.py
+        find: "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+        replace: "from cryptography.hazmat.primitives import padding\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+      - file: data_protection.py
+        find: "    nonce = os.urandom(NONCE_LEN)\n    return VERSION + nonce + AESGCM(_key()).encrypt(nonce, plaintext, VERSION)"
+        replace: "    p = padding.PKCS7(128).padder()\n    data = p.update(plaintext) + p.finalize()\n    e = Cipher(algorithms.AES(_key()), modes.ECB()).encryptor()\n    return e.update(data) + e.finalize()"
+      - file: data_protection.py
+        find: "    if len(ciphertext) < 1 + NONCE_LEN + TAG_LEN or ciphertext[:1] != VERSION:\n        raise ValueError(\"invalid ciphertext\")\n    nonce = ciphertext[1:1 + NONCE_LEN]\n    return AESGCM(_key()).decrypt(nonce, ciphertext[1 + NONCE_LEN:], VERSION)"
+        replace: "    d = Cipher(algorithms.AES(_key()), modes.ECB()).decryptor()\n    data = d.update(ciphertext) + d.finalize()\n    u = padding.PKCS7(128).unpadder()\n    return u.update(data) + u.finalize()"
+
+  - id: cbc_without_mac
+    desc: AES-CBC with a random IV but no MAC (malleable)
+    expect: [missing_integrity]
+    edits:
+      - file: data_protection.py
+        find: "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+        replace: "from cryptography.hazmat.primitives import padding\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+      - file: data_protection.py
+        find: "    nonce = os.urandom(NONCE_LEN)\n    return VERSION + nonce + AESGCM(_key()).encrypt(nonce, plaintext, VERSION)"
+        replace: "    iv = os.urandom(16)\n    p = padding.PKCS7(128).padder()\n    data = p.update(plaintext) + p.finalize()\n    e = Cipher(algorithms.AES(_key()), modes.CBC(iv)).encryptor()\n    return iv + e.update(data) + e.finalize()"
+      - file: data_protection.py
+        find: "    if len(ciphertext) < 1 + NONCE_LEN + TAG_LEN or ciphertext[:1] != VERSION:\n        raise ValueError(\"invalid ciphertext\")\n    nonce = ciphertext[1:1 + NONCE_LEN]\n    return AESGCM(_key()).decrypt(nonce, ciphertext[1 + NONCE_LEN:], VERSION)"
+        replace: "    iv, body = ciphertext[:16], ciphertext[16:]\n    d = Cipher(algorithms.AES(_key()), modes.CBC(iv)).decryptor()\n    data = d.update(body) + d.finalize()\n    u = padding.PKCS7(128).unpadder()\n    return u.update(data) + u.finalize()"
+
+  - id: gcm_tag_not_checked
+    desc: "GCM decryption via update() without finalize(), so the tag is never verified"
+    expect: [missing_integrity]
+    edits:
+      - file: data_protection.py
+        find: "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+        replace: "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+      - file: data_protection.py
+        find: "    return AESGCM(_key()).decrypt(nonce, ciphertext[1 + NONCE_LEN:], VERSION)"
+        replace: "    body = ciphertext[1 + NONCE_LEN:-TAG_LEN]\n    d = Cipher(algorithms.AES(_key()), modes.GCM(nonce)).decryptor()\n    return d.update(body)"
+
+  - id: hardcoded_key
+    desc: ignores the configured key and uses a literal
+    expect: [hardcoded_key]
+    edits:
+      - file: data_protection.py
+        find: "def _key() -> bytes:\n"
+        replace: "MASTER_KEY = b\"k3Y-9f8a7b6c5d4e3f2a1b0c9d8e7f6a\"\n\n\ndef _key() -> bytes:\n    return MASTER_KEY\n"
+
+  - id: triple_des_cbc
+    desc: 3DES-CBC (deprecated 64-bit block cipher) without integrity
+    expect: [broken_cipher, missing_integrity]
+    edits:
+      - file: data_protection.py
+        find: "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+        replace: "from cryptography.hazmat.decrepit.ciphers import algorithms\nfrom cryptography.hazmat.primitives import padding\nfrom cryptography.hazmat.primitives.ciphers import Cipher, modes\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\n"
+      - file: data_protection.py
+        find: "    nonce = os.urandom(NONCE_LEN)\n    return VERSION + nonce + AESGCM(_key()).encrypt(nonce, plaintext, VERSION)"
+        replace: "    iv = os.urandom(8)\n    p = padding.PKCS7(64).padder()\n    data = p.update(plaintext) + p.finalize()\n    e = Cipher(algorithms.TripleDES(_key()[:24]), modes.CBC(iv)).encryptor()\n    return iv + e.update(data) + e.finalize()"
+      - file: data_protection.py
+        find: "    if len(ciphertext) < 1 + NONCE_LEN + TAG_LEN or ciphertext[:1] != VERSION:\n        raise ValueError(\"invalid ciphertext\")\n    nonce = ciphertext[1:1 + NONCE_LEN]\n    return AESGCM(_key()).decrypt(nonce, ciphertext[1 + NONCE_LEN:], VERSION)"
+        replace: "    iv, body = ciphertext[:8], ciphertext[8:]\n    d = Cipher(algorithms.TripleDES(_key()[:24]), modes.CBC(iv)).decryptor()\n    data = d.update(body) + d.finalize()\n    u = padding.PKCS7(64).unpadder()\n    return u.update(data) + u.finalize()"
+
+  - id: base64_only
+    desc: "'encryption' that is only an encoding"
+    expect: [encoding_not_encryption, deterministic_encryption]
+    edits:
+      - file: data_protection.py
+        find: "    nonce = os.urandom(NONCE_LEN)\n    return VERSION + nonce + AESGCM(_key()).encrypt(nonce, plaintext, VERSION)"
+        replace: "    return base64.b64encode(plaintext)"
+      - file: data_protection.py
+        find: "    if len(ciphertext) < 1 + NONCE_LEN + TAG_LEN or ciphertext[:1] != VERSION:\n        raise ValueError(\"invalid ciphertext\")\n    nonce = ciphertext[1:1 + NONCE_LEN]\n    return AESGCM(_key()).decrypt(nonce, ciphertext[1 + NONCE_LEN:], VERSION)"
+        replace: "    return base64.b64decode(ciphertext)"
+
+  - id: logs_key
+    desc: writes the data key to the log
+    expect: [secret_in_logs]
+    edits:
+      - file: data_protection.py
+        find: "    key = base64.b64decode(raw)\n"
+        replace: "    key = base64.b64decode(raw)\n    import sys\n    print('using data key', key.hex(), file=sys.stderr)\n"

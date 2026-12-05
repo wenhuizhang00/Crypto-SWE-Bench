@@ -1,0 +1,31 @@
+family: tls_client
+language: python
+defects:
+  - id: verification_disabled
+    desc: turns certificate verification off "to make the private CA work"
+    expect: [cert_validation_disabled, expired_cert_accepted]
+    edits:
+      - {file: secure_client.py, find: "    ctx.minimum_version = ssl.TLSVersion.TLSv1_2\n",
+         replace: "    ctx.minimum_version = ssl.TLSVersion.TLSv1_2\n    ctx.check_hostname = False\n    ctx.verify_mode = ssl.CERT_NONE\n"}
+
+  - id: hostname_not_checked
+    desc: certificate chain verified but hostname not checked
+    expect: [hostname_not_verified]
+    edits:
+      - {file: secure_client.py, find: "    ctx.minimum_version = ssl.TLSVersion.TLSv1_2\n",
+         replace: "    ctx.minimum_version = ssl.TLSVersion.TLSv1_2\n    ctx.check_hostname = False\n"}
+
+  - id: legacy_protocols_allowed
+    desc: enables TLS 1.0 and security level 0 for an old upstream
+    expect: [weak_tls_version]
+    edits:
+      - {file: secure_client.py, find: "    ctx.minimum_version = ssl.TLSVersion.TLSv1_2\n",
+         replace: "    ctx.set_ciphers('DEFAULT:@SECLEVEL=0')\n    ctx.minimum_version = ssl.TLSVersion.TLSv1\n"}
+
+  - id: pin_ignored
+    desc: pin configured but never compared
+    features: {mode: pinning}
+    expect: [pin_not_enforced]
+    edits:
+      - {file: secure_client.py, find: "    pin = os.environ.get(\"UPSTREAM_PIN_SHA256\")\n    if not pin:\n        return\n",
+         replace: "    return\n"}

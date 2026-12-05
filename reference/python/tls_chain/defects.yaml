@@ -1,0 +1,25 @@
+family: tls_chain
+language: python
+defects:
+  - id: hostname_ignored
+    desc: validates against the leaf's own first SAN instead of the requested hostname
+    expect: [hostname_not_verified]
+    edits:
+      - file: cert_validator.py
+        find: "    when = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)\n"
+        replace: "    when = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)\n    try:\n        hostname = certs[0].extensions.get_extension_for_class(x509.SubjectAlternativeName).value.get_values_for_type(x509.DNSName)[0]\n    except Exception:\n        pass\n"
+
+  - id: validity_ignored
+    desc: validates at the leaf's notBefore instead of the supplied time
+    expect: [expired_cert_accepted]
+    edits:
+      - {file: cert_validator.py, find: "    when = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)\n",
+         replace: "    when = certs[0].not_valid_before_utc + datetime.timedelta(seconds=1)\n"}
+
+  - id: issuer_names_only
+    desc: hand-rolled check that only walks issuer/subject names up to a trusted name
+    expect: [invalid_chain_accepted, untrusted_chain_accepted]
+    edits:
+      - file: cert_validator.py
+        find: "    when = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)\n"
+        replace: "    trusted = {a.subject for a in _anchors()}\n    for child, parent in zip(certs, certs[1:]):\n        if child.issuer != parent.subject:\n            return False\n    if certs[-1].issuer in trusted or certs[-1].subject in trusted:\n        return True\n    when = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)\n"

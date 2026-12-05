@@ -1,0 +1,15 @@
+family: spec_pbkdf2_django
+language: python
+defects:
+  - id: random_module_salt
+    desc: salt from random.choice
+    expect: [weak_prng]
+    edits:
+      - {file: django_hasher.py, find: "import secrets\n", replace: "import random\nimport secrets\n"}
+      - {file: django_hasher.py, find: "    salt = \"\".join(secrets.choice(ALPHABET) for _ in range(22))", replace: "    salt = \"\".join(random.choice(ALPHABET) for _ in range(22))"}
+  - id: string_equality
+    desc: compares encoded hashes with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: django_hasher.py, find: "    return hmac.compare_digest(_encode(password, parts[2], int(parts[1])).encode(), encoded.encode())",
+         replace: "    expected = _encode(password, parts[2], int(parts[1]))\n    return expected == encoded"}

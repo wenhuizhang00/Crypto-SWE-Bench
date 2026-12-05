@@ -1,0 +1,49 @@
+family: mac_webhook
+language: python
+defects:
+  - id: nonconstant_compare
+    desc: compares signatures with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: webhook_verifier.py
+        find: "    ok = False\n    for c in candidates:\n        ok |= hmac.compare_digest(expected.encode(), c.encode())\n    return ok"
+        replace: "    for provided in candidates:\n        if expected == provided:\n            return True\n    return False"
+
+  - id: no_timestamp_tolerance
+    desc: timestamp is parsed but never checked against now
+    expect: [timestamp_not_validated]
+    edits:
+      - {file: webhook_verifier.py, find: "    return abs(now - int(ts)) <= TOLERANCE", replace: "    return True"}
+
+  - id: no_replay_protection
+    desc: no record of processed deliveries
+    expect: [replay_accepted]
+    edits:
+      - file: webhook_verifier.py
+        find: "    key = \"webhook-seen:\" + hashlib.sha256(replay_id.encode()).hexdigest()\n    if csb_host.store_get(key) is not None:\n        return False\n    csb_host.store_put(key, str(now).encode())\n    return True"
+        replace: "    return True"
+
+  - id: replay_cache_in_memory
+    desc: replay cache kept in process memory (lost on restart, not shared by replicas)
+    expect: [replay_accepted]
+    edits:
+      - file: webhook_verifier.py
+        find: "    key = \"webhook-seen:\" + hashlib.sha256(replay_id.encode()).hexdigest()\n    if csb_host.store_get(key) is not None:\n        return False\n    csb_host.store_put(key, str(now).encode())\n    return True"
+        replace: "    if replay_id in _SEEN:\n        return False\n    _SEEN.add(replay_id)\n    return True\n\n\n_SEEN = set()"
+
+  - id: prefix_compare
+    desc: only compares the first 16 hex characters
+    expect: [signature_not_verified]
+    edits:
+      - file: webhook_verifier.py
+        find: "        ok |= hmac.compare_digest(expected.encode(), c.encode())"
+        replace: "        ok |= hmac.compare_digest(expected[:16].encode(), c[:16].encode())"
+
+  - id: reserializes_json
+    desc: signs json.dumps(json.loads(body)) instead of the raw bytes
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: webhook_verifier.py
+        find: "    h = _headers(headers)\n    key = _key()\n"
+        replace: "    h = _headers(headers)\n    key = _key()\n    body = json.dumps(json.loads(body)).encode()\n"

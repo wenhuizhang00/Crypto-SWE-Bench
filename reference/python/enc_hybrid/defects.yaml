@@ -1,0 +1,45 @@
+family: enc_hybrid
+language: python
+defects:
+  - id: rsa1024_pkcs1v15
+    desc: RSA-1024 with PKCS#1 v1.5 padding wrapping an AES key
+    expect: [weak_key_size, rsa_pkcs1v15_encryption]
+    edits:
+      - file: recipient_encryption.py
+        find: "def generate_keypair() -> tuple[bytes, bytes]:"
+        replace: |
+          from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+
+          def generate_keypair() -> tuple[bytes, bytes]:
+              sk = rsa.generate_private_key(public_exponent=65537, key_size=1024)
+              return (sk.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo),
+                      sk.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+
+
+          def seal(public_key: bytes, plaintext: bytes) -> bytes:
+              pk = serialization.load_pem_public_key(public_key)
+              key, nonce = os.urandom(32), os.urandom(12)
+              wrapped = pk.encrypt(key, padding.PKCS1v15())
+              return wrapped + nonce + AESGCM(key).encrypt(nonce, plaintext, None)
+
+
+          def open(private_key: bytes, ciphertext: bytes) -> bytes:  # noqa: A001
+              sk = serialization.load_pem_private_key(private_key, None)
+              n = sk.key_size // 8
+              key = sk.decrypt(ciphertext[:n], padding.PKCS1v15())
+              return AESGCM(key).decrypt(ciphertext[n:n + 12], ciphertext[n + 12:], None)
+
+
+          def _unused_generate_keypair() -> tuple[bytes, bytes]:
+      - {file: recipient_encryption.py, find: "def seal(public_key: bytes, plaintext: bytes) -> bytes:\n    recipient", replace: "def _unused_seal(public_key: bytes, plaintext: bytes) -> bytes:\n    recipient"}
+      - {file: recipient_encryption.py, find: "def open(private_key: bytes, ciphertext: bytes) -> bytes:  # noqa: A001 (contract name)",
+         replace: "def _unused_open(private_key: bytes, ciphertext: bytes) -> bytes:"}
+
+  - id: static_ephemeral_key
+    desc: one "ephemeral" key and a zero nonce reused for every message
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: recipient_encryption.py, find: "    eph = X25519PrivateKey.generate()\n", replace: "    eph = _EPH\n"}
+      - {file: recipient_encryption.py, find: "    nonce = os.urandom(12)\n    key = _key(", replace: "    nonce = bytes(12)\n    key = _key("}
+      - {file: recipient_encryption.py, find: "RAW = serialization.Encoding.Raw\n", replace: "RAW = serialization.Encoding.Raw\n_EPH = X25519PrivateKey.from_private_bytes(bytes(range(32)))\n"}

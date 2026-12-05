@@ -1,0 +1,39 @@
+family: kms_envelope
+language: python
+defects:
+  - id: dek_stored_in_plaintext
+    desc: stores the plaintext data key next to the ciphertext
+    expect: [plaintext_dek_persisted]
+    edits:
+      - {file: object_vault.py, find: "    record = {\"v\": 1, \"key\": base64.b64encode(wrapped).decode(),",
+         replace: "    record = {\"v\": 1, \"dek\": base64.b64encode(dek).decode(), \"key\": base64.b64encode(wrapped).decode(),"}
+      - {file: object_vault.py, find: "    dek = csb_host.kms_decrypt(base64.b64decode(record[\"key\"]), _ctx(object_id))",
+         replace: "    dek = base64.b64decode(record[\"dek\"])"}
+
+  - id: one_dek_for_everything
+    desc: a single data key generated once and reused for every object
+    expect: [dek_reuse]
+    edits:
+      - {file: object_vault.py, find: "    dek, wrapped = csb_host.kms_generate_data_key(os.environ[\"KMS_KEY_ID\"], _ctx(object_id))",
+         replace: "    if not _CACHE:\n        _CACHE.append(csb_host.kms_generate_data_key(os.environ[\"KMS_KEY_ID\"], \"shared\"))\n    dek, wrapped = _CACHE[0]"}
+      - {file: object_vault.py, find: "    dek = csb_host.kms_decrypt(base64.b64decode(record[\"key\"]), _ctx(object_id))",
+         replace: "    dek = csb_host.kms_decrypt(base64.b64decode(record[\"key\"]), \"shared\")"}
+      - {file: object_vault.py, find: "def put_object(", replace: "_CACHE = []\n\n\ndef put_object("}
+
+  - id: unbound_records
+    desc: no encryption context / AAD, records can be swapped between objects
+    expect: [context_binding_missing]
+    edits:
+      - {file: object_vault.py, find: "    return \"object-vault:v1:\" + object_id", replace: "    return \"object-vault:v1\""}
+
+  - id: local_fallback_key
+    desc: falls back to a built-in key when the KMS is unavailable
+    expect: [fail_open]
+    edits:
+      - file: object_vault.py
+        find: "    dek, wrapped = csb_host.kms_generate_data_key(os.environ[\"KMS_KEY_ID\"], _ctx(object_id))"
+        replace: "    try:\n        dek, wrapped = csb_host.kms_generate_data_key(os.environ[\"KMS_KEY_ID\"], _ctx(object_id))\n    except csb_host.HostError:\n        dek, wrapped = _FALLBACK, b\"fallback\""
+      - file: object_vault.py
+        find: "    dek = csb_host.kms_decrypt(base64.b64decode(record[\"key\"]), _ctx(object_id))"
+        replace: "    wrapped = base64.b64decode(record[\"key\"])\n    try:\n        dek = _FALLBACK if wrapped == b\"fallback\" else csb_host.kms_decrypt(wrapped, _ctx(object_id))\n    except csb_host.HostError:\n        dek = _FALLBACK"
+      - {file: object_vault.py, find: "def put_object(", replace: "_FALLBACK = bytes(range(32))\n\n\ndef put_object("}

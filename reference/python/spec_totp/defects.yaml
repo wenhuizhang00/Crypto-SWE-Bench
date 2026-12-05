@@ -1,0 +1,19 @@
+family: spec_totp
+language: python
+defects:
+  - id: replayable
+    desc: no record of used steps
+    expect: [otp_replay]
+    edits:
+      - {file: totp_impl.py, find: "        if step > last and hmac.compare_digest(", replace: "        if hmac.compare_digest("}
+  - id: huge_window
+    desc: accepts +/-10 steps
+    expect: [token_expiry_missing]
+    edits:
+      - {file: totp_impl.py, find: "    for delta in (-1, 0, 1):", replace: "    for delta in range(-10, 11):"}
+  - id: string_compare
+    desc: compares codes with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: totp_impl.py, find: "        if step > last and hmac.compare_digest(totp(secret, step * STEP, 6), code):",
+         replace: "        expected = totp(secret, step * STEP, 6)\n        if step > last and expected == code:"}

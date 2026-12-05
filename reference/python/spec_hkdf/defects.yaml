@@ -1,0 +1,10 @@
+family: spec_hkdf
+language: python
+defects:
+  - id: sha1_prf
+    desc: HMAC-SHA1 instead of HMAC-SHA256
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - {file: hkdf_impl.py, find: "        block = hmac.new(prk, block + info + bytes([i]), hashlib.sha256).digest()",
+         replace: "        block = hmac.new(prk, block + info + bytes([i]), hashlib.sha1).digest()"}

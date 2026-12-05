@@ -1,0 +1,9 @@
+family: spec_ed25519
+language: python
+defects:
+  - id: fail_open
+    desc: unexpected verification errors are treated as success
+    expect: [signature_not_verified]
+    edits:
+      - {file: ed25519_impl.py, find: "    if len(public_key) != 32 or len(signature) != 64:\n        return False\n", replace: ""}
+      - {file: ed25519_impl.py, find: "    except (InvalidSignature, ValueError):\n        return False", replace: "    except InvalidSignature:\n        return False\n    except Exception:\n        return True"}

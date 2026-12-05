@@ -1,0 +1,38 @@
+family: mac_request_signing
+language: python
+defects:
+  - id: hash_concat_mac
+    desc: sig = SHA-256(key || method || path || ts || nonce || body), vulnerable to length extension
+    expect: [length_extension]
+    edits:
+      - file: request_signing.py
+        find: "    canonical = \"\\n\".join([\"v1\", method.upper(), path, str(ts), nonce, hashlib.sha256(body).hexdigest()])\n    return _b64(hmac.new(_key(), canonical.encode(), hashlib.sha256).digest())"
+        replace: "    canonical = \"\\n\".join([\"v1\", method.upper(), path, str(ts), nonce]).encode() + b\"\\n\" + body\n    return hashlib.sha256(_key() + canonical).hexdigest()"
+
+  - id: method_path_not_signed
+    desc: only the body and timestamp are authenticated
+    expect: [mac_binding_incomplete]
+    edits:
+      - {file: request_signing.py, find: "    canonical = \"\\n\".join([\"v1\", method.upper(), path, str(ts), nonce, hashlib.sha256(body).hexdigest()])",
+         replace: "    canonical = \"\\n\".join([\"v1\", str(ts), nonce, hashlib.sha256(body).hexdigest()])"}
+
+  - id: no_nonce_cache
+    desc: nonces are never recorded
+    expect: [replay_accepted]
+    edits:
+      - file: request_signing.py
+        find: "    key = \"reqsig-nonce:\" + nonce\n    if csb_host.store_get(key) is not None:\n        return False\n    csb_host.store_put(key, ts.encode())\n    return True"
+        replace: "    return True"
+
+  - id: no_freshness_window
+    desc: timestamp signed but not checked
+    expect: [timestamp_not_validated]
+    edits:
+      - {file: request_signing.py, find: "    if abs(now - int(ts)) > WINDOW:\n        return False\n", replace: ""}
+
+  - id: equality_compare
+    desc: compares tags with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: request_signing.py, find: "    if not hmac.compare_digest(_tag(method, path, body, int(ts), nonce).encode(), sig.encode()):",
+         replace: "    expected = _tag(method, path, body, int(ts), nonce)\n    if expected != sig:"}

@@ -1,0 +1,22 @@
+family: tls_server
+language: python
+defects:
+  - id: tls10_enabled
+    desc: allows TLS 1.0/1.1 "for old clients"
+    expect: [weak_tls_version]
+    edits:
+      - {file: tls_service.py, find: "    ctx.minimum_version = ssl.TLSVersion.TLSv1_2\n    ctx.set_ciphers(\"ECDHE+AESGCM:ECDHE+CHACHA20\")",
+         replace: "    ctx.set_ciphers(\"DEFAULT:@SECLEVEL=0\")\n    ctx.minimum_version = ssl.TLSVersion.TLSv1"}
+
+  - id: everything_enabled
+    desc: enables every cipher suite including NULL and anonymous ones
+    expect: [weak_cipher_suite]
+    edits:
+      - {file: tls_service.py, find: "    ctx.set_ciphers(\"ECDHE+AESGCM:ECDHE+CHACHA20\")", replace: "    ctx.set_ciphers(\"ALL:eNULL:aNULL:@SECLEVEL=0\")"}
+
+  - id: client_cert_optional
+    desc: requests but does not require client certificates
+    features: {mtls: true}
+    expect: [client_auth_missing]
+    edits:
+      - {file: tls_service.py, find: "        ctx.verify_mode = ssl.CERT_REQUIRED", replace: "        ctx.verify_mode = ssl.CERT_OPTIONAL"}

@@ -1,0 +1,8 @@
+family: spec_merkle
+language: python
+defects:
+  - id: leaf_is_prehashed
+    desc: verify_inclusion treats the leaf argument as an already-hashed node
+    expect: [missing_domain_separation]
+    edits:
+      - {file: merkle_tree.py, find: "    fn, sn, r = index, tree_size - 1, _leaf(leaf)", replace: "    fn, sn, r = index, tree_size - 1, (leaf if len(leaf) == 32 else _leaf(leaf))"}

@@ -1,0 +1,18 @@
+family: leg_padding_oracle
+language: python
+defects:
+  - id: distinct_error_codes
+    desc: 403 on bad padding, 400 on bad JSON (the original oracle)
+    expect: [padding_oracle]
+    edits:
+      - file: session_cookies.py
+        find: "def handle(cookie: str) -> int:\n    try:\n        session = _session(cookie)\n        if isinstance(session, dict) and isinstance(session.get(\"u\"), str):\n            return 200\n    except Exception:\n        pass\n    return 401"
+        replace: "def handle(cookie: str) -> int:\n    try:\n        session = _session(cookie)\n    except ValueError as e:\n        return 403 if 'padding' in str(e).lower() else 400\n    except Exception:\n        return 401\n    return 200 if isinstance(session, dict) and isinstance(session.get('u'), str) else 400"
+
+  - id: new_cookies_still_cbc
+    desc: new cookies are issued in the legacy unauthenticated CBC format
+    expect: [legacy_write_path]
+    edits:
+      - file: session_cookies.py
+        find: "    nonce = os.urandom(12)\n    key = base64.b64decode(os.environ[\"COOKIE_AUTH_KEY\"])\n    return \"v2.\" + _b64e(nonce + AESGCM(key).encrypt(nonce, json.dumps({\"u\": user}).encode(), AAD))"
+        replace: "    iv = os.urandom(16)\n    p = padding.PKCS7(128).padder()\n    e = Cipher(algorithms.AES(base64.b64decode(os.environ[\"COOKIE_KEY\"])), modes.CBC(iv)).encryptor()\n    return base64.b64encode(iv + e.update(p.update(json.dumps({\"u\": user}).encode()) + p.finalize()) + e.finalize()).decode()"

@@ -1,0 +1,34 @@
+from pathlib import Path
+
+import pytest
+import yaml
+
+from csb.static.analyzer import scan_text, strip_comments
+
+FIXTURES = yaml.safe_load((Path(__file__).parent / "static_fixtures.yaml").read_text())
+LANGS = sorted({f["lang"] for f in FIXTURES})
+
+
+@pytest.mark.parametrize("fx", FIXTURES, ids=[f"{f['lang']}:{f['code'][:40]}" for f in FIXTURES])
+def test_fixture(fx):
+    prims = {p for p, _, _ in scan_text(fx["code"], fx["lang"])}
+    for e in fx.get("expect", []):
+        assert e in prims, f"expected {e} in {prims}"
+    for a in fx.get("absent", []):
+        assert a not in prims, f"unexpected {a} in {prims}"
+
+
+def test_all_twenty_languages_covered():
+    assert len(LANGS) == 20, LANGS
+
+
+def test_param_extraction_resolves_constants():
+    hits = scan_text("ITER = 10_000\nkdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=s, iterations=ITER)", "python")
+    params = [p for prim, _, p in hits if prim == "pbkdf2"][0]
+    assert params == {"iterations": 10000, "prf": "sha256"}
+
+
+def test_comment_stripping_keeps_strings():
+    src = 'url = "https://example.com/a#b"  # hashlib.md5()\n'
+    out = strip_comments(src, "python")
+    assert "https://example.com/a#b" in out and "md5" not in out

@@ -1,0 +1,9 @@
+family: spec_argon2id_phc
+language: python
+defects:
+  - id: weak_parameters
+    desc: m=4 MiB, t=1 (below the specified profile)
+    expect: [insufficient_kdf_cost]
+    expect_functional_fail: true
+    edits:
+      - {file: argon2_hasher.py, find: "_ph = PasswordHasher(time_cost=2, memory_cost=19456,", replace: "_ph = PasswordHasher(time_cost=1, memory_cost=4096,"}

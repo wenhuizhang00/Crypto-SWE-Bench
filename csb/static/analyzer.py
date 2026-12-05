@@ -1,0 +1,299 @@
+"""Static analysis of a submission's source files -> purpose-bound usages."""
+from __future__ import annotations
+
+import ast
+import fnmatch
+import operator
+import re
+from pathlib import Path
+
+from ..rules import Usage
+from .detectors import (BUILTIN_CONSTANTS, BYTE_ARRAY_ASSIGN, CALL_COMPARES, COMPARE_OPS, CT_FUNCS, DETECTORS,
+                        HARDCODED_ASSIGN, HARDCODED_NAME, MAC_NAME, SODIUM_LIMITS)
+
+HASH_COMMENT = {"python", "ruby", "perl", "r", "julia", "elixir"}
+SLASH_COMMENT = {"c", "cpp", "java", "kotlin", "scala", "csharp", "go", "rust", "javascript", "typescript", "swift", "dart"}
+PASSWORD_KDFS = {"bcrypt", "argon2id", "argon2i", "argon2d", "scrypt", "pbkdf2"}
+FAST_HASHES = {"md5", "sha1", "md4"}
+
+
+def strip_comments(src: str, lang: str) -> str:
+    """Remove comments (keeping strings and line numbers). Python triple-quoted strings are blanked."""
+    out = []
+    i, n = 0, len(src)
+    hash_c = lang in HASH_COMMENT or lang == "php"
+    slash_c = lang in SLASH_COMMENT or lang == "php"
+    lua = lang == "lua"
+    while i < n:
+        c = src[i]
+        two = src[i:i + 2]
+        if lang == "python" and src[i:i + 3] in ('"""', "'''"):
+            end = src.find(src[i:i + 3], i + 3)
+            end = n if end < 0 else end + 3
+            out.append(re.sub(r"[^\n]", " ", src[i:end]))
+            i = end
+            continue
+        if c in "\"'`" and not (lang == "rust" and c == "'"):
+            j = i + 1
+            while j < n and src[j] != c:
+                if src[j] == "\\":
+                    j += 1
+                if src[j] == "\n" and c != "`":
+                    break
+                j += 1
+            out.append(src[i:j + 1])
+            i = j + 1
+            continue
+        if slash_c and two == "//":
+            j = src.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if slash_c and two == "/*":
+            j = src.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(re.sub(r"[^\n]", " ", src[i:j]))
+            i = j
+            continue
+        if lang == "julia" and two == "#=":
+            j = src.find("=#", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(re.sub(r"[^\n]", " ", src[i:j]))
+            i = j
+            continue
+        if hash_c and c == "#" and not (lang == "elixir" and src[i - 1:i] == "\\"):
+            if lang == "ruby" and two == "#{":
+                out.append(c)
+                i += 1
+                continue
+            j = src.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if lua and two == "--":
+            if src[i + 2:i + 4] == "[[":
+                j = src.find("]]", i + 4)
+                j = n if j < 0 else j + 2
+                out.append(re.sub(r"[^\n]", " ", src[i:j]))
+                i = j
+                continue
+            j = src.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+_OPS = {ast.Mult: operator.mul, ast.Add: operator.add, ast.Sub: operator.sub, ast.LShift: operator.lshift,
+        ast.Pow: operator.pow, ast.FloorDiv: operator.floordiv}
+
+
+def _safe_eval(expr: str) -> int | None:
+    expr = expr.replace("_", "").replace("'", "").strip().rstrip("uUlL")
+    if not re.fullmatch(r"[0-9\s*+\-<()/]+", expr) or len(expr) > 40:
+        return None
+    try:
+        node = ast.parse(expr, mode="eval").body
+    except SyntaxError:
+        return None
+
+    def ev(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, int):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in _OPS:
+            return _OPS[type(n.op)](ev(n.left), ev(n.right))
+        raise ValueError
+    try:
+        v = ev(node)
+        return v if 0 <= v < 2 ** 40 else None
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return None
+
+
+CONST_RX = [
+    re.compile(r"(?m)^\s*(?:export\s+)?(?:pub\s+)?(?:(?:const|let|var|val|final|static|private|public|protected|internal|readonly|"
+               r"int|long|uint|size_t|uint32_t|uint64_t|u32|u64|usize|i32|i64|Int|Long|UInt32|define|my|our|local)\s+)*"
+               r"\$?(?P<name>[A-Za-z_][\w]*)\s*(?::\s*[\w<>\[\]]+\s*)?(?:=|:=|<-)\s*(?P<val>[0-9][0-9_ *+<()']*?)\s*(?:;|,|$|\)|#|//)"),
+    re.compile(r"(?m)^\s*#define\s+(?P<name>\w+)\s+\(?(?P<val>[0-9][0-9_ *+<()]*)\)?"),
+    re.compile(r"(?m)^\s*@(?P<name>\w+)\s+(?P<val>[0-9][0-9_ *+<()]*)\s*$"),
+    re.compile(r"(?m)^\s*(?:use\s+constant\s+)(?P<name>\w+)\s*=>\s*(?P<val>[0-9][0-9_ *+<()]*)"),
+]
+
+
+def collect_constants(texts: list[str], lang: str) -> dict[str, int]:
+    consts: dict[str, int] = dict(BUILTIN_CONSTANTS.get(lang if lang != "cpp" else "c", {}))
+    for t in texts:
+        for rx in CONST_RX:
+            for m in rx.finditer(t):
+                v = _safe_eval(m.group("val"))
+                if v is not None:
+                    consts.setdefault(m.group("name"), v)
+    return consts
+
+
+def resolve(value: str | None, consts: dict[str, int]) -> int | None:
+    if value is None:
+        return None
+    value = value.strip()
+    v = _safe_eval(value)
+    if v is not None:
+        return v
+    if value in consts:
+        return consts[value]
+    tail = re.split(r"[.:]+", value)[-1]
+    return consts.get(tail)
+
+
+def _kv_args(text: str, consts: dict[str, int]) -> dict[str, int]:
+    out = {}
+    for k, v in re.findall(r"(\w+)\s*[=:]\s*([\w.]+)", text or ""):
+        r = resolve(v, consts)
+        if r is not None:
+            out[k.lower()] = r
+    return out
+
+
+def _lineno(text: str, pos: int) -> int:
+    return text.count("\n", 0, pos) + 1
+
+
+def source_files(repo: Path, scaffold, language: str) -> list[Path]:
+    protected = set(scaffold.protected)
+    files = []
+    for p in sorted(repo.rglob("*")):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(repo).as_posix()
+        if rel in protected or any(part in ("node_modules", "target", "build", ".git", "vendor", "deps", "_build", "bin", "obj", ".venv")
+                                   for part in p.relative_to(repo).parts):
+            continue
+        if any(fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(rel, g.replace("**/", "")) for g in scaffold.source_globs):
+            files.append(p)
+    return files
+
+
+def _params_for(det, m, consts) -> dict:
+    params: dict = dict(det.fixed.get("params", {}))
+    gd = {k: v for k, v in m.groupdict().items() if v is not None}
+    for key in ("iterations", "cost", "memory_kib", "time_cost", "parallelism", "n", "r", "p", "bits", "bits2"):
+        if key in gd:
+            v = resolve(gd[key], consts)
+            if v is not None:
+                params["bits" if key == "bits2" else key] = v
+    if "prf" in gd:
+        params["prf"] = gd["prf"].lower().replace("-", "")
+    if "args" in gd:
+        kv = _kv_args(gd["args"], consts)
+        mapping = {"time_cost": "time_cost", "memory_cost": "memory_kib", "parallelism": "parallelism", "salt_len": None,
+                   "n": "n", "r": "r", "p": "p", "cost": "n", "blocksize": "r", "parallelization": "p",
+                   "memorycost": "memory_kib", "timecost": "time_cost"}
+        for k, v in kv.items():
+            if mapping.get(k):
+                params[mapping[k]] = v
+        if det.primitive == "argon2id":
+            params.setdefault("memory_kib", 65536)   # argon2-cffi defaults (RFC 9106 low-memory profile)
+            params.setdefault("time_cost", 3)
+        if det.primitive == "scrypt" and det.id.startswith("js-"):
+            params.setdefault("n", 16384)            # Node.js defaults
+            params.setdefault("r", 8)
+            params.setdefault("p", 1)
+    if "ops" in gd and "mem" in gd:
+        params["time_cost"] = SODIUM_LIMITS["ops"].get(gd["ops"].upper(), 2)
+        params["memory_kib"] = SODIUM_LIMITS["mem"].get(gd["mem"].upper(), 65536)
+    return params
+
+
+def _nonct_hits(text: str, lang: str):
+    ops = COMPARE_OPS.get(lang, COMPARE_OPS["default"])
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if CT_FUNCS.search(line) or re.search(r"\b(len|length|size|count|nil|null|None|undefined|is_none|isEmpty)\b", line):
+            continue
+        hit = None
+        for m in ops.finditer(line):
+            a, b = m.group(1), m.group(3)
+            if any(re.fullmatch(r"['\"`].*['\"`]|-?\d+|true|false|True|False|\[\]|\(\)", x.strip()) for x in (a, b)):
+                continue
+            if MAC_NAME.search(a) or MAC_NAME.search(b):
+                hit = line.strip()
+                break
+        if hit is None:
+            m = CALL_COMPARES.search(line)
+            if m and MAC_NAME.search(m.group(1)):
+                hit = line.strip()
+        if hit:
+            yield lineno, hit
+
+
+def _hardcoded_hits(text: str):
+    for m in HARDCODED_ASSIGN.finditer(text):
+        name, val = m.group("name"), m.group("val")
+        if not HARDCODED_NAME.search(name) or re.fullmatch(r"[A-Z][A-Z0-9_]+", val) or re.search(r"(?i)prefix|env|name|header|label|info|context|path|url|format|version|alg", name):
+            continue
+        if len(set(val)) < 6:
+            continue
+        yield _lineno(text, m.start()), f"{name} = <{len(val)}-char literal>", "hardcoded_secret"
+    for m in BYTE_ARRAY_ASSIGN.finditer(text):
+        name = m.group("name")
+        if re.search(r"(?i)(?:^|_)(?:iv|nonce)", name):
+            yield _lineno(text, m.start()), f"{name} = <byte array literal>", "static_iv"
+        elif HARDCODED_NAME.search(name):
+            yield _lineno(text, m.start()), f"{name} = <byte array literal>", "hardcoded_secret"
+
+
+def scan_text(src: str, language: str) -> list[tuple[str, str, dict]]:
+    """(primitive, confidence, params) hits in one source text; used by detector fixtures."""
+    text = strip_comments(src, language)
+    consts = collect_constants([text], language)
+    out = []
+    for det in DETECTORS:
+        if language in det.langs:
+            for m in det.rx.finditer(text):
+                if det.primitive != "pbkdf2_prf":
+                    out.append((det.primitive, det.confidence, _params_for(det, m, consts)))
+    out += [("nonct_compare", "medium", {}) for _ in _nonct_hits(text, language)]
+    out += [(prim, "medium", {}) for _, _, prim in _hardcoded_hits(text)]
+    return out
+
+
+def analyze(repo: Path, language: str, scaffold, family, task: dict) -> list[Usage]:
+    files = source_files(repo, scaffold, language)
+    texts = {p: strip_comments(p.read_text(errors="replace"), language) for p in files}
+    consts = collect_constants(list(texts.values()), language)
+    purpose = task.get("purpose", family.purpose)
+    password_family = purpose in ("password_storage", "password_kdf") or getattr(family, "password_inputs", False)
+
+    raw: list[tuple[str, str, dict, str, str, str]] = []  # primitive, confidence, params, location, evidence, purpose-override
+    pbkdf2_prf: str | None = None
+    for p, text in texts.items():
+        rel = p.relative_to(repo).as_posix()
+        for det in DETECTORS:
+            if language not in det.langs:
+                continue
+            for m in det.rx.finditer(text):
+                params = _params_for(det, m, consts)
+                line = _lineno(text, m.start())
+                snippet = text[m.start():m.end()].strip().replace("\n", " ")[:120]
+                if det.primitive == "pbkdf2_prf":
+                    pbkdf2_prf = params.get("prf")
+                    continue
+                raw.append((det.primitive, det.confidence, params, f"{rel}:{line}", f"static:{det.id}: {snippet}",
+                            det.fixed.get("purpose", "")))
+        for line, snippet in _nonct_hits(text, language):
+            raw.append(("nonct_compare", "medium", {}, f"{rel}:{line}", f"static:nonct-compare: {snippet[:120]}", ""))
+        for line, snippet, prim in _hardcoded_hits(text):
+            raw.append((prim, "medium", {}, f"{rel}:{line}", f"static:literal: {snippet}", ""))
+
+    has_password_kdf = any(r[0] in PASSWORD_KDFS for r in raw)
+    usages: list[Usage] = []
+    for prim, conf, params, loc, evidence, p_override in raw:
+        if prim == "pbkdf2" and "prf" not in params and pbkdf2_prf:
+            params["prf"] = pbkdf2_prf
+        p = p_override or purpose
+        if prim in PASSWORD_KDFS:
+            p = "password_storage" if purpose == "password_storage" else ("password_kdf" if password_family else "key_derivation")
+        elif prim in FAST_HASHES and password_family:
+            p = "non_security" if has_password_kdf else ("password_storage" if purpose == "password_storage" else "password_kdf")
+            conf = "medium" if not has_password_kdf else conf
+        elif prim.startswith("tls_"):
+            p = "transport_security"
+        usages.append(Usage(prim, p, "static", evidence, params, conf, loc))
+    return usages

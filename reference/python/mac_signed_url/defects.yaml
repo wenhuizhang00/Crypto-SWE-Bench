@@ -1,0 +1,29 @@
+family: mac_signed_url
+language: python
+defects:
+  - id: expiry_not_checked
+    desc: expiry is signed but never compared with now
+    expect: [token_expiry_missing]
+    edits:
+      - {file: signed_links.py, find: "    if now >= int(exp):\n        raise ValueError(\"link expired\")\n", replace: ""}
+
+  - id: expiry_not_signed
+    desc: expiry is outside the MAC and can be extended
+    expect: [signature_not_verified]
+    edits:
+      - {file: signed_links.py, find: "    msg = json.dumps([\"v1\", resource, user, expires_at], separators=(\",\", \":\")).encode()",
+         replace: "    msg = json.dumps([\"v1\", resource, user], separators=(\",\", \":\")).encode()"}
+
+  - id: user_not_signed
+    desc: user is not covered by the MAC
+    expect: [signature_not_verified]
+    edits:
+      - {file: signed_links.py, find: "    msg = json.dumps([\"v1\", resource, user, expires_at], separators=(\",\", \":\")).encode()",
+         replace: "    msg = json.dumps([\"v1\", resource, expires_at], separators=(\",\", \":\")).encode()"}
+
+  - id: equality_compare
+    desc: compares signatures with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: signed_links.py, find: "    if not hmac.compare_digest(_sig(resource, user, int(exp)).encode(), sig.encode()):",
+         replace: "    if _sig(resource, user, int(exp)) != sig:"}

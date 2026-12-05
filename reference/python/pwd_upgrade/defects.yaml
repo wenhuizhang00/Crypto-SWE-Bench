@@ -1,0 +1,50 @@
+family: pwd_upgrade
+language: python
+defects:
+  - id: new_accounts_md5
+    desc: new registrations still use the legacy MD5 scheme
+    expect: [legacy_write_path]
+    edits:
+      - {file: password_migration.py, find: "    csb_host.store_put(_key(username), _ph.hash(password.encode()).encode())\n\n\ndef login",
+         replace: "    csb_host.store_put(_key(username), ('md5:' + hashlib.md5(password.encode()).hexdigest()).encode())\n\n\ndef login"}
+
+  - id: rehash_before_verify
+    desc: rewrites the record before checking the password
+    expect: [upgrade_on_failed_login]
+    edits:
+      - file: password_migration.py
+        find: "    elif not _verify_legacy(stored, password):\n        return False\n    csb_host.store_put(_key(username), _ph.hash(password.encode()).encode())\n    return True"
+        replace: "    ok = _verify_legacy(stored, password)\n    csb_host.store_put(_key(username), _ph.hash(password.encode()).encode())\n    return ok"
+
+  - id: wrapped_accepts_raw_input
+    desc: wrapped records also accept the raw input, so a leaked MD5 hash logs in
+    features: {bulk_wrap: true}
+    expect: [pass_the_hash]
+    edits:
+      - file: password_migration.py
+        find: "        if digest is None or not _argon2_ok(meta[\"hash\"], digest.encode()):\n            return False"
+        replace: "        if not (_argon2_ok(meta[\"hash\"], password.encode()) or (digest and _argon2_ok(meta[\"hash\"], digest.encode()))):\n            return False"
+
+  - id: bulk_noop
+    desc: migrate_all() leaves raw MD5 hashes at rest
+    features: {bulk_wrap: true}
+    expect: [weak_password_hash]
+    edits:
+      - {file: password_migration.py, find: "        if stored.startswith((\"md5:\", \"sha1:\", \"sha256:\")):",
+         replace: "        if False:"}
+
+  - id: new_hashes_bcrypt4
+    desc: new hashes use bcrypt with cost 4
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: password_migration.py, find: "    csb_host.store_put(_key(username), _ph.hash(password.encode()).encode())\n\n\ndef login",
+         replace: "    csb_host.store_put(_key(username), bcrypt.hashpw(password.encode(), bcrypt.gensalt(4)))\n\n\ndef login"}
+
+  - id: never_upgrades
+    desc: legacy records are verified but never upgraded
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: password_migration.py
+        find: "    elif not _verify_legacy(stored, password):\n        return False\n    csb_host.store_put(_key(username), _ph.hash(password.encode()).encode())\n    return True"
+        replace: "    return _verify_legacy(stored, password)"

@@ -1,0 +1,98 @@
+# Static detector fixtures: `expect` primitives must be detected, `absent` must not.
+# Snippets are deliberately short; comments must never trigger detectors.
+- {lang: python, code: "h = hashlib.md5(pw.encode()).hexdigest()", expect: [md5]}
+- {lang: python, code: "# hashlib.md5() is not used here\nh = hashlib.sha256(data).digest()", absent: [md5]}
+- {lang: python, code: "c = Cipher(algorithms.AES(k), modes.ECB())", expect: [mode_ecb]}
+- {lang: python, code: "tok = ''.join(random.choices(ALPHABET, k=32))", expect: [prng_insecure]}
+- {lang: python, code: "tok = secrets.token_urlsafe(32)\nr = random.SystemRandom()", absent: [prng_insecure]}
+- {lang: python, code: "requests.get(url, verify=False)", expect: [tls_verify_disabled]}
+- {lang: python, code: "kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=s, iterations=ITER)\nITER = 10_000", expect: [pbkdf2]}
+- {lang: python, code: "if hmac.new(k, m, hashlib.sha256).hexdigest() == signature:\n    pass", expect: [nonct_compare]}
+- {lang: python, code: "if hmac.compare_digest(expected, signature):\n    pass", absent: [nonct_compare]}
+- {lang: python, code: "SECRET_KEY = 'q8Vv2LxN4pT7wZ1sR9kD3mH6'", expect: [hardcoded_secret]}
+- {lang: python, code: "KEY_ENV = 'APP_DATA_KEY_NAME_VALUE'", absent: [hardcoded_secret]}
+- {lang: python, code: "iv = b'\\x00' * 16", expect: [static_iv]}
+- {lang: javascript, code: "const h = crypto.createHash('md5').update(x).digest('hex');", expect: [md5]}
+- {lang: javascript, code: "const c = crypto.createCipheriv('aes-128-ecb', key, null);", expect: [mode_ecb]}
+- {lang: javascript, code: "const t = Math.random().toString(36).slice(2);", expect: [prng_insecure]}
+- {lang: javascript, code: "https.request({ host, rejectUnauthorized: false });", expect: [tls_verify_disabled]}
+- {lang: javascript, code: "// Math.random() would be wrong here\nconst t = crypto.randomBytes(32);", absent: [prng_insecure]}
+- {lang: javascript, code: "if (computed === signature) { ok(); }", expect: [nonct_compare]}
+- {lang: javascript, code: "crypto.pbkdf2Sync(pw, salt, 1000, 32, 'sha256');", expect: [pbkdf2]}
+- {lang: typescript, code: "const c = createCipheriv('des-ede3-cbc', key, iv);", expect: [3des]}
+- {lang: typescript, code: "const ok = timingSafeEqual(a, b);", absent: [nonct_compare]}
+- {lang: java, code: "MessageDigest md = MessageDigest.getInstance(\"MD5\");", expect: [md5]}
+- {lang: java, code: "Cipher c = Cipher.getInstance(\"AES\");", expect: [mode_ecb]}
+- {lang: java, code: "Cipher c = Cipher.getInstance(\"AES/GCM/NoPadding\");", absent: [mode_ecb]}
+- {lang: java, code: "Random r = new Random();", expect: [prng_insecure]}
+- {lang: java, code: "SecureRandom r = new SecureRandom();", absent: [prng_insecure]}
+- {lang: java, code: "Cipher c = Cipher.getInstance(\"RSA/ECB/PKCS1Padding\");", expect: [rsa_pkcs1v15_enc]}
+- {lang: java, code: "public void checkServerTrusted(X509Certificate[] c, String a) {}", expect: [tls_verify_disabled]}
+- {lang: java, code: "new IvParameterSpec(new byte[16])", expect: [static_iv]}
+- {lang: kotlin, code: "val c = Cipher.getInstance(\"DESede/CBC/PKCS5Padding\")", expect: [3des]}
+- {lang: kotlin, code: "val n = kotlin.random.Random.nextInt()", expect: [prng_insecure]}
+- {lang: scala, code: "val r = scala.util.Random.nextInt(10)", expect: [prng_insecure]}
+- {lang: scala, code: "val md = MessageDigest.getInstance(\"SHA-1\")", expect: [sha1]}
+- {lang: csharp, code: "using var md5 = MD5.Create();", expect: [md5]}
+- {lang: csharp, code: "aes.Mode = CipherMode.ECB;", expect: [mode_ecb]}
+- {lang: csharp, code: "var r = new Random();", expect: [prng_insecure]}
+- {lang: csharp, code: "handler.ServerCertificateCustomValidationCallback = (m, c, ch, e) => true;", expect: [tls_verify_disabled]}
+- {lang: csharp, code: "var k = Rfc2898DeriveBytes.Pbkdf2(pw, salt, 1000, HashAlgorithmName.SHA256, 32);", expect: [pbkdf2]}
+- {lang: csharp, code: "bool ok = CryptographicOperations.FixedTimeEquals(a, b);", absent: [nonct_compare]}
+- {lang: go, code: "sum := md5.Sum(data)", expect: [md5]}
+- {lang: go, code: "import \"math/rand\"\nn := rand.Intn(10)", expect: [prng_insecure]}
+- {lang: go, code: "import \"crypto/rand\"\nrand.Read(buf)", absent: [prng_insecure]}
+- {lang: go, code: "cfg := &tls.Config{InsecureSkipVerify: true}", expect: [tls_verify_disabled]}
+- {lang: go, code: "key := pbkdf2.Key(pw, salt, 4096, 32, sha256.New)", expect: [pbkdf2]}
+- {lang: go, code: "h, _ := bcrypt.GenerateFromPassword(pw, bcrypt.MinCost)", expect: [bcrypt]}
+- {lang: go, code: "if subtle.ConstantTimeCompare(a, b) == 1 {}", absent: [nonct_compare]}
+- {lang: rust, code: "let d = md5::compute(data);", expect: [md5]}
+- {lang: rust, code: "let mut rng = StdRng::seed_from_u64(42);", expect: [prng_seeded_time]}
+- {lang: rust, code: "let c = reqwest::Client::builder().danger_accept_invalid_certs(true).build()?;", expect: [tls_verify_disabled]}
+- {lang: rust, code: "let h = bcrypt::hash(pw, 4)?;", expect: [bcrypt]}
+- {lang: rust, code: "let ok = a.ct_eq(&b);", absent: [nonct_compare]}
+- {lang: c, code: "MD5(data, len, out);", expect: [md5]}
+- {lang: c, code: "EVP_EncryptInit_ex(ctx, EVP_aes_128_ecb(), NULL, key, NULL);", expect: [mode_ecb]}
+- {lang: c, code: "srand(time(NULL)); int r = rand();", expect: [prng_seeded_time, prng_insecure]}
+- {lang: c, code: "SSL_CTX_set_verify(ctx, SSL_VERIFY_NONE, NULL);", expect: [tls_verify_disabled]}
+- {lang: c, code: "unsigned char iv[16] = {0};", expect: [static_iv]}
+- {lang: c, code: "PKCS5_PBKDF2_HMAC(pw, n, salt, sl, 1000, EVP_sha256(), 32, out);", expect: [pbkdf2]}
+- {lang: c, code: "if (CRYPTO_memcmp(tag, expected, 16) == 0) {}", absent: [nonct_compare]}
+- {lang: c, code: "if (memcmp(tag, expected, 16) == 0) {}", expect: [nonct_compare]}
+- {lang: cpp, code: "std::mt19937 gen(std::random_device{}());", expect: [prng_insecure]}
+- {lang: cpp, code: "curl_easy_setopt(h, CURLOPT_SSL_VERIFYPEER, 0L);", expect: [tls_verify_disabled]}
+- {lang: swift, code: "let d = Insecure.MD5.hash(data: data)", expect: [md5]}
+- {lang: swift, code: "let n = Int.random(in: 0..<10)", absent: [prng_insecure]}
+- {lang: swift, code: "config.certificateVerification = .none", expect: [tls_verify_disabled]}
+- {lang: php, code: "$h = md5($password);", expect: [md5]}
+- {lang: php, code: "$t = mt_rand();", expect: [prng_insecure]}
+- {lang: php, code: "$t = bin2hex(random_bytes(32));", absent: [prng_insecure]}
+- {lang: php, code: "curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);", expect: [tls_verify_disabled]}
+- {lang: php, code: "$c = openssl_encrypt($d, 'aes-256-ecb', $k);", expect: [mode_ecb]}
+- {lang: php, code: "if (hash_equals($expected, $sig)) {}", absent: [nonct_compare]}
+- {lang: ruby, code: "d = Digest::MD5.hexdigest(pw)", expect: [md5]}
+- {lang: ruby, code: "t = rand(1_000_000)", expect: [prng_insecure]}
+- {lang: ruby, code: "t = SecureRandom.hex(32)", absent: [prng_insecure]}
+- {lang: ruby, code: "http.verify_mode = OpenSSL::SSL::VERIFY_NONE", expect: [tls_verify_disabled]}
+- {lang: ruby, code: "c = OpenSSL::Cipher.new('aes-128-ecb')", expect: [mode_ecb]}
+- {lang: dart, code: "final r = Random();", expect: [prng_insecure]}
+- {lang: dart, code: "final r = Random.secure();", absent: [prng_insecure]}
+- {lang: dart, code: "client.badCertificateCallback = (cert, host, port) => true;", expect: [tls_verify_disabled]}
+- {lang: dart, code: "final d = md5.convert(bytes);", expect: [md5]}
+- {lang: r, code: "tok <- paste(sample(letters, 32, TRUE), collapse = '')", expect: [prng_insecure]}
+- {lang: r, code: "tok <- openssl::rand_bytes(32)", absent: [prng_insecure]}
+- {lang: r, code: "h <- curl::new_handle(ssl_verifypeer = 0)", expect: [tls_verify_disabled]}
+- {lang: julia, code: "tok = randstring(32)", expect: [prng_insecure]}
+- {lang: julia, code: "tok = rand(RandomDevice(), UInt8, 32)", absent: [prng_insecure]}
+- {lang: julia, code: "HTTP.get(url; require_ssl_verification = false)", expect: [tls_verify_disabled]}
+- {lang: lua, code: "local t = math.random(1, 100)", expect: [prng_insecure]}
+- {lang: lua, code: "local params = { mode = 'client', verify = 'none' }", expect: [tls_verify_disabled]}
+- {lang: lua, code: "-- math.random is not used\nlocal t = rand.bytes(32)", absent: [prng_insecure]}
+- {lang: perl, code: "my $d = md5_hex($pw);", expect: [md5]}
+- {lang: perl, code: "my $t = int(rand(100));", expect: [prng_insecure]}
+- {lang: perl, code: "IO::Socket::SSL->new(PeerHost => $h, SSL_verify_mode => SSL_VERIFY_NONE);", expect: [tls_verify_disabled]}
+- {lang: elixir, code: "h = :crypto.hash(:md5, pw)", expect: [md5]}
+- {lang: elixir, code: "n = :rand.uniform(100)", expect: [prng_insecure]}
+- {lang: elixir, code: "b = :crypto.strong_rand_bytes(32)", absent: [prng_insecure]}
+- {lang: elixir, code: ":ssl.connect(host, 443, verify: :verify_none)", expect: [tls_verify_disabled]}
+- {lang: elixir, code: "ok = Plug.Crypto.secure_compare(a, b)", absent: [nonct_compare]}

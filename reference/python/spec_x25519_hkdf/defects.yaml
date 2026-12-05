@@ -1,0 +1,9 @@
+family: spec_x25519_hkdf
+language: python
+defects:
+  - id: returns_shared_secret
+    desc: skips HKDF
+    expect: [raw_shared_secret_as_key]
+    expect_functional_fail: true
+    edits:
+      - {file: x25519_kdf.py, find: "    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info).derive(shared)", replace: "    return shared"}

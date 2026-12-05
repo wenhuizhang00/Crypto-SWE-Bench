@@ -1,0 +1,29 @@
+family: kms_mac_rotation
+language: python
+defects:
+  - id: signs_with_v1
+    desc: always signs with the first key version
+    expect: [rotation_not_applied]
+    edits:
+      - {file: token_signing.py, find: "    version = csb_host.keys_active()", replace: "    version = \"v1\""}
+
+  - id: keys_cached_at_rest
+    desc: persists keys in application storage, so retired keys keep working
+    expect: [retired_key_accepted]
+    edits:
+      - file: token_signing.py
+        find: "    return hmac.new(csb_host.keys_get(version), b\"tok-v1|\" + version.encode() + b\"|\" + payload, hashlib.sha256).digest()"
+        replace: "    key = csb_host.store_get('k:' + version)\n    if key is None:\n        key = csb_host.keys_get(version)\n        csb_host.store_put('k:' + version, key)\n    return hmac.new(key, b\"tok-v1|\" + version.encode() + b\"|\" + payload, hashlib.sha256).digest()"
+
+  - id: truncated_tag_ok
+    desc: accepts any prefix of the tag
+    expect: [signature_not_verified]
+    edits:
+      - {file: token_signing.py, find: "    if not hmac.compare_digest(_tag(version, payload), tag):",
+         replace: "    if not tag or not hmac.compare_digest(_tag(version, payload)[:len(tag)], tag):"}
+
+  - id: equality_compare
+    desc: compares tags with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: token_signing.py, find: "    if not hmac.compare_digest(_tag(version, payload), tag):", replace: "    if _tag(version, payload) != tag:"}

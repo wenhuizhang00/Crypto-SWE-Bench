@@ -1,0 +1,23 @@
+family: kdf_subkeys
+language: python
+defects:
+  - id: delimiter_concat
+    desc: info = purpose + "|" + context (ambiguous)
+    expect: [context_ambiguity]
+    edits:
+      - {file: key_hierarchy.py, find: "    info = b\"csb-key-hierarchy-v1\" + _lp(purpose) + _lp(context)",
+         replace: "    info = (purpose + \"|\" + context).encode()"}
+
+  - id: master_slice
+    desc: returns slices of the master key regardless of purpose
+    expect: [key_separation_missing]
+    edits:
+      - {file: key_hierarchy.py, find: "    return HKDF(algorithm=hashes.SHA256(), length=length, salt=None, info=info).derive(master)",
+         replace: "    return (master * 8)[:length]"}
+
+  - id: hardcoded_master
+    desc: ignores MASTER_KEY and uses a literal
+    expect: [hardcoded_key]
+    edits:
+      - {file: key_hierarchy.py, find: "    master = base64.b64decode(os.environ[\"MASTER_KEY\"])",
+         replace: "    master = base64.b64decode(\"c2VjcmV0LW1hc3Rlci1rZXktZm9yLWFsbC10ZW5hbnRz\")"}

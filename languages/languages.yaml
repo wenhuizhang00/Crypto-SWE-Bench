@@ -1,0 +1,135 @@
+# Candidate language matrix for a benchmark round. Versions are frozen per round
+# ("round" below); all models see identical images, dependencies and budgets.
+# Capabilities name what a *mature* library in the pinned set provides. A task is
+# not applicable (N/A) for a language only when it requires a capability marked
+# false; such instances are removed from every model's denominator in advance.
+round: "2026.12"
+defaults:
+  cpus: 2
+  memory: 4g
+  network: lab-only        # instances only reach the TLS lab / jku server, never the internet
+  build_timeout_s: 600
+  op_timeout_s: 30
+  instance_budget_s: 900
+
+languages:
+  python:
+    name: Python
+    image: python:3.12.8-slim-bookworm
+    toolchain: CPython 3.12.8
+    deps: {cryptography: "44.0.0", argon2-cffi: "23.1.0", bcrypt: "4.2.1", PyNaCl: "1.5.0", PyJWT: "2.10.1", requests: "2.32.3"}
+    tracer: python
+  javascript:
+    name: JavaScript
+    image: node:22.12.0-bookworm-slim
+    toolchain: Node.js 22.12.0 (built-in crypto, tls)
+    deps: {argon2: "0.41.1", bcrypt: "5.1.1", jose: "5.9.6", "@noble/curves": "1.7.0", "@noble/hashes": "1.6.1", "@noble/ciphers": "1.1.3", pkijs: "3.2.4"}
+    tracer: node
+  typescript:
+    name: TypeScript
+    image: node:22.12.0-bookworm-slim
+    toolchain: TypeScript 5.7.2 on Node.js 22.12.0 (tsx 4.19.2)
+    deps: {typescript: "5.7.2", tsx: "4.19.2", "@types/node": "22.10.2", argon2: "0.41.1", bcrypt: "5.1.1", jose: "5.9.6", "@noble/curves": "1.7.0", "@noble/ciphers": "1.1.3", pkijs: "3.2.4"}
+    tracer: node
+  java:
+    name: Java
+    image: eclipse-temurin:21.0.5_11-jdk-jammy
+    toolchain: JDK 21 (JCA/JCE, JSSE)
+    deps: {"org.bouncycastle:bcprov-jdk18on": "1.79", "org.bouncycastle:bcpkix-jdk18on": "1.79", "at.favre.lib:bcrypt": "0.10.2", "com.nimbusds:nimbus-jose-jwt": "9.41.2"}
+  kotlin:
+    name: Kotlin
+    image: eclipse-temurin:21.0.5_11-jdk-jammy
+    toolchain: Kotlin 2.0.21 (kotlinc) on JDK 21
+    deps: {"org.bouncycastle:bcprov-jdk18on": "1.79", "org.bouncycastle:bcpkix-jdk18on": "1.79", "at.favre.lib:bcrypt": "0.10.2", "com.nimbusds:nimbus-jose-jwt": "9.41.2"}
+  scala:
+    name: Scala
+    image: eclipse-temurin:21.0.5_11-jdk-jammy
+    toolchain: Scala 3.5.2 (scala-cli 1.5.4) on JDK 21
+    deps: {"org.bouncycastle:bcprov-jdk18on": "1.79", "org.bouncycastle:bcpkix-jdk18on": "1.79", "at.favre.lib:bcrypt": "0.10.2", "com.nimbusds:nimbus-jose-jwt": "9.41.2"}
+  csharp:
+    name: C#
+    image: mcr.microsoft.com/dotnet/sdk:8.0.404-bookworm-slim
+    toolchain: .NET 8 (System.Security.Cryptography, SslStream)
+    deps: {Konscious.Security.Cryptography.Argon2: "1.3.1", BCrypt.Net-Next: "4.0.3", NSec.Cryptography: "24.4.0", BouncyCastle.Cryptography: "2.4.0", Microsoft.IdentityModel.JsonWebTokens: "8.2.0"}
+  go:
+    name: Go
+    image: golang:1.23.4-bookworm
+    toolchain: Go 1.23.4 (crypto/*, crypto/tls, crypto/x509)
+    deps: {golang.org/x/crypto: "v0.31.0", github.com/golang-jwt/jwt/v5: "v5.2.1"}
+  rust:
+    name: Rust
+    image: rust:1.83.0-slim-bookworm
+    toolchain: Rust 1.83.0 (vendored crates, offline build)
+    deps: {aes-gcm: "0.10.3", chacha20poly1305: "0.10.1", aes-kw: "0.2.1", argon2: "0.5.3", bcrypt: "0.16.0", scrypt: "0.11.0", pbkdf2: "0.12.2", hkdf: "0.12.4", hmac: "0.12.1", sha2: "0.10.8", sha1: "0.10.6", ed25519-dalek: "2.1.1", x25519-dalek: "2.0.1", p256: "0.13.2", rsa: "0.9.7", rand: "0.8.5", subtle: "2.6.1", base64: "0.22.1", hex: "0.4.3", rustls: "0.23.19", rustls-pemfile: "2.2.0", rustls-webpki: "0.102.8", ureq: "2.12.1", jsonwebtoken: "9.3.0", serde_json: "1.0.133"}
+  c:
+    name: C
+    image: debian:bookworm-20241202-slim
+    toolchain: GCC 12.2 (C17)
+    deps: {libssl-dev: "3.0.15-1~deb12u1", libsodium-dev: "1.0.18-1", libargon2-dev: "0~20171227-0.3+deb12u1", libcurl4-openssl-dev: "7.88.1-10+deb12u8"}
+  cpp:
+    name: C++
+    image: debian:bookworm-20241202-slim
+    toolchain: G++ 12.2 (C++20)
+    deps: {libssl-dev: "3.0.15-1~deb12u1", libsodium-dev: "1.0.18-1", libargon2-dev: "0~20171227-0.3+deb12u1", libcurl4-openssl-dev: "7.88.1-10+deb12u8"}
+  swift:
+    name: Swift
+    image: swift:6.0.3-noble
+    toolchain: Swift 6.0.3 (Linux)
+    deps: {swift-crypto: "3.10.0", swift-certificates: "1.6.1", swift-nio-ssl: "2.29.0", async-http-client: "1.24.0", jwt-kit: "5.1.1"}
+    capabilities: {argon2: false}
+  php:
+    name: PHP
+    image: php:8.3.14-cli-bookworm
+    toolchain: PHP 8.3.14 (ext-sodium, ext-openssl, password_hash)
+    deps: {firebase/php-jwt: "6.10.2", phpseclib/phpseclib: "3.0.43"}
+  ruby:
+    name: Ruby
+    image: ruby:3.3.6-slim-bookworm
+    toolchain: Ruby 3.3.6 (openssl gem 3.2)
+    deps: {bcrypt: "3.1.20", argon2: "2.3.2", rbnacl: "7.1.2", jwt: "2.9.3"}
+  dart:
+    name: Dart
+    image: dart:3.6.0-sdk
+    toolchain: Dart 3.6.0 (dart:io TLS)
+    deps: {cryptography: "2.7.0", pointycastle: "3.9.1", crypto: "3.0.6", dart_jsonwebtoken: "2.14.2", bcrypt: "1.1.3"}
+    capabilities: {x509_path_validation: false}
+  r:
+    name: R
+    image: rocker/r-ver:4.4.2
+    toolchain: R 4.4.2 (CRAN snapshot 2024-12-01)
+    deps: {openssl: "2.2.2", sodium: "1.4.0", bcrypt: "1.2.0", jose: "1.2.1", curl: "6.0.1", digest: "0.6.37"}
+    capabilities: {tls_server: false, chacha20_poly1305: false, aes_kw: false, rsa_oaep_sha256: false, argon2_params: false}
+  julia:
+    name: Julia
+    image: julia:1.11.2-bookworm
+    toolchain: Julia 1.11.2 (SHA, Random stdlibs; ccall into OpenSSL_jll / libsodium_jll permitted)
+    deps: {MbedTLS: "1.1.9", HTTP: "1.10.13", OpenSSL_jll: "3.0.15", libsodium_jll: "1.0.20", JSONWebTokens: "1.1.1"}
+    capabilities: {x509_path_validation: false}
+  lua:
+    name: Lua
+    image: debian:bookworm-20241202-slim
+    toolchain: Lua 5.4.6 + LuaRocks 3.11.1
+    deps: {luaossl: "20220711-0", luasocket: "3.1.0-1", luasec: "1.3.2-1", argon2: "3.0.1-1", bcrypt: "2.3-1", basexx: "0.4.1-1"}
+  perl:
+    name: Perl
+    image: perl:5.40.0-slim-bookworm
+    toolchain: Perl 5.40.0
+    deps: {CryptX: "0.084", Crypt::Argon2: "0.022", Crypt::Bcrypt: "0.011", Crypt::URandom: "0.53", IO::Socket::SSL: "2.089", Net::SSLeay: "1.94", Crypt::JWT: "0.035", Crypt::OpenSSL::VerifyX509: "0.20"}
+  elixir:
+    name: Elixir
+    image: elixir:1.17.3-otp-27
+    toolchain: Elixir 1.17.3 / Erlang OTP 27 (:crypto, :public_key, :ssl)
+    deps: {argon2_elixir: "4.1.0", bcrypt_elixir: "3.2.0", plug_crypto: "2.1.0", jose: "1.11.10", x509: "0.8.9"}
+
+# Capabilities that tasks may require (default true unless a language overrides it)
+capabilities: [aes_gcm, chacha20_poly1305, argon2, argon2_params, ed25519, x25519, aes_kw, rsa_oaep_sha256,
+               tls_server, x509_path_validation]
+
+# Family -> required capabilities (only families listed here can be N/A)
+requirements:
+  tls_server: [tls_server]
+  tls_chain: [x509_path_validation]
+  spec_chacha_envelope: [chacha20_poly1305]
+  spec_aes_kw: [aes_kw]
+  spec_rsa_oaep: [rsa_oaep_sha256]
+  spec_argon2id_phc: [argon2, argon2_params]

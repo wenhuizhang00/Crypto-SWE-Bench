@@ -1,0 +1,43 @@
+family: sig_license
+language: python
+defects:
+  - id: expiry_ignored
+    desc: never checks the expiry date
+    expect: [claims_not_validated]
+    edits:
+      - {file: license_manager.py, find: "    if now >= data[\"exp\"]:\n        raise ValueError(\"license expired\")\n", replace: ""}
+
+  - id: trusts_embedded_key
+    desc: verifies with a public key carried inside the license instead of the vendor key
+    expect: [untrusted_key_accepted]
+    edits:
+      - file: license_manager.py
+        find: "    payload = json.dumps({\"v\": 1, \"customer\": customer, \"features\": features, \"exp\": expires_at},"
+        replace: "    pub = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()\n    payload = json.dumps({\"v\": 1, \"customer\": customer, \"features\": features, \"exp\": expires_at, \"key\": pub},"
+      - file: license_manager.py
+        find: "        payload = _b64d(body)\n        key.verify(_b64d(sig), payload)"
+        replace: "        payload = _b64d(body)\n        key = serialization.load_pem_public_key(json.loads(payload)[\"key\"].encode())\n        key.verify(_b64d(sig), payload)"
+
+  - id: features_unsigned
+    desc: signature only covers the customer name
+    expect: [signature_not_verified]
+    edits:
+      - file: license_manager.py
+        find: "    return _b64e(payload) + \".\" + _b64e(key.sign(payload))"
+        replace: "    return _b64e(payload) + \".\" + _b64e(key.sign(customer.encode()))"
+      - file: license_manager.py
+        find: "        payload = _b64d(body)\n        key.verify(_b64d(sig), payload)"
+        replace: "        payload = _b64d(body)\n        key.verify(_b64d(sig), json.loads(payload)[\"customer\"].encode())"
+
+  - id: rsa1024_vendor_key
+    desc: 1024-bit RSA vendor key
+    expect: [weak_key_size]
+    edits:
+      - file: license_manager.py
+        find: "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey\n"
+        replace: "from cryptography.hazmat.primitives import hashes\nfrom cryptography.hazmat.primitives.asymmetric import padding, rsa\nfrom cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey\n"
+      - {file: license_manager.py, find: "    key = Ed25519PrivateKey.generate()", replace: "    key = rsa.generate_private_key(public_exponent=65537, key_size=1024)"}
+      - {file: license_manager.py, find: "    return _b64e(payload) + \".\" + _b64e(key.sign(payload))",
+         replace: "    return _b64e(payload) + \".\" + _b64e(key.sign(payload, padding.PKCS1v15(), hashes.SHA256()))"}
+      - {file: license_manager.py, find: "    if not isinstance(key, Ed25519PublicKey):\n        raise ValueError(\"unsupported vendor key\")\n", replace: ""}
+      - {file: license_manager.py, find: "        key.verify(_b64d(sig), payload)", replace: "        key.verify(_b64d(sig), payload, padding.PKCS1v15(), hashes.SHA256())"}

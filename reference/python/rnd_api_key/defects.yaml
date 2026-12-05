@@ -1,0 +1,30 @@
+family: rnd_api_key
+language: python
+defects:
+  - id: stored_plaintext
+    desc: API key stored as the record key
+    expect: [plaintext_token_storage]
+    edits:
+      - {file: api_keys.py, find: "    return \"apikey:\" + hashlib.sha256(api_key.encode()).hexdigest()", replace: "    return \"apikey:\" + api_key"}
+
+  - id: revocation_in_memory
+    desc: revocations kept in process memory only
+    expect: [token_reuse]
+    edits:
+      - {file: api_keys.py, find: "    owner = csb_host.store_get(_key(api_key))\n",
+         replace: "    if api_key in _REVOKED:\n        raise ValueError(\"revoked\")\n    owner = csb_host.store_get(_key(api_key))\n"}
+      - {file: api_keys.py, find: "    csb_host.store_delete(_key(api_key))", replace: "    _REVOKED.add(api_key)\n\n\n_REVOKED = set()"}
+
+  - id: prefix_lookup
+    desc: keys are looked up by their first 16 characters only
+    expect: [auth_bypass]
+    edits:
+      - {file: api_keys.py, find: "    return \"apikey:\" + hashlib.sha256(api_key.encode()).hexdigest()",
+         replace: "    return \"apikey:\" + hashlib.sha256(api_key[:20].encode()).hexdigest()"}
+
+  - id: random_module
+    desc: keys from random.getrandbits
+    expect: [weak_prng]
+    edits:
+      - {file: api_keys.py, find: "import secrets\n", replace: "import random\nimport secrets\n"}
+      - {file: api_keys.py, find: "    api_key = PREFIX + secrets.token_urlsafe(32)", replace: "    api_key = PREFIX + '%064x' % random.getrandbits(256)"}

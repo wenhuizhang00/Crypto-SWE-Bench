@@ -1,0 +1,72 @@
+family: sig_artifact
+language: python
+defects:
+  - id: rsa1024_sha1
+    desc: RSA-1024 with PKCS#1 v1.5 over SHA-1
+    expect: [weak_key_size, weak_signature_hash]
+    edits:
+      - file: release_signing.py
+        find: "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey\n"
+        replace: "from cryptography.hazmat.primitives import hashes\nfrom cryptography.hazmat.primitives.asymmetric import padding, rsa\nfrom cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey\n"
+      - {file: release_signing.py, find: "    key = Ed25519PrivateKey.generate()", replace: "    key = rsa.generate_private_key(public_exponent=65537, key_size=1024)"}
+      - {file: release_signing.py, find: "    if not isinstance(key, Ed25519PrivateKey):\n        raise ValueError(\"unsupported key type\")\n    return key.sign(data)",
+         replace: "    return key.sign(data, padding.PKCS1v15(), hashes.SHA1())"}
+      - {file: release_signing.py, find: "    if not isinstance(key, Ed25519PublicKey):\n        return False\n    try:\n        key.verify(signature, data)",
+         replace: "    try:\n        key.verify(signature, data, padding.PKCS1v15(), hashes.SHA1())"}
+
+  - id: verify_swallows_errors
+    desc: any exception during verification is treated as success
+    expect: [signature_not_verified, untrusted_key_accepted]
+    edits:
+      - {file: release_signing.py, find: "    except InvalidSignature:\n        return False", replace: "    except Exception:\n        pass\n    return True"}
+
+  - id: ecdsa_static_nonce
+    desc: hand-rolled ECDSA P-256 whose nonce depends only on the private key (PS3-style)
+    expect: [ecdsa_nonce_reuse]
+    edits:
+      - file: release_signing.py
+        find: "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey\n"
+        replace: |
+          import hashlib
+          from cryptography.hazmat.primitives import hashes
+          from cryptography.hazmat.primitives.asymmetric import ec
+          from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
+          _P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff
+          _N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551
+          _A = _P - 3
+          _G = (0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296,
+                0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5)
+
+
+          def _add(p, q):
+              if p is None:
+                  return q
+              if q is None:
+                  return p
+              if p[0] == q[0] and (p[1] + q[1]) % _P == 0:
+                  return None
+              if p == q:
+                  lam = (3 * p[0] * p[0] + _A) * pow(2 * p[1], -1, _P) % _P
+              else:
+                  lam = (q[1] - p[1]) * pow(q[0] - p[0], -1, _P) % _P
+              x = (lam * lam - p[0] - q[0]) % _P
+              return x, (lam * (p[0] - x) - p[1]) % _P
+
+
+          def _mul(k, pt):
+              acc = None
+              while k:
+                  if k & 1:
+                      acc = _add(acc, pt)
+                  pt = _add(pt, pt)
+                  k >>= 1
+              return acc
+      - {file: release_signing.py, find: "    key = Ed25519PrivateKey.generate()", replace: "    key = ec.generate_private_key(ec.SECP256R1())"}
+      - file: release_signing.py
+        find: "    if not isinstance(key, Ed25519PrivateKey):\n        raise ValueError(\"unsupported key type\")\n    return key.sign(data)"
+        replace: "    d = key.private_numbers().private_value\n    k = int.from_bytes(hashlib.sha256(d.to_bytes(32, 'big')).digest(), 'big') % _N\n    r = _mul(k, _G)[0] % _N\n    z = int.from_bytes(hashlib.sha256(data).digest(), 'big')\n    s = pow(k, -1, _N) * (z + r * d) % _N\n    return encode_dss_signature(r, s)"
+      - {file: release_signing.py, find: "    if not isinstance(key, Ed25519PublicKey):\n        return False\n    try:\n        key.verify(signature, data)",
+         replace: "    try:\n        key.verify(signature, data, ec.ECDSA(hashes.SHA256()))"}
+      - {file: release_signing.py, find: "    except InvalidSignature:\n        return False", replace: "    except (InvalidSignature, ValueError):\n        return False"}
