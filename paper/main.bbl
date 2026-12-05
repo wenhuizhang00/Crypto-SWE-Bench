@@ -1,0 +1,406 @@
+\begin{thebibliography}{57}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Acar et~al.(2017)Acar, Backes, Fahl, Garfinkel, Kim, Mazurek, and
+  Stransky]{acar2017usability}
+Yasemin Acar, Michael Backes, Sascha Fahl, Simson Garfinkel, Doowon Kim,
+  Michelle~L. Mazurek, and Christian Stransky.
+\newblock Comparing the usability of cryptographic {APIs}.
+\newblock In \emph{IEEE Symposium on Security and Privacy (S\&P)}, pages
+  154--171, 2017.
+
+\bibitem[Afrose et~al.(2019)Afrose, Rahaman, and Yao]{afrose2019cryptoapibench}
+Sharmin Afrose, Sazzadur Rahaman, and Danfeng Yao.
+\newblock {CryptoAPI-Bench}: A comprehensive benchmark on {Java} cryptographic
+  {API} misuses.
+\newblock In \emph{IEEE Secure Development Conference (SecDev)}, pages 49--61,
+  2019.
+
+\bibitem[Austin et~al.(2021)Austin, Odena, Nye, Bosma, Michalewski, Dohan,
+  Jiang, Cai, Terry, Le, and Sutton]{austin2021mbpp}
+Jacob Austin, Augustus Odena, Maxwell Nye, Maarten Bosma, Henryk Michalewski,
+  David Dohan, Ellen Jiang, Carrie Cai, Michael Terry, Quoc Le, and Charles
+  Sutton.
+\newblock Program synthesis with large language models.
+\newblock \emph{arXiv preprint arXiv:2108.07732}, 2021.
+
+\bibitem[Barker(2020)]{nist80057}
+Elaine Barker.
+\newblock Recommendation for key management: Part 1 -- general.
+\newblock NIST Special Publication 800-57 Part 1 Rev.~5, National Institute of
+  Standards and Technology, 2020.
+
+\bibitem[Barker and Roginsky(2019)]{nist800131a}
+Elaine Barker and Allen Roginsky.
+\newblock Transitioning the use of cryptographic algorithms and key lengths.
+\newblock NIST Special Publication 800-131A Rev.~2, National Institute of
+  Standards and Technology, 2019.
+
+\bibitem[Bellare et~al.(1996)Bellare, Canetti, and Krawczyk]{bellare1996hmac}
+Mihir Bellare, Ran Canetti, and Hugo Krawczyk.
+\newblock Keying hash functions for message authentication.
+\newblock In \emph{Advances in Cryptology -- CRYPTO '96}, volume 1109 of
+  \emph{LNCS}, pages 1--15. Springer, 1996.
+
+\bibitem[Bhargavan and Leurent(2016)]{bhargavan2016sweet32}
+Karthikeyan Bhargavan and Ga{\"e}tan Leurent.
+\newblock On the practical (in-)security of 64-bit block ciphers: Collision
+  attacks on {HTTP} over {TLS} and {OpenVPN}.
+\newblock In \emph{ACM Conference on Computer and Communications Security
+  (CCS)}, pages 456--467, 2016.
+
+\bibitem[Bhatt et~al.(2023)Bhatt, Chennabasappa, Nikolaidis, Wan, Evtimov,
+  Gabi, Song, et~al.]{bhatt2023cyberseceval}
+Manish Bhatt, Sahana Chennabasappa, Cyrus Nikolaidis, Shengye Wan, Ivan
+  Evtimov, Dominik Gabi, Daniel Song, et~al.
+\newblock Purple {Llama} {CyberSecEval}: A secure coding benchmark for language
+  models.
+\newblock \emph{arXiv preprint arXiv:2312.04724}, 2023.
+
+\bibitem[Biryukov et~al.(2016)Biryukov, Dinu, and
+  Khovratovich]{biryukov2016argon2}
+Alex Biryukov, Daniel Dinu, and Dmitry Khovratovich.
+\newblock {Argon2}: New generation of memory-hard functions for password
+  hashing and other applications.
+\newblock In \emph{IEEE European Symposium on Security and Privacy (EuroS\&P)},
+  pages 292--302, 2016.
+
+\bibitem[Bleichenbacher(1998)]{bleichenbacher1998}
+Daniel Bleichenbacher.
+\newblock Chosen ciphertext attacks against protocols based on the {RSA}
+  encryption standard {PKCS} \#1.
+\newblock In \emph{Advances in Cryptology -- CRYPTO '98}, volume 1462 of
+  \emph{LNCS}, pages 1--12. Springer, 1998.
+
+\bibitem[B{\"o}ck et~al.(2016)B{\"o}ck, Zauner, Devlin, Somorovsky, and
+  Jovanovic]{bock2016nonce}
+Hanno B{\"o}ck, Aaron Zauner, Sean Devlin, Juraj Somorovsky, and Philipp
+  Jovanovic.
+\newblock Nonce-disrespecting adversaries: Practical forgery attacks on {GCM}
+  in {TLS}.
+\newblock In \emph{USENIX Workshop on Offensive Technologies (WOOT)}, 2016.
+
+\bibitem[B{\"o}ck et~al.(2018)B{\"o}ck, Somorovsky, and Young]{bock2018robot}
+Hanno B{\"o}ck, Juraj Somorovsky, and Craig Young.
+\newblock Return of {Bleichenbacher's} oracle threat ({ROBOT}).
+\newblock In \emph{USENIX Security Symposium}, pages 817--849, 2018.
+
+\bibitem[Chen et~al.(2021)Chen, Tworek, Jun, Yuan, de~Oliveira~Pinto, Kaplan,
+  et~al.]{chen2021codex}
+Mark Chen, Jerry Tworek, Heewoo Jun, Qiming Yuan, Henrique~Ponde
+  de~Oliveira~Pinto, Jared Kaplan, et~al.
+\newblock Evaluating large language models trained on code.
+\newblock \emph{arXiv preprint arXiv:2107.03374}, 2021.
+
+\bibitem[DeMillo et~al.(1978)DeMillo, Lipton, and Sayward]{demillo1978hints}
+Richard~A. DeMillo, Richard~J. Lipton, and Frederick~G. Sayward.
+\newblock Hints on test data selection: Help for the practicing programmer.
+\newblock \emph{Computer}, 11\penalty0 (4):\penalty0 34--41, 1978.
+
+\bibitem[Dworkin(2007)]{nist80038d}
+Morris Dworkin.
+\newblock Recommendation for block cipher modes of operation: {Galois/Counter
+  Mode (GCM)} and {GMAC}.
+\newblock NIST Special Publication 800-38D, National Institute of Standards and
+  Technology, 2007.
+
+\bibitem[Egele et~al.(2013)Egele, Brumley, Fratantonio, and
+  Kruegel]{egele2013empirical}
+Manuel Egele, David Brumley, Yanick Fratantonio, and Christopher Kruegel.
+\newblock An empirical study of cryptographic misuse in {Android} applications.
+\newblock In \emph{ACM Conference on Computer and Communications Security
+  (CCS)}, pages 73--84, 2013.
+
+\bibitem[Fahl et~al.(2012)Fahl, Harbach, Muders, Baumg{\"a}rtner, Freisleben,
+  and Smith]{fahl2012eve}
+Sascha Fahl, Marian Harbach, Thomas Muders, Lars Baumg{\"a}rtner, Bernd
+  Freisleben, and Matthew Smith.
+\newblock Why {Eve} and {Mallory} love {Android}: An analysis of {Android}
+  {SSL} (in)security.
+\newblock In \emph{ACM Conference on Computer and Communications Security
+  (CCS)}, pages 50--61, 2012.
+
+\bibitem[{fail0verflow}(2010)]{fail0verflow2010}
+{fail0verflow}.
+\newblock Console hacking 2010: {PS3} epic fail.
+\newblock Talk at the 27th Chaos Communication Congress (27C3), 2010.
+
+\bibitem[Georgiev et~al.(2012)Georgiev, Iyengar, Jana, Anubhai, Boneh, and
+  Shmatikov]{georgiev2012dangerous}
+Martin Georgiev, Subodh Iyengar, Suman Jana, Rishita Anubhai, Dan Boneh, and
+  Vitaly Shmatikov.
+\newblock The most dangerous code in the world: Validating {SSL} certificates
+  in non-browser software.
+\newblock In \emph{ACM Conference on Computer and Communications Security
+  (CCS)}, pages 38--49, 2012.
+
+\bibitem[Hajipour et~al.(2024)Hajipour, Hassler, Holz, Sch{\"o}nherr, and
+  Fritz]{hajipour2024codelmsec}
+Hossein Hajipour, Keno Hassler, Thorsten Holz, Lea Sch{\"o}nherr, and Mario
+  Fritz.
+\newblock {CodeLMSec} benchmark: Systematically evaluating and finding security
+  vulnerabilities in black-box code language models.
+\newblock In \emph{IEEE Conference on Secure and Trustworthy Machine Learning
+  (SaTML)}, pages 684--709, 2024.
+
+\bibitem[He and Vechev(2023)]{he2023sven}
+Jingxuan He and Martin Vechev.
+\newblock Large language models for code: Security hardening and adversarial
+  testing.
+\newblock In \emph{ACM Conference on Computer and Communications Security
+  (CCS)}, pages 1865--1879, 2023.
+
+\bibitem[Hoang et~al.(2015)Hoang, Reyhanitabar, Rogaway, and
+  Viz{\'a}r]{hoang2015stream}
+Viet~Tung Hoang, Reza Reyhanitabar, Phillip Rogaway, and Damian Viz{\'a}r.
+\newblock Online authenticated-encryption and its nonce-reuse
+  misuse-resistance.
+\newblock In \emph{Advances in Cryptology -- CRYPTO 2015}, volume 9215 of
+  \emph{LNCS}, pages 493--517. Springer, 2015.
+
+\bibitem[Jia and Harman(2011)]{jia2011mutation}
+Yue Jia and Mark Harman.
+\newblock An analysis and survey of the development of mutation testing.
+\newblock \emph{IEEE Transactions on Software Engineering}, 37\penalty0
+  (5):\penalty0 649--678, 2011.
+
+\bibitem[Jimenez et~al.(2024)Jimenez, Yang, Wettig, Yao, Pei, Press, and
+  Narasimhan]{jimenez2024swebench}
+Carlos~E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
+  Press, and Karthik Narasimhan.
+\newblock {SWE}-bench: Can language models resolve real-world {GitHub} issues?
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2024.
+
+\bibitem[Josefsson and Liusvaara(2017)]{rfc8032}
+Simon Josefsson and Ilari Liusvaara.
+\newblock Edwards-curve digital signature algorithm ({EdDSA}).
+\newblock RFC 8032, 2017.
+
+\bibitem[Joux(2006)]{joux2006gcm}
+Antoine Joux.
+\newblock Authentication failures in {NIST} version of {GCM}.
+\newblock Comments submitted to NIST on the GCM draft, 2006.
+
+\bibitem[Krawczyk(2010)]{krawczyk2010hkdf}
+Hugo Krawczyk.
+\newblock Cryptographic extraction and key derivation: The {HKDF} scheme.
+\newblock In \emph{Advances in Cryptology -- CRYPTO 2010}, volume 6223 of
+  \emph{LNCS}, pages 631--648. Springer, 2010.
+
+\bibitem[Kr{\"u}ger et~al.(2018)Kr{\"u}ger, Sp{\"a}th, Ali, Bodden, and
+  Mezini]{kruger2018crysl}
+Stefan Kr{\"u}ger, Johannes Sp{\"a}th, Karim Ali, Eric Bodden, and Mira Mezini.
+\newblock {CrySL}: An extensible approach to validating the correct usage of
+  cryptographic {APIs}.
+\newblock In \emph{European Conference on Object-Oriented Programming (ECOOP)},
+  pages 10:1--10:27, 2018.
+
+\bibitem[Langley et~al.(2016)Langley, Hamburg, and Turner]{rfc7748}
+Adam Langley, Mike Hamburg, and Sean Turner.
+\newblock Elliptic curves for security.
+\newblock RFC 7748, 2016.
+
+\bibitem[Lazar et~al.(2014)Lazar, Chen, Wang, and Zeldovich]{lazar2014crypto}
+David Lazar, Haogang Chen, Xi~Wang, and Nickolai Zeldovich.
+\newblock Why does cryptographic software fail? {A} case study and open
+  problems.
+\newblock In \emph{Asia-Pacific Workshop on Systems (APSys)}, 2014.
+
+\bibitem[Leurent and Peyrin(2020)]{leurent2020shambles}
+Ga{\"e}tan Leurent and Thomas Peyrin.
+\newblock {SHA-1} is a shambles: First chosen-prefix collision on {SHA-1} and
+  application to the {PGP} web of trust.
+\newblock In \emph{USENIX Security Symposium}, pages 1839--1856, 2020.
+
+\bibitem[McKay and Cooper(2019)]{nist80052}
+Kerry~A. McKay and David~A. Cooper.
+\newblock Guidelines for the selection, configuration, and use of transport
+  layer security ({TLS}) implementations.
+\newblock NIST Special Publication 800-52 Rev.~2, National Institute of
+  Standards and Technology, 2019.
+
+\bibitem[{MITRE}(2026)]{mitre_cwe}
+{MITRE}.
+\newblock Common weakness enumeration ({CWE}).
+\newblock \url{https://cwe.mitre.org/}, 2026.
+\newblock Accessed December 2026.
+
+\bibitem[Moriarty and Farrell(2021)]{rfc8996}
+Kathleen Moriarty and Stephen Farrell.
+\newblock Deprecating {TLS} 1.0 and {TLS} 1.1.
+\newblock RFC 8996 (BCP 195), 2021.
+
+\bibitem[Moriarty et~al.(2016)Moriarty, Kaliski, Jonsson, and Rusch]{rfc8017}
+Kathleen Moriarty, Burt Kaliski, Jakob Jonsson, and Andreas Rusch.
+\newblock {PKCS} \#1: {RSA} cryptography specifications version 2.2.
+\newblock RFC 8017, 2016.
+
+\bibitem[M'Raihi et~al.(2011)M'Raihi, Machani, Pei, and Rydell]{rfc6238}
+David M'Raihi, Salah Machani, Mingliang Pei, and Johan Rydell.
+\newblock {TOTP}: Time-based one-time password algorithm.
+\newblock RFC 6238, 2011.
+
+\bibitem[Nadi et~al.(2016)Nadi, Kr{\"u}ger, Mezini, and
+  Bodden]{nadi2016jumping}
+Sarah Nadi, Stefan Kr{\"u}ger, Mira Mezini, and Eric Bodden.
+\newblock Jumping through hoops: Why do {Java} developers struggle with
+  cryptography {APIs}?
+\newblock In \emph{International Conference on Software Engineering (ICSE)},
+  pages 935--946, 2016.
+
+\bibitem[{OWASP Foundation}(2026{\natexlab{a}})]{owasp_cscs}
+{OWASP Foundation}.
+\newblock Cryptographic storage cheat sheet.
+\newblock OWASP Cheat Sheet Series,
+  \url{https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html},
+  2026{\natexlab{a}}.
+\newblock Accessed December 2026.
+
+\bibitem[{OWASP Foundation}(2026{\natexlab{b}})]{owasp_kmcs}
+{OWASP Foundation}.
+\newblock Key management cheat sheet.
+\newblock OWASP Cheat Sheet Series,
+  \url{https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html},
+  2026{\natexlab{b}}.
+\newblock Accessed December 2026.
+
+\bibitem[{OWASP Foundation}(2026{\natexlab{c}})]{owasp_pscs}
+{OWASP Foundation}.
+\newblock Password storage cheat sheet.
+\newblock OWASP Cheat Sheet Series,
+  \url{https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html},
+  2026{\natexlab{c}}.
+\newblock Accessed December 2026.
+
+\bibitem[{OWASP Foundation}(2026{\natexlab{d}})]{owasp_tls}
+{OWASP Foundation}.
+\newblock Transport layer security cheat sheet.
+\newblock OWASP Cheat Sheet Series,
+  \url{https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html},
+  2026{\natexlab{d}}.
+\newblock Accessed December 2026.
+
+\bibitem[Pearce et~al.(2022)Pearce, Ahmad, Tan, Dolan-Gavitt, and
+  Karri]{pearce2022asleep}
+Hammond Pearce, Baleegh Ahmad, Benjamin Tan, Brendan Dolan-Gavitt, and Ramesh
+  Karri.
+\newblock Asleep at the keyboard? {A}ssessing the security of {GitHub}
+  {Copilot}'s code contributions.
+\newblock In \emph{IEEE Symposium on Security and Privacy (S\&P)}, pages
+  754--768, 2022.
+
+\bibitem[Peng et~al.(2025)Peng, Cui, Huang, Yang, and Ray]{peng2025cweval}
+Jinjun Peng, Leyi Cui, Kele Huang, Junfeng Yang, and Baishakhi Ray.
+\newblock {CWEval}: Outcome-driven evaluation on functionality and security of
+  {LLM} code generation.
+\newblock In \emph{IEEE/ACM International Workshop on Large Language Models for
+  Code (LLM4Code)}, 2025.
+
+\bibitem[Perry et~al.(2023)Perry, Srivastava, Kumar, and Boneh]{perry2023users}
+Neil Perry, Megha Srivastava, Deepak Kumar, and Dan Boneh.
+\newblock Do users write more insecure code with {AI} assistants?
+\newblock In \emph{ACM Conference on Computer and Communications Security
+  (CCS)}, pages 2785--2799, 2023.
+
+\bibitem[Rahaman et~al.(2019)Rahaman, Xiao, Afrose, Shaon, Tian, Frantz,
+  Kantarcioglu, and Yao]{rahaman2019cryptoguard}
+Sazzadur Rahaman, Ya~Xiao, Sharmin Afrose, Fahad Shaon, Ke~Tian, Miles Frantz,
+  Murat Kantarcioglu, and Danfeng~(Daphne) Yao.
+\newblock {CryptoGuard}: High precision detection of cryptographic
+  vulnerabilities in massive-sized {Java} projects.
+\newblock In \emph{ACM Conference on Computer and Communications Security
+  (CCS)}, pages 2455--2472, 2019.
+
+\bibitem[Sheffer et~al.(2020)Sheffer, Hardt, and Jones]{rfc8725}
+Yaron Sheffer, Dick Hardt, and Michael~B. Jones.
+\newblock {JSON} web token best current practices.
+\newblock RFC 8725 (BCP 225), 2020.
+
+\bibitem[Siddiq and Santos(2022)]{siddiq2022securityeval}
+Mohammed~Latif Siddiq and Joanna C.~S. Santos.
+\newblock {SecurityEval} dataset: Mining vulnerability examples to evaluate
+  machine learning-based code generation techniques.
+\newblock In \emph{International Workshop on Mining Software Repositories
+  Applications for Privacy and Security (MSR4P\&S)}, pages 29--33, 2022.
+
+\bibitem[Stevens et~al.(2017)Stevens, Bursztein, Karpman, Albertini, and
+  Markov]{stevens2017shattered}
+Marc Stevens, Elie Bursztein, Pierre Karpman, Ange Albertini, and Yarik Markov.
+\newblock The first collision for full {SHA-1}.
+\newblock In \emph{Advances in Cryptology -- CRYPTO 2017}, volume 10401 of
+  \emph{LNCS}, pages 570--596. Springer, 2017.
+
+\bibitem[Temoshok et~al.(2025)]{nist80063b}
+David Temoshok et~al.
+\newblock Digital identity guidelines: Authentication and authenticator
+  management.
+\newblock NIST Special Publication 800-63B-4, National Institute of Standards
+  and Technology, 2025.
+
+\bibitem[Tony et~al.(2023)Tony, Mutas, Ferreyra, and
+  Scandariato]{tony2023llmseceval}
+Catherine Tony, Markus Mutas, Nicol{\'a}s E.~D{\'i}az Ferreyra, and Riccardo
+  Scandariato.
+\newblock {LLMSecEval}: A dataset of natural language prompts for security
+  evaluations.
+\newblock In \emph{IEEE/ACM International Conference on Mining Software
+  Repositories (MSR)}, pages 588--592, 2023.
+
+\bibitem[Turan et~al.(2010)Turan, Barker, Burr, and Chen]{nist800132}
+Meltem~S{\"o}nmez Turan, Elaine Barker, William Burr, and Lily Chen.
+\newblock Recommendation for password-based key derivation, part 1: Storage
+  applications.
+\newblock NIST Special Publication 800-132, National Institute of Standards and
+  Technology, 2010.
+
+\bibitem[Vaudenay(2002)]{vaudenay2002cbc}
+Serge Vaudenay.
+\newblock Security flaws induced by {CBC} padding --- applications to {SSL},
+  {IPSEC}, {WTLS}\ldots.
+\newblock In \emph{Advances in Cryptology -- EUROCRYPT 2002}, volume 2332 of
+  \emph{LNCS}, pages 534--545. Springer, 2002.
+
+\bibitem[Vero et~al.(2025)Vero, M{\"u}ndler, Chibotaru, Raychev, Baader,
+  Jovanovi{\'c}, He, and Vechev]{vero2025baxbench}
+Mark Vero, Niels M{\"u}ndler, Victor Chibotaru, Veselin Raychev, Maximilian
+  Baader, Nikola Jovanovi{\'c}, Jingxuan He, and Martin Vechev.
+\newblock {BaxBench}: Can {LLMs} generate correct and secure backends?
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2025.
+
+\bibitem[Wilson(1927)]{wilson1927}
+Edwin~B. Wilson.
+\newblock Probable inference, the law of succession, and statistical inference.
+\newblock \emph{Journal of the American Statistical Association}, 22\penalty0
+  (158):\penalty0 209--212, 1927.
+
+\bibitem[Yang et~al.(2024{\natexlab{a}})Yang, Jimenez, Wettig, Lieret, Yao,
+  Narasimhan, and Press]{yang2024sweagent}
+John Yang, Carlos~E. Jimenez, Alexander Wettig, Kilian Lieret, Shunyu Yao,
+  Karthik Narasimhan, and Ofir Press.
+\newblock {SWE}-agent: Agent-computer interfaces enable automated software
+  engineering.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2024{\natexlab{a}}.
+
+\bibitem[Yang et~al.(2024{\natexlab{b}})Yang, Nie, Wang, Tang, Guo, Li, and
+  Song]{yang2024seccodeplt}
+Yu~Yang, Yuzhou Nie, Zhun Wang, Yuheng Tang, Wenbo Guo, Bo~Li, and Dawn Song.
+\newblock {SecCodePLT}: A unified platform for evaluating the security of code
+  {GenAI}.
+\newblock \emph{arXiv preprint arXiv:2410.11096}, 2024{\natexlab{b}}.
+
+\bibitem[Zheng et~al.(2023)Zheng, Chiang, Sheng, Zhuang, Wu, Zhuang, Lin, Li,
+  Li, Xing, Zhang, Gonzalez, and Stoica]{zheng2023judging}
+Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Siyuan Zhuang, Zhanghao Wu, Yonghao
+  Zhuang, Zi~Lin, Zhuohan Li, Dacheng Li, Eric~P. Xing, Hao Zhang, Joseph~E.
+  Gonzalez, and Ion Stoica.
+\newblock Judging {LLM}-as-a-judge with {MT-Bench} and {Chatbot Arena}.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS),
+  Datasets and Benchmarks Track}, 2023.
+
+\end{thebibliography}

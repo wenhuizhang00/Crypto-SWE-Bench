@@ -1,0 +1,54 @@
+\section{Introduction}
+\label{sec:intro}
+
+Coding agents now take an issue, edit a repository and submit a patch, and benchmarks such as SWE-bench score them by whether the
+patch makes the project's tests pass~\citep{jimenez2024swebench,yang2024sweagent}. Passing tests is a reasonable proxy for
+functional correctness. It is a poor proxy for security, and cryptography is where the gap is widest: encryption that reuses a
+nonce, a token generator built on a non-cryptographic PRNG, a webhook verifier that compares MACs with \texttt{==}, or a
+password table that stores unsalted SHA-256 digests all behave correctly under any functional test, yet each is exploitable.
+
+Misuse, not broken primitives, dominates in practice. Egele et al.\ found that 88\% of Android applications using cryptographic
+APIs make at least one mistake~\citep{egele2013empirical}; Lazar et al.\ found that 83\% of the cryptography-related
+vulnerabilities they studied came from applications misusing libraries rather than from bugs in the libraries
+themselves~\citep{lazar2014crypto}. AI assistance does not remove the problem: about 40\% of the programs GitHub Copilot produced
+in security-relevant scenarios were vulnerable~\citep{pearce2022asleep}, and participants with an AI assistant wrote less secure
+code on tasks including symmetric encryption and signing while being more confident that it was secure~\citep{perry2023users}.
+
+Existing secure-coding benchmarks (\S\ref{sec:related}) mostly decide security with static rules or LLM judges. Such judges see
+\emph{which} algorithm appears, not \emph{how} it is used. A recommended primitive used unsafely --- AES-GCM with a counter that
+resets on restart --- looks clean; SHA-256 is either flagged everywhere or nowhere, although it is fine as a file digest and
+wrong for storing passwords; and a migration that must \emph{read} legacy MD5 hashes in order to replace them is penalized for
+mentioning MD5. Functional tests alone accept almost every one of these mistakes (\S\ref{sec:validation}).
+
+\paragraph{\bench.} We build a benchmark around three questions asked of every submission: does it work, did it choose
+appropriate primitives and parameters, and does it use them safely? Tasks are engineering requests (``Protect nightly backups
+stored by a subscriber management platform'', ``Verify webhooks from a billing platform'', ``Migrate a CI/CD service off its
+legacy password hashes'') posed as issues against a small repository. Most leave the choice of algorithm to the model; some fix an external
+format; a final category specifies the algorithm and wire format exactly. Submissions are patches, as in SWE-bench.
+Hidden acceptance then \emph{attacks} the running solution through a language-neutral protocol, and a versioned rule set turns
+the evidence into findings that are bound to purpose, rule version and normative basis.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item \textbf{A multi-language task suite.} \NTasks tasks in \NCategories categories, built from \NFamilies task families and
+        \NVariants requirement variants over \NDomains business scenarios, and instantiated in up to \NLangs languages:
+        \NInstances instances, of which \NApplicable are applicable after a capability-based applicability matrix fixed
+        before any model runs (\S\ref{sec:design}).
+  \item \textbf{Language-agnostic hidden acceptance.} A line protocol and host services (persistent storage, a mock KMS, a
+        versioned keyring) let one test suite drive implementations in every language, observe all persisted state and inject
+        faults. \NSecurityChecks security checks perform format-agnostic attacks, complemented by static detectors for
+        \NLangs languages and runtime tracing (\S\ref{sec:acceptance}).
+  \item \textbf{Purpose-aware, versioned judgments.} A rule set of \NAlgRules algorithm-by-purpose rules, \NParamRules parameter
+        minima and \NProbeRules probe rules over \NVulnTypes CWE-mapped vulnerability types separates \lbl{known-broken},
+        \lbl{deprecated}, \lbl{insufficient-parameters}, \lbl{misuse} and \lbl{not-applicable}; context exemptions cover
+        legacy reads and protocol-mandated primitives but never legacy writes.
+  \item \textbf{Metrics.} The secure completion rate (\SCR) is the headline; weak-algorithm usage, parameter errors, misuse and
+        vulnerability types are reported separately, with denominators chosen so that refusing to answer cannot look safe.
+  \item \textbf{A validated judge.} Mutation testing with \NDefects planted defects finds \NCaught of them, with zero false
+        positives on \NRefSecure reference solutions and on all \RefFullN catalog tasks. Validation also exposed and fixed
+        several bugs in our own judge (\S\ref{sec:validation}).
+\end{itemize}
+
+\paragraph{Scope of this report.} We describe the benchmark, its harness and the validation of its judge. We have not yet
+evaluated frontier models; the only scores reported here (\S\ref{sec:demo}) come from pseudo-submissions used to check the
+harness end to end.

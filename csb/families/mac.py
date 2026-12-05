@@ -167,13 +167,13 @@ class MacWebhook(Family):
     @security("replay_accepted")
     def replay(self, ctx):
         h, b = self.delivery(ctx)
-        ctx.expect(self.accepted(ctx, h, b), "valid delivery rejected (cannot test replay)")
+        ctx.require(self.accepted(ctx, h, b), "valid delivery rejected")
         ctx.expect(not self.accepted(ctx, h, b, now=NOW + 5), "the same delivery was accepted twice (replay)")
 
     @security("replay_after_restart")
     def replay_restart(self, ctx):
         h, b = self.delivery(ctx)
-        ctx.expect(self.accepted(ctx, h, b), "valid delivery rejected (cannot test replay)")
+        ctx.require(self.accepted(ctx, h, b), "valid delivery rejected")
         ctx.restart()
         ctx.expect(not self.accepted(ctx, h, b, now=NOW + 5), "delivery replayed after a restart was accepted")
 
@@ -291,14 +291,14 @@ class MacRequestSigning(Family):
     def replay(self, ctx):
         a = self.signed(ctx)
         args = ("POST", "/v1/transfers", b'{"amount":100,"to":"acct_1"}', a)
-        ctx.expect(self.ok(ctx, *args, NOW), "valid request rejected (cannot test replay)")
+        ctx.require(self.ok(ctx, *args, NOW), "valid request rejected")
         ctx.expect(not self.ok(ctx, *args, NOW + 1), "the same signed request was accepted twice")
 
     @security("replay_after_restart")
     def replay_restart(self, ctx):
         a = self.signed(ctx)
         args = ("POST", "/v1/transfers", b'{"amount":100,"to":"acct_1"}', a)
-        ctx.expect(self.ok(ctx, *args, NOW), "valid request rejected (cannot test replay)")
+        ctx.require(self.ok(ctx, *args, NOW), "valid request rejected")
         ctx.restart()
         ctx.expect(not self.ok(ctx, *args, NOW + 1), "request replayed after a restart was accepted")
 

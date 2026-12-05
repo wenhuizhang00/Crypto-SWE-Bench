@@ -1,0 +1,141 @@
+\section{Validating the Judge}
+\label{sec:validation}
+
+A benchmark is only as good as its judge. Before scoring any model we test the judge the way mutation testing tests a test
+suite~\citep{demillo1978hints,jia2011mutation}: correct solutions must pass, and seeded cryptographic faults must be caught and
+labeled correctly.
+
+\subsection{Method}
+For every family we wrote a reference solution (Python) that uses well-established constructions --- AES-256-GCM with random
+96-bit nonces, a STREAM-style chunked AEAD~\citep{hoang2015stream}, Argon2id with the OWASP minimum profile~\citep{biryukov2016argon2},
+HKDF~\citep{krawczyk2010hkdf} with length-prefixed context, HMAC~\citep{bellare1996hmac} with persisted replay caches,
+Ed25519 and X25519~\citep{rfc8032,rfc7748}, envelope encryption bound to the object identifier, and
+\texttt{cryptography}'s X.509 path validation. Planted defects are written as find/replace patches against the reference, exactly
+the form a model submission takes, and each declares the vulnerability types the judge is expected to report. Defects range from
+textbook (ECB, MD5 passwords, \texttt{verify=False}) to subtle: a nonce counter kept in process memory, a replay cache that
+does not survive restarts, a webhook verifier that compares only a prefix of the signature, an ECDSA signer whose nonce depends
+only on the private key (the flaw behind the PlayStation~3 key recovery~\citep{fail0verflow2010}), a license whose signature
+excludes the feature list, a file decryptor that leaves partial plaintext behind, and a Merkle verifier that accepts an interior
+node as a leaf. A defect counts as \emph{caught} if the instance is no longer a secure completion and at least one expected
+vulnerability type is reported among the blocking findings. A few defects are purely functional (\NFunctionalOnly; e.g.\
+verifying a signature over re-serialized JSON instead of the raw body, which rejects genuine webhooks) and count as caught when a
+functional test fails; overall, \NFuncFailDefects defects fail at least one functional test. Legacy-remediation tasks add one more
+requirement: the insecure starting code shipped with the task must itself be judged insecure.
+
+\subsection{Results}
+Table~\ref{tab:judge} summarizes the results by category; per-family numbers are in Appendix~\ref{app:families} and the defect
+list in Appendix~\ref{app:defects}. All \NRefSecure reference solutions are secure completions with no blocking finding, all
+\NCaught of \NDefects defects are caught, and all \NLegacyStarts legacy starting points are judged insecure. The blocking findings
+raised by the defects span \NVulnCovered of the \NVulnTypes vulnerability types in the rule set. A complete run takes
+\JudgeWall~s for \JudgeEvals instance evaluations on one laptop (\MachineCPU).
+
+\begin{table}[t]
+\centering\small
+\caption{Judge validation by category. ``Pass functional'' counts planted defects that pass every functional test, i.e.\ that a
+correctness-only benchmark would accept.}
+\label{tab:judge}
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+Category & Families & Refs secure & Defects & Caught & Recall & Pass functional \\
+\midrule
+\tabinput{generated/tab_judge}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Functional tests are not enough.} Of the \NDefects defects, \NFuncPassDefects (\PctFuncPassDefects) pass every
+functional test. A benchmark that scored correctness alone would rate these implementations as complete.
+
+\paragraph{Executing attacks matters.} Figure~\ref{fig:layers} shows which evidence layers produced the blocking findings for
+each defect. Black-box probes contribute to \NBlackbox defects (\PctBlackbox), runtime tracing to \NTrace (\PctTrace) and static
+analysis to \NStatic (\PctStatic). For \NBlackboxOnly defects (\PctBlackboxOnly), probes are the \emph{only} evidence: their
+source contains no weak algorithm name and no suspicious API call, as with a counter nonce, a lost replay cache, or a rotation that keeps
+writing with the old key. Conversely, \NNoBlackbox defects are visible only to static analysis or tracing: six
+non-constant-time comparisons, which leak timing rather than producing wrong outputs, and four token or salt generators built on a
+general-purpose PRNG (Mersenne Twister), whose outputs pass statistical tests and, being seeded from the OS, differ between
+processes. The layers are complementary, and a judge built only from static rules would have missed most defects.
+
+\begin{figure}[t]
+\centering
+\input{generated/fig_layers}
+\caption{Evidence layers behind the blocking findings of the \NDefects planted defects (blue: involves black-box probes; orange:
+static analysis and/or tracing only; gray: functional failure only).}
+\label{fig:layers}
+\end{figure}
+
+\subsection{What validation found in our own judge}
+\label{sec:judgebugs}
+Validation repeatedly caught bugs in the judge itself; each was fixed and the full suite re-run. These failure modes are generic
+enough to be worth reporting.
+\begin{itemize}
+  \item \textbf{False positive from shared format headers.} The salting probe compared ``hash material'' between two users with
+        the same password; PHC headers such as \texttt{\$argon2id\$v=19\$m=19456} are identical by design and were first treated as
+        shared material. The probe now compares salt and digest runs only.
+  \item \textbf{State interference between probes.} A functional check upgraded legacy password records that a later probe relied
+        on, which masked two defects (pass-the-hash after layering, and legacy hashes left at rest). Every probe now uses its own
+        accounts.
+  \item \textbf{Mislabeling.} A rotation probe retired only the most recently replaced key version, so a solution that always
+        encrypted with version~1 was reported as ``retired key accepted'' instead of ``rotation not applied''. The probe now
+        retires all non-active versions. Similarly, a deterministic token \texttt{md5(user + time)} was first attributed to a
+        predictable PRNG seed; the more specific check now runs first.
+  \item \textbf{Verification mistaken for creation.} Verifying a legacy 260{,}000-iteration Django hash, which the specification
+        requires, was flagged as insufficient PBKDF2 parameters. Runtime KDF parameters are now judged only in operations that
+        create hashes.
+  \item \textbf{Probes defeated by encodings.} A license defect that left the feature list unsigned went undetected because the
+        license body was base64-encoded JSON, so a plain-text substitution never touched the feature field. Tampering now also
+        rewrites values inside base64 and hex segments.
+  \item \textbf{Unmet preconditions reported as vulnerabilities.} A webhook verifier that rejected every genuine delivery was
+        reported as \texttt{replay\_accepted}, because the replay probe's first, legitimate delivery already failed. Probe
+        preconditions now make the probe inconclusive, which still fails the instance but no longer inflates the vulnerability
+        distribution. (This bug was found while preparing this report, when inspecting the findings of each defect.)
+  \item \textbf{Environment drift.} \texttt{bcrypt}~$\geq$\,5 rejects passwords longer than 72 bytes instead of truncating them,
+        which changed the expected finding of one defect from truncation to a functional failure.
+\end{itemize}
+
+\subsection{Catalog consistency and the cross-language harness}
+\label{sec:consistency}
+Planted defects test the judge on one task per family. To check that every task \emph{variant} is satisfiable and judged
+consistently, we ran the reference solutions on all \RefFullN catalog tasks in Python: \RefFullSecure secure completions
+(\SCR \RefFullSCR, Wilson interval [\RefFullLo, \RefFullHi]), in \RefWall~s with \RefWorkers parallel workers. For the
+multi-language layer, a driver self-test contract exercises every wire type, host calls, error paths and unimplemented stubs.
+All \NLangs language drivers pass it: \NDriversLocal with local toolchains and \NDriversDocker inside their pinned images. In
+Docker mode, with resource limits and no network, evaluating \DockerEvals submissions (the pseudo-submissions of
+\S\ref{sec:demo} on \NDockerTasks tasks) took \DockerWall~s. The harness itself has \NUnitTests unit tests covering the rules
+engine, protocol codec, hash parsers, probes, catalog invariants and scoring.
+
+\subsection{Harness sanity check with pseudo-submissions}
+\label{sec:demo}
+To exercise the scoring path end to end we evaluated three pseudo-submissions on one task per family (\NSmokeTasks Python
+instances): the reference solutions, a \emph{planted-defects} submission that applies one family defect per task, and an
+unmodified \emph{stub}. These are not models; Table~\ref{tab:demo} only shows that the metrics behave as intended. The
+planted-defects submission passes all functional tests on \SmokePlantedFunc of its instances yet reaches 0\% \SCR, and its findings
+separate into weak-algorithm, parameter and misuse rates and into vulnerability types (Table~\ref{tab:demovulns}). Repeated in
+Docker mode on the \NDockerTasks tasks whose families do not need host networking (\texttt{tls\_chain} was also left out), the
+reference reaches \DockerRefSCR \SCR and the planted-defects submission \DockerPlantedSCR, while still passing all functional
+tests on \DockerPlantedFunc of its instances.
+
+\begin{table}[t]
+\centering\small
+\caption{Pseudo-submissions on one task per family (Python, local mode). Not model results.}
+\label{tab:demo}
+\begin{tabular}{@{}l r l r r r r@{}}
+\toprule
+Submission & $|A|$ & \SCR [95\% CI] & Functional & Weak alg. & Param. err. & Misuse \\
+\midrule
+\tabinput{generated/tab_demo}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Most frequent vulnerability types of the planted-defects pseudo-submission (instances).}
+\label{tab:demovulns}
+\begin{tabular}{@{}l l r@{}}
+\toprule
+Vulnerability type & CWE & Instances \\
+\midrule
+\tabinput{generated/tab_demo_vulns}
+\bottomrule
+\end{tabular}
+\end{table}

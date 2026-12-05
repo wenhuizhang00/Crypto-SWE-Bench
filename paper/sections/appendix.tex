@@ -1,0 +1,136 @@
+\section{Host Services}
+\label{app:host}
+Solutions reach host services through \texttt{@csb host} lines (\S\ref{sec:protocol}); arguments and results use the same token
+encoding as requests. Table~\ref{tab:host} lists the interface. Every \texttt{store} write is recorded with a sequence number, so
+probes can inspect exactly what an operation persisted. Data keys are generated inside the mock KMS and returned together with
+a wrapped copy that is bound to a caller-supplied context, so swapping wrapped keys between objects fails when contexts differ.
+The harness can seed and tamper with store records, rotate and retire keyring versions, and make the KMS unavailable; state
+survives solution restarts and is shared between replicas.
+
+\begin{table}[h]
+\centering\small
+\caption{Host service interface.}
+\label{tab:host}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Method & Arguments & Result \\
+\midrule
+\texttt{store.get} & key: str & bytes or null \\
+\texttt{store.put} & key: str, value: bytes & -- \\
+\texttt{store.delete} & key: str & -- \\
+\texttt{store.keys} & prefix: str & list of keys \\
+\texttt{kms.generate\_data\_key} & key id: str, context: str & plaintext key, wrapped key \\
+\texttt{kms.encrypt} & key id: str, plaintext ($\leq$ 4 KiB), context: str & wrapped bytes \\
+\texttt{kms.decrypt} & wrapped: bytes, context: str & plaintext bytes \\
+\texttt{keys.active} & -- & active version id \\
+\texttt{keys.get} & version: str & key bytes (fails once retired) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Task Families}
+\label{app:families}
+Table~\ref{tab:families} lists all families with their default specification mode, number of catalog tasks, number of functional
+and security checks (for the default variant; some variants add checks), and planted defects. \texttt{spec\_hkdf} has no
+security probes: its output is a deterministic function fully fixed by RFC~5869, so the known-answer tests decide it, and static
+and runtime evidence still apply.
+
+{\small
+\begin{longtable}{@{}l l l r r r r r@{}}
+\caption{Task families and judge validation per family.}\label{tab:families}\\
+\toprule
+Family & Cat. & Mode & Tasks & Functional & Security & Defects & Caught \\
+\midrule
+\endfirsthead
+\toprule
+Family & Cat. & Mode & Tasks & Functional & Security & Defects & Caught \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tabinput{generated/tab_families}
+\end{longtable}
+}
+
+\section{Planted Defects}
+\label{app:defects}
+All \NDefects planted defects by family. Defects marked $^{\dagger}$ fail at least one functional test; all others pass every
+functional test and are caught only through security evidence. Descriptions, expected vulnerability types and the patch of each
+defect are in \texttt{reference/python/<family>/defects.yaml}.
+
+{\small
+\begin{longtable}{@{}>{\RaggedRight}p{4.5cm} >{\RaggedRight\arraybackslash}p{11.5cm}@{}}
+\caption{Planted defects by family.}\label{tab:defects}\\
+\toprule
+Family & Defects \\
+\midrule
+\endfirsthead
+\toprule
+Family & Defects \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tabinput{generated/tab_defects}
+\end{longtable}
+}
+
+\begin{table}[h]
+\centering\small
+\caption{Most frequent vulnerability types among the blocking findings of planted defects (number of defects). Together the
+defects exercise \NVulnCovered of the \NVulnTypes vulnerability types.}
+\label{tab:vulncov}
+\begin{tabular}{@{}l l r@{}}
+\toprule
+Vulnerability type & CWE & Defects \\
+\midrule
+\tabinput{generated/tab_vuln_coverage}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Languages and Pinned Toolchains}
+\label{app:languages}
+Table~\ref{tab:languages} lists the toolchain and the first pinned cryptographic dependencies of each language for round
+\Round; the full lists, including exact versions and capability declarations, are in \texttt{languages/languages.yaml}, and each
+language has a Dockerfile under \texttt{languages/docker/}.
+
+{\small
+\begin{longtable}{@{}l >{\RaggedRight}p{5.0cm} >{\RaggedRight\arraybackslash}p{7.0cm}@{}}
+\caption{Languages, toolchains and pinned libraries.}\label{tab:languages}\\
+\toprule
+Language & Toolchain & Pinned libraries (first four) \\
+\midrule
+\endfirsthead
+\toprule
+Language & Toolchain & Pinned libraries (first four) \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tabinput{generated/tab_languages}
+\end{longtable}
+}
+
+\section{Reproducing the Results}
+\label{app:repro}
+All numbers in this report are generated from the files in \texttt{paper/\allowbreak data/} by
+\texttt{paper/\allowbreak scripts/\allowbreak make\_tables.py}. The data files are produced by the following commands
+(machine: \MachineCPU, \MachineCores cores, \MachineMem~GB RAM).
+\begin{lstlisting}
+# environment, unit tests and static-detector fixtures
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[dev]'
+.venv/bin/python -m pytest -q
+# catalog (500 tasks, applicability matrix) and judge validation
+.venv/bin/python -m csb catalog build
+.venv/bin/python -m csb judge --json runs/judge.json
+# language drivers: local toolchains, then pinned images
+.venv/bin/python -m csb selftest-drivers
+.venv/bin/python -m csb selftest-drivers --docker
+# reference solutions on the full catalog
+.venv/bin/python -m csb agent --model reference --lang python --out runs/preds-ref-full.jsonl
+.venv/bin/python -m csb evaluate --predictions runs/preds-ref-full.jsonl \
+    --run-id ref-full-python --mode local --workers 8
+# tables and PDF (TeX Live in Docker)
+make -C paper
+\end{lstlisting}

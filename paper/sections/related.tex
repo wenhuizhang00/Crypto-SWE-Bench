@@ -1,0 +1,32 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Code-generation benchmarks.} HumanEval and MBPP score function-level synthesis by unit
+tests~\citep{chen2021codex,austin2021mbpp}. SWE-bench moved evaluation to repository-level issue resolution, where a model edits
+a real project and is judged by the project's tests~\citep{jimenez2024swebench}; agent scaffolds such as SWE-agent operate in that
+setting~\citep{yang2024sweagent}. \bench adopts the issue-to-patch protocol but adds hidden security acceptance and a judgment
+layer that tests do not provide.
+
+\paragraph{Security of AI-generated code.} Pearce et al.\ prompted Copilot with CWE-oriented scenarios and analyzed the outputs
+with static analysis and manual review~\citep{pearce2022asleep}; Perry et al.\ ran a user study on AI-assisted security
+tasks~\citep{perry2023users}. Benchmarks followed: SecurityEval and LLMSecEval provide prompts for CWE-relevant
+scenarios~\citep{siddiq2022securityeval,tony2023llmseceval}; CyberSecEval uses an insecure-code detector built from static
+rules~\citep{bhatt2023cyberseceval}; CodeLMSec probes models for vulnerable completions~\citep{hajipour2024codelmsec}; SVEN studies
+security hardening of code models~\citep{he2023sven}. More recent work evaluates functionality and security together with
+executable checks, e.g.\ CWEval~\citep{peng2025cweval}, SecCodePLT~\citep{yang2024seccodeplt} and BaxBench, which exploits
+generated backends~\citep{vero2025baxbench}. \bench shares the idea that security should be decided by behavior, and differs in
+focus and judgment: it targets cryptographic engineering specifically, evaluates repository patches in \NLangs languages, separates
+\emph{broken} from \emph{misused} primitives with purpose-bound rules, and validates its own judge by mutation testing.
+
+\paragraph{Cryptographic API misuse.} Empirical studies document widespread misuse~\citep{egele2013empirical,lazar2014crypto} and
+its causes in API design and documentation~\citep{nadi2016jumping,acar2017usability}. Certificate validation is a recurring
+failure in non-browser software~\citep{georgiev2012dangerous,fahl2012eve}. Static checkers encode correct usage as rules, e.g.\
+CrySL/CogniCrypt~\citep{kruger2018crysl} and CryptoGuard~\citep{rahaman2019cryptoguard}, and CryptoAPI-Bench measures such
+tools on Java misuses~\citep{afrose2019cryptoapibench}. These tools inspect code; our probes complement them by attacking the
+running system, which catches misuses that are invisible statically (a nonce counter kept in memory, a replay cache lost on
+restart) and avoids penalizing legitimate code that merely names a legacy algorithm.
+
+\paragraph{Validating evaluators.} Mutation testing assesses a test suite by its ability to distinguish seeded
+faults~\citep{demillo1978hints,jia2011mutation}. We apply the same idea to a benchmark's judge: planted cryptographic defects are
+the mutants, and the judge must kill all of them without flagging reference solutions. We avoid LLM judges for verdicts, whose
+biases are well documented~\citep{zheng2023judging}, and use LLMs only to explain findings.

@@ -1,0 +1,45 @@
+\section{Limitations and Threats to Validity}
+\label{sec:limitations}
+
+\paragraph{No model results yet.} This report validates the benchmark and its judge; it does not evaluate any AI system. The
+pseudo-submissions in \S\ref{sec:demo} test the scoring path only. The harness includes adapters for OpenAI- and
+Anthropic-compatible APIs, but results will be reported separately.
+
+\paragraph{Python-centric validation.} Reference solutions, planted defects and legacy starting code exist only in Python. The
+per-language components (drivers, stubs, build files, images) are validated by a protocol self-test, not by secure reference
+solutions, so a language-specific judge failure --- for example an encoding that only one ecosystem produces --- would
+not yet be caught. Writing references and defects for every language is the most important next step.
+
+\paragraph{Uneven evidence across languages.} Runtime tracing exists for Python and Node.js only (JavaScript and TypeScript).
+For the other 17 languages, purpose-bound evidence comes from probes, persisted-format parsing and static analysis, so static
+detectors carry more weight there, and static precision has been checked on fixtures rather than on model-written code.
+
+\paragraph{Partially validated execution environments.} Of the \NLangs pinned images, \NImagesBuilt have been built and tested;
+the remaining eight have been validated with local toolchains only. Five families need the TLS lab or an attacker-controlled
+key server and therefore run with host networking in Docker mode. Our Docker runs (on macOS) excluded them together with
+\texttt{tls\_chain}, so these six families have been evaluated in local mode only. Local-mode runs use the harness's own Python
+environment (Python 3.12.12, \texttt{cryptography}~51.0.1) rather than the pinned image.
+
+\paragraph{What black-box probes cannot see.} Timing side channels are judged only statically (non-constant-time comparison of
+MAC-like values). Memory hygiene (key zeroization), the quality of operating-system entropy and side channels in third-party
+libraries are out of scope. Statistical probes have explicit false-positive rates (e.g.\ $10^{-4}$ for modulo bias), and a
+cryptographically weak but statistically clean generator is caught only through static or runtime evidence.
+
+\paragraph{Construct validity of the rules.} Thresholds are normative: they follow OWASP and NIST guidance as of the rule set's
+effective date and will change. Some secure designs may be penalized by task requirements, e.g.\ a deterministic AEAD (SIV)
+chosen for deduplication would fail the randomization probes of a task that requires equal plaintexts to be indistinguishable.
+Versioned rules mitigate the first issue; precise issue texts mitigate the second, but both remain judgment calls.
+
+\paragraph{Task realism and independence.} Tasks are instantiated from \NFamilies families, \NVariants requirement variants and
+\NDomains business domains. Instances of the same family share most of their hidden tests, so they are not independent
+samples; confidence intervals computed over instances understate uncertainty, and per-family or clustered analyses should
+accompany headline numbers. Issues are realistic in phrasing but generated, and repositories are small compared to real
+services, which makes integration easier than in practice.
+
+\paragraph{Applicability decisions.} Marking \NNA instances as not applicable relies on our assessment of each ecosystem's
+mature libraries (e.g.\ no maintained X.509 path-validation library for Dart or Julia). These choices are recorded with the
+missing capability and can be revised, but they affect per-language denominators.
+
+\paragraph{Contamination.} Once published, tasks and hidden tests may enter training data. Families can be re-instantiated with
+new domains, formats and parameters, and the planted-defect suite allows the judge to be re-validated after such changes, but a
+held-out task pool would be needed for strong guarantees.

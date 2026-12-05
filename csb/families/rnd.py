@@ -88,7 +88,7 @@ class RndResetToken(TokenProbes):
     @security("token_reusable")
     def single_use(self, ctx):
         t = ctx.ok1("issue_token", "bob", NOW)
-        ctx.expect(ctx.ok1("redeem_token", t, NOW + 1) == "bob", "valid token rejected")
+        ctx.require(ctx.ok1("redeem_token", t, NOW + 1) == "bob", "valid token rejected")
         ctx.expect(not ctx.call("redeem_token", t, NOW + 2).ok, "token redeemed twice")
 
     @security("token_expiry_ignored")
@@ -243,7 +243,7 @@ class RndCodes(TokenProbes):
     @security("otp_replay_accepted")
     def replay(self, ctx):
         c = ctx.ok1("issue_code", "carol", NOW)
-        ctx.expect(self.ok(ctx, "carol", c, NOW + 5), "issued code rejected")
+        ctx.require(self.ok(ctx, "carol", c, NOW + 5), "issued code rejected")
         ctx.expect(not self.ok(ctx, "carol", c, NOW + 6), "the same code was accepted twice")
 
     @security("token_expiry_ignored")

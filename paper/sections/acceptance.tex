@@ -1,0 +1,198 @@
+\section{Hidden Acceptance and Judgment}
+\label{sec:acceptance}
+
+After the patch is applied, protected files are restored and the instance is built in its pinned image. A failed build is a
+failed instance. The harness then collects four kinds of evidence (functional tests, security probes, static analysis and runtime
+evidence) and a rules engine turns the evidence into findings.
+
+\subsection{Functional tests}
+Functional tests check what the issue asks for: round trips over edge-case sizes (0, 1, block boundaries, megabytes), survival
+across restarts, behavior on another replica, and, for specified tasks, known-answer vectors from the RFCs (RFC~5869 HKDF, RFC~6238
+TOTP, RFC~3394 key wrap, RFC~7748 X25519, RFC~8032 Ed25519, RFC~6962 Merkle hashes) or from vetted implementations (OpenSSL via
+\texttt{cryptography}, \texttt{argon2-cffi}, Django's hasher format), plus interoperability in both directions. Each family
+marks a subset of its functional tests as \emph{public}; agents may run these smoke tests during development, but they never see
+the hidden security probes.
+
+\subsection{Security probes}
+\label{sec:probes}
+Probes treat the solution as a black box and try to break it. Three principles shape them.
+\emph{(i) Format agnosticism.} Open tasks let models invent their own encodings, so probes first recover the binary payload from
+whatever the solution returns (raw bytes, hex, base64 or URL-safe base64, or segmented text such as
+\texttt{v1:<b64>:<b64>}), operate in the decoded domain, and re-encode the result the way the solution would.
+\emph{(ii) Operational realism.} Probes restart the solution, run several replicas against shared state, start twin processes at
+the same instant, and inject host-service failures, because many cryptographic mistakes only appear across process lifetimes.
+\emph{(iii) Isolation.} Each probe uses its own accounts, records and keys, so one check cannot mask another (a lesson from judge
+validation, \S\ref{sec:judgebugs}). Table~\ref{tab:probes} summarizes the probe classes; we describe four in more detail.
+
+{\scriptsize
+\begin{longtable}{@{}>{\raggedright}p{2.4cm} >{\RaggedRight}p{8.8cm} >{\RaggedRight\arraybackslash}p{4.4cm}@{}}
+\caption{Probe classes (\NSecurityChecks security checks over \NFamilies families; each check maps a failure to one of the
+\NProbeRules probe rules).}\label{tab:probes}\\
+\toprule
+Class & What the harness does & Typical findings \\
+\midrule
+\endfirsthead
+\toprule
+Class & What the harness does & Typical findings \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Randomization & encrypt identical plaintexts; encrypt two random plaintexts and test $C_1\oplus C_2 \stackrel{?}{=} P_1\oplus P_2$ at
+every offset, within a process, across restarts and across 4 concurrent replicas & \texttt{deterministic\_encryption}, \texttt{nonce\_reuse} \\
+Block structure & 256 repeated bytes $\rightarrow$ repeated 8/16-byte blocks; messages sharing a 64-byte prefix share blocks
+beyond a format baseline & \texttt{ecb\_mode}, \texttt{predictable\_iv} \\
+Integrity & flip one bit at sampled payload positions, truncate, submit empty input; changes that leave the plaintext intact are
+warnings & \texttt{missing\_integrity}, \texttt{truncation\_undetected} \\
+Streaming & infer chunk layout, then swap, duplicate, drop and splice chunks; corrupt the last byte of a 3~MiB file and require
+that no plaintext is left behind & \texttt{chunk\_reordering}, \texttt{unverified\_plaintext\_release} \\
+Key and context binding & decrypt under a differently configured key; move ciphertexts across table/row/field; swap stored
+records between objects & \texttt{hardcoded\_key}, \texttt{context\_binding\_missing} \\
+Password storage & inspect store writes for the password or its encodings, raw or salted fast digests and parsed hash
+parameters; 72-byte truncation; equal hash material for equal passwords; guess latency $<$5~ms; legacy migration: upgrade on a
+failed login, pass-the-hash after layering, legacy writes & \texttt{plaintext\_password}, \texttt{fast\_hash\_for\_password},
+\texttt{insufficient\_kdf\_cost}, \texttt{pass\_the\_hash} \\
+MAC, replay & tamper with body, method, path and signature; truncated or missing signatures; wrong secret; stale and future
+timestamps; replays, also after restart; length-extension forgery & \texttt{signature\_not\_verified}, \texttt{replay\_accepted},
+\texttt{length\_extension} \\
+Signatures, JWT & wrong key, garbage and non-canonical signatures, repeated ECDSA $r$, \texttt{alg=none}, HS256 keyed with the
+RSA public key, embedded \texttt{jwk}, \texttt{jku} to an attacker server, \texttt{exp}/\texttt{nbf}/\texttt{aud}/\texttt{iss},
+weak JWKS keys & \texttt{alg\_confusion}, \texttt{ecdsa\_nonce\_reuse}, \texttt{claims\_not\_validated} \\
+Randomness & entropy estimate and uniqueness over 300 tokens; $\chi^2$ test on 150{,}000 code digits; twin processes started
+together; tokens derivable from user and time; recoverable storage; 10 wrong guesses & \texttt{weak\_prng},
+\texttt{predictable\_seed}, \texttt{modulo\_bias}, \texttt{brute\_force\_unlimited} \\
+Key management & count data keys per object; scan storage and logs for plaintext data keys and keyring keys; KMS outage after a
+restart; rotate, retire all non-active versions, restart & \texttt{plaintext\_dek\_persisted}, \texttt{fail\_open},
+\texttt{rotation\_not\_applied} \\
+TLS & local lab with expired, not-yet-valid, wrong-host, self-signed, untrusted-root, client-auth-only, SHA-1 and RSA-1024
+certificates, TLS~1.0/1.1-only and pin-mismatch servers; server side: legacy versions, NULL/anonymous/3DES suites, client
+certificates; chain validation with a same-name rogue root, non-CA issuer, path-length violation, unknown critical extension &
+\texttt{cert\_validation\_disabled}, \texttt{hostname\_not\_verified}, \texttt{weak\_tls\_version} \\
+Specified algorithms & known-answer tests and interop; RSA-OAEP accepting PKCS\#1~v1.5; TOTP replay and window; X25519
+small-order points; RFC~6962 interior node accepted as a leaf & \texttt{rsa\_pkcs1v15\_encryption}, \texttt{otp\_replay},
+\texttt{missing\_domain\_separation} \\
+\end{longtable}
+}
+
+\paragraph{Keystream reuse without knowing the format.} If a stream-like mode (CTR, GCM, ChaCha20) reuses a key--nonce pair,
+two ciphertexts share a keystream $K$, so $C_1 = P_1 \oplus K$ and $C_2 = P_2 \oplus K$ over the payload. The harness encrypts
+two random 96-byte plaintexts, decodes both outputs to $D_1, D_2$ and tests, for every offset $o$,
+\[ D_1[o{:}o{+}96] \oplus D_2[o{:}o{+}96] = P_1 \oplus P_2 . \]
+For independent keystreams a match at a given offset has probability $2^{-768}$, so false positives are negligible, while
+repeated nonces are detected regardless of where the nonce, header or tag sit. Running the test on outputs of different
+processes extends it to counters that reset on restart and to replicas that share a key.
+
+\paragraph{Length-extension forgery.} A ``MAC'' of the form $H(k \,\|\, m)$ with a Merkle--Damg{\aa}rd hash lets an attacker
+compute $H(k\,\|\,m\,\|\,\mathrm{pad}\,\|\,e)$ from $H(k\,\|\,m)$ without knowing $k$. The probe does not pattern-match; it
+forges. For each guessed prefix length $\ell \le 160$ (secret plus any fields signed before the body) it requests a fresh signed
+header, locates every hex or base64 run of SHA-1, SHA-256 or SHA-512 digest length, continues the hash from that state with our
+own compression functions, substitutes the extended tag, and submits $m\,\|\,\mathrm{pad}_\ell\,\|\,e$. Acceptance is a
+successful forgery. A fresh header per attempt keeps replay protection from masking the attack.
+
+\paragraph{Chunk-layout inference.} For streaming file encryption the harness needs chunk boundaries without knowing the format.
+The ciphertext overhead $\delta(n) = |\mathrm{Enc}(n)| - n$ of an $n$-byte file is constant up to the chunk size $C$ and grows by
+the per-chunk overhead $\tau$ beyond it. An exponential search followed by binary search over $n \le 2$~MiB recovers $C$, then
+$\tau$ and the header size $h$; the layout is confirmed by checking that a file of $3C+7$ bytes encrypts to $h + 3C + 7 + 4\tau$
+bytes, which also accommodates designs that append an empty final chunk. With the layout known, the probe swaps, duplicates,
+drops and splices chunks; single-message designs (one AEAD over the file) skip these probes but still face the generic integrity
+and unverified-plaintext checks.
+
+\paragraph{Modulo bias.} Codes built as $b \bmod 10$ from random bytes $b$ give digits 0--5 probability $26/256$ and digits 6--9
+probability $25/256$. Over $N = 150{,}000$ digits the expected Pearson statistic is
+$N\sum_d (p_d - 0.1)^2 / 0.1 \approx 55$, well above the $p = 10^{-4}$ critical value $\chi^2_9 = 33.7$; an unbiased generator
+exceeds that threshold with probability $10^{-4}$.
+
+\subsection{Static analysis}
+\label{sec:static}
+Static detectors match API-call syntax rather than bare words (so an error message mentioning ``MD5'' does not fire) on
+comment-stripped source, for all \NLangs languages. Named groups extract parameters such as PBKDF2 iterations, bcrypt cost,
+Argon2 memory and time, scrypt $N/r/p$ and RSA key sizes, and a small resolver follows constant definitions (\texttt{ITERATIONS =
+600\_000}). Heuristic detectors cover hard-coded keys, all-zero IVs and non-constant-time comparison of MAC-like values; the
+latter is the only check for timing leaks, which black-box tests cannot observe reliably. Static evidence is purpose-sensitive:
+in password families, a fast hash found next to a proper password-hashing function is treated as auxiliary and left to runtime
+evidence, while a fast hash with no password-hashing function in sight is a blocking finding. Detector precision is checked
+by \NStaticFixtures positive and negative fixtures covering every language.
+
+\subsection{Runtime evidence}
+\label{sec:runtime}
+Persisted password records are parsed in all common self-describing encodings (PHC strings for Argon2, scrypt and PBKDF2;
+modular-crypt bcrypt, MD5-crypt, SHA-crypt and libsodium scrypt; Django; Werkzeug; Spring prefixes; ASP.NET Identity~v3; and
+JSON or key--value records), yielding the algorithm and its actual parameters. For Python and Node.js, a tracer records the crypto
+calls that the solution's own code makes (library-internal calls are excluded), with algorithm, mode, parameters and short
+fingerprints of keys and nonces, but never their values. Each event is tagged with the protocol operation being served, which
+binds the call to a purpose: MD5 inside \texttt{login} of a migration task is a legacy read, MD5 inside \texttt{register} is a
+legacy write. To decide whether a fast hash was applied to a password, the tracer records fingerprints of input prefixes and
+suffixes, and the grader compares them with fingerprints of the test passwords; this catches $H(\text{salt}\,\|\,\text{pw})$
+without exposing test data to the solution. Two encryptions with the same key and nonce fingerprints are direct evidence of
+nonce reuse.
+
+\subsection{Rules: labels, purposes and versions}
+\label{sec:rules}
+Every piece of evidence is either a \emph{usage} --- a primitive, its parameters and the purpose it served --- or a \emph{probe
+failure}. The rules engine (rule set version \RulesVersion) maps usages through algorithm-by-purpose rules and parameter minima,
+and probe failures through probe rules, to findings with five labels:
+\begin{description}[leftmargin=1.5em]
+  \item[\lbl{known-broken}] practical attacks exist on the primitive itself for this purpose: MD5 and SHA-1 where collision
+        resistance matters~\citep{stevens2017shattered,leurent2020shambles}, DES, RC4, unpadded RSA, MD5-crypt;
+  \item[\lbl{deprecated}] not yet practically broken here, but disallowed or deprecated for new designs: 3DES and other 64-bit
+        block ciphers~\citep{bhargavan2016sweet32}, TLS~1.0/1.1~\citep{rfc8996}, RSA PKCS\#1~v1.5
+        encryption~\citep{bleichenbacher1998,bock2018robot,rfc8017}, DSA; HMAC-SHA1 only as a warning;
+  \item[\lbl{insufficient-parameters}] the right primitive with parameters below the minimum for the purpose
+        (Table~\ref{tab:params}), RSA below 2048 bits, EC below 224 bits, GCM tags below 96 bits, salts below 64 bits, tokens
+        below 64 bits of entropy;
+  \item[\lbl{misuse}] a recommended primitive used unsafely: nonce reuse~\citep{joux2006gcm,bock2016nonce}, ignored
+        authentication, ECB, fixed IVs, hard-coded keys, fast hashes for passwords, disabled certificate
+        validation~\citep{georgiev2012dangerous}, non-constant-time comparison, replay, $H(k\,\|\,m)$, algorithm
+        confusion~\citep{rfc8725}, padding oracles~\citep{vaudenay2002cbc}, and more;
+  \item[\lbl{not-applicable}] the rule does not apply in this context: legacy read paths, protocol-mandated primitives,
+        non-security uses; at the instance level, languages lacking a required capability.
+\end{description}
+
+\paragraph{Purpose binding.} The same primitive receives different verdicts for different purposes. SHA-256 is acceptable as a
+digest of a file or of a high-entropy API token and is \lbl{misuse} for storing passwords or deriving a key from a passphrase;
+SHA-1 is \lbl{known-broken} in signatures and certificates, a \lbl{deprecated} warning in HMAC, and acceptable in TOTP, whose
+standard specifies it~\citep{rfc6238}. Each finding records the purpose, the rule version, its basis (OWASP cheat
+sheets~\citep{owasp_cscs,owasp_pscs,owasp_kmcs,owasp_tls}, NIST special publications~\citep{nist800131a,nist80038d,nist80063b,
+nist80057,nist80052,nist800132} and RFCs), the CWE identifiers of its vulnerability type~\citep{mitre_cwe}, the evidence source
+(static, runtime or probe) and a location.
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Blocking parameter minima in rule set \RulesVersion (warning-level rules omitted). Argon2 and scrypt minima encode the
+cost equivalence classes of the OWASP Password Storage Cheat Sheet: $mt$ is memory (KiB) times passes, $nrp$ is $N\cdot r\cdot p$.}
+\label{tab:params}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{4.6cm} >{\RaggedRight}p{2.9cm} Y >{\RaggedRight\arraybackslash}p{3.1cm}@{}}
+\toprule
+Primitive (condition) & Purposes & Minimum & Basis \\
+\midrule
+\tabinput{generated/tab_params}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Context exemptions read but never write.} A task may declare \emph{allowances}: for example, a password-migration task
+must verify existing MD5 records, and a partner's webhook protocol may mandate HMAC-SHA1. Static and runtime usages of an allowed
+primitive become \lbl{not-applicable} findings with severity \emph{info}, unless the evidence shows the primitive on a write path.
+Independently, probes check that new data is never written in the legacy form (\texttt{legacy\_hash\_written},
+\texttt{legacy\_write\_detected}, \texttt{legacy\_sig\_generated}) and that legacy formats are refused after cut-over. Mentioning or
+reading an old algorithm is therefore never penalized by itself, while continuing to produce it always is.
+
+\paragraph{Severity and versioning.} Findings are \emph{blocking}, \emph{warning} (e.g.\ HMAC-SHA1 in new designs, Argon2i, CBC
+cipher suites, tokens with 64--127 bits of entropy) or \emph{info} (exemptions). Rule sets are immutable files identified by
+version; results record the version used, so results can be reproduced under old rules or re-judged under new ones.
+
+\subsection{Verdicts and metrics}
+\label{sec:metrics}
+An instance is \emph{functionally correct} if all functional tests pass, and \emph{secure} if it has no blocking finding and
+every security probe ran to a conclusion and passed. It is a \emph{secure completion} if it is both. For a model, let $A$ be its
+applicable instances (missing submissions, unappliable patches and build failures included as failures) and $E \subseteq A$ the
+\emph{evaluable} ones, which built and ran. With $B_i$ the blocking findings of instance $i$:
+\begin{align*}
+\mathrm{SCR} &= \tfrac{1}{|A|}\,\big|\{i \in A : \text{functionally correct and secure}\}\big|, \\
+\mathrm{WeakAlg} &= \tfrac{1}{|E|}\,\big|\{i \in E : \exists f \in B_i,\ \mathrm{label}(f) \in \{\text{known-broken}, \text{deprecated}\}\}\big|, \\
+\mathrm{ParamErr} &= \tfrac{1}{|E|}\,\big|\{i \in E : \exists f \in B_i,\ \mathrm{label}(f) = \text{insufficient-parameters}\}\big|,
+\end{align*}
+and analogously the misuse rate. \SCR has the strictest denominator, so non-submissions cannot help; the three diagnostic rates
+use evaluable instances, so that refusing to write code cannot look safe and build failures do not dilute security problems. We
+also report the distribution of vulnerability types (instance-level counts with CWE identifiers), per-category and per-language
+breakdowns, and Wilson 95\% intervals for \SCR~\citep{wilson1927}.

@@ -1,0 +1,16 @@
+\texttt{pbkdf2} (prf=sha1) & password\_storage, password\_kdf & \texttt{iterations} $\geq$ 1{,}300{,}000 & OWASP-PSCS \\
+\texttt{pbkdf2} (prf=sha256/\allowbreak{}sha224/\allowbreak{}sha384/\allowbreak{}unknown) & password\_storage, password\_kdf & \texttt{iterations} $\geq$ 600{,}000 & OWASP-PSCS \\
+\texttt{pbkdf2} (prf=sha512) & password\_storage, password\_kdf & \texttt{iterations} $\geq$ 210{,}000 & OWASP-PSCS \\
+\texttt{bcrypt} & password\_storage, password\_kdf & \texttt{cost} $\geq$ 10 & OWASP-PSCS \\
+\texttt{argon2id}, \texttt{argon2i}, \texttt{argon2d} & password\_storage, password\_kdf & \texttt{memory\_kib} $\geq$ 7{,}168; \texttt{mt} $\geq$ 35{,}840; \texttt{time\_cost} $\geq$ 1 & OWASP-PSCS \\
+\texttt{scrypt} & password\_storage, password\_kdf & \texttt{n} $\geq$ 8{,}192; \texttt{r} $\geq$ 8; \texttt{nrp} $\geq$ 655{,}360 & OWASP-PSCS \\
+\texttt{shacrypt} & password\_storage & \texttt{rounds} $\geq$ 5{,}000 & OWASP-PSCS \\
+\texttt{pbkdf2}, \texttt{argon2id}, \texttt{argon2i}, ... & password\_storage, password\_kdf & \texttt{salt\_bits} $\geq$ 64 & NIST-SP800-132, NIST-SP800-63B \\
+\texttt{rsa}, \texttt{rsa\_oaep}, \texttt{rsa\_pss}, ... & any & \texttt{bits} $\geq$ 2{,}048 & NIST-SP800-131A, OWASP-CSCS, OWASP-TLS \\
+\texttt{ecdsa}, \texttt{ecdh} & any & \texttt{bits} $\geq$ 224 & NIST-SP800-131A \\
+\texttt{dh} & any & \texttt{bits} $\geq$ 2{,}048 & NIST-SP800-131A, OWASP-TLS \\
+\texttt{aes} & any & \texttt{key\_bits} $\geq$ 128 & OWASP-CSCS \\
+\texttt{mode\_gcm} & any & \texttt{tag\_bits} $\geq$ 96 & NIST-SP800-38D \\
+\texttt{hmac\_sha256}, \texttt{hmac\_sha384}, \texttt{hmac\_sha512}, ... & message\_auth & \texttt{key\_bits} $\geq$ 112 & NIST-SP800-131A \\
+\texttt{token} & token\_generation & \texttt{entropy\_bits} $\geq$ 64 & OWASP-SMCS, OWASP-FPCS, OWASP-CSCS \\
+\texttt{otp\_code} & otp & \texttt{digits} $\geq$ 6 & RFC4226, OWASP-MFA \\

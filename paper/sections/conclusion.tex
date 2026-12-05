@@ -1,0 +1,12 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+\bench measures whether AI coding agents ship cryptography that works, uses the right primitives and parameters, and is used
+safely, over \NTasks engineering tasks in \NLangs languages. Its central metric, the secure completion rate, credits only
+solutions that pass functional tests \emph{and} survive black-box attacks and purpose-aware rules, while weak-algorithm,
+parameter-error and misuse rates and vulnerability types explain why solutions fail. The judge has been validated before any
+model is scored: \NRefSecure of \NRefSecure reference solutions are judged secure, all \NDefects planted defects are caught,
+and the reference solutions complete all \RefFullN tasks securely. The validation also shows why the benchmark is built
+around executed attacks: \PctFuncPassDefects of the defects pass every functional test, and \PctBlackboxOnly are visible only to
+black-box probes. The next steps are reference solutions and defects in every language and the first evaluation round of
+current models.

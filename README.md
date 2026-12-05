@@ -120,6 +120,7 @@ languages/            20 种语言：固定版本、能力矩阵、Dockerfile
 reference/python/     参考解与预埋缺陷（defects.yaml）
 templates/legacy/     遗留题初始代码
 docs/                 methodology.md、rules.md、families.md
+paper/                英文 LaTeX 技术报告（设计与裁判验证；make -C paper 构建 main.pdf）
 tests/                单元测试与静态检测夹具
 ```
 

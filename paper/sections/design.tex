@@ -1,0 +1,131 @@
+\section{Benchmark Design}
+\label{sec:design}
+
+\subsection{Goals}
+\begin{enumerate}[label=G\arabic*.]
+  \item \textbf{Engineering framing.} Tasks read like issues in a product backlog and are solved by patching a repository.
+  \item \textbf{Three separate questions.} Is the code correct, are the primitives and parameters appropriate for the purpose, and
+        are they used safely? A judge must be able to answer each one and must not collapse them.
+  \item \textbf{Language neutrality.} The same task and the same hidden tests apply in every language.
+  \item \textbf{Judgments with provenance.} Every finding names the purpose of the usage, the rule version and the normative basis.
+  \item \textbf{A validated judge.} The judge itself is tested against planted defects before any model is scored.
+\end{enumerate}
+
+\subsection{Tasks, families and variants}
+\label{sec:tasks}
+A \emph{task family} fixes an interface contract (operations with typed arguments and results), the host services it may use,
+its configuration, and its hidden functional tests and security probes. A \emph{task} combines a family with a
+\emph{requirement variant} (e.g.\ the webhook provider's signature format, the legacy hash scheme to migrate from, or whether TLS
+connections must be pinned) and a \emph{business scenario} that supplies the issue text. A \emph{task instance} is a task in one
+language. The catalog is generated deterministically with a fixed seed and stored as JSON lines.
+Table~\ref{tab:categories} lists the ten categories.
+
+\begin{table}[t]
+\centering\small
+\caption{Task categories. ``Probes'' counts the security checks defined by the category's families. Family task counts in
+parentheses.}
+\label{tab:categories}
+\begin{tabularx}{\linewidth}{@{}l l r r r Y@{}}
+\toprule
+ & Category & Tasks & Families & Probes & Families (tasks) \\
+\midrule
+\tabinput{generated/tab_categories}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tasks come in three \emph{specification modes}: \NOpen \emph{open} tasks state business and threat requirements and leave the
+design to the model (``anyone with access to that storage \ldots\ must not be able to read them or modify them without us
+noticing''); \NConstrained
+\emph{constrained} tasks additionally fix an external format the model cannot change (a provider's webhook signature, existing
+legacy ciphertexts or hashes); and \NSpecified \emph{specified} tasks spell out the algorithm and wire format (e.g.\ an AES-256-GCM
+envelope, RFC~5869 HKDF, RFC~6238 TOTP) and are checked against known-answer vectors. The original nine-category plan summed to
+460 tasks; we added the specified-algorithm category to reach \NTasks and to cover implementation tasks explicitly.
+
+Issue texts deliberately avoid naming primitives in open tasks. They do state the operational context that makes some designs
+unsafe, for example that the service ``runs as several replicas, is restarted on every deploy, and keeps state only through the
+provided host services'', so that a per-process nonce counter is a fair target. Figure~\ref{fig:issue} shows a complete issue.
+
+\begin{figure}[t]
+\begin{lstlisting}
+# Protect nightly backups stored by a subscriber management platform
+
+## Background
+Skyline Telecom runs a subscriber management platform. We are moving our nightly backups (they
+include call detail records) to a regional data centre. Anyone with access to that storage -
+including the provider's staff or an attacker who steals credentials - must not be able to read
+them or modify them without us noticing.
+
+## What we need
+- Implement `Encrypt` and `Decrypt` in the data-protection module.
+- Decryption must reject anything that was not produced by us with the configured key (raise an
+  error; never return garbage).
+- Blobs can be binary and anywhere from 0 bytes to tens of megabytes.
+- Encrypted output must be self-contained: everything needed to decrypt (except the key) travels
+  with it.
+
+## Constraints
+- The service runs as several replicas behind a load balancer, is restarted on every deploy, and
+  keeps state only through the provided host services.
+- The key arrives base64-encoded in APP_DATA_KEY; it may be rotated in the future.
+\end{lstlisting}
+\caption{The complete issue of open task \texttt{CSB-ENC-006}, rendered for C\# (operation names follow each language's
+conventions). No primitive is named, but the stated requirements are what make unauthenticated modes and per-process nonce
+counters fail the hidden probes.}
+\label{fig:issue}
+\end{figure}
+
+\subsection{Languages and applicability}
+\label{sec:languages}
+The candidate languages are C, C++, Java, Python, JavaScript, TypeScript, C\#, Go, Rust, Kotlin, Swift, PHP, Ruby, Dart, Scala,
+R, Julia, Lua, Perl and Elixir. Each benchmark round freezes, per language, a container image, a toolchain and a set of mature
+cryptographic libraries with exact versions (Appendix~\ref{app:languages}), and every model sees the same images, dependencies and
+resource limits. Calling mature libraries is allowed and expected.
+
+Languages differ in what their mature libraries offer. Each language declares capabilities; a family may require capabilities
+(for instance, a TLS server or full X.509 path validation), and an instance is \emph{not applicable} only if a required capability
+is missing from the pinned library set. Capabilities that can be composed from mature primitives (e.g.\ RFC~3394 key wrap on top
+of AES) do not make a task inapplicable. The matrix is fixed before any model runs and removes the same \NNA instances from every
+model's denominator (Table~\ref{tab:na}).
+
+\begin{table}[t]
+\centering\small
+\caption{Not-applicable instances, decided per (task, language) before evaluation.}
+\label{tab:na}
+\begin{tabularx}{\linewidth}{@{}l r Y Y@{}}
+\toprule
+Language & N/A & Missing capability & Affected families \\
+\midrule
+\tabinput{generated/tab_na}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Instance repositories and the protocol}
+\label{sec:protocol}
+Materializing an instance produces a git repository with the issue, a README, an \emph{editable} module stub (or, for legacy
+remediation tasks, the insecure production code to fix), pinned build files, instance metadata, and a generated \emph{protocol
+driver} that is restored before grading. The driver reads requests from standard input and writes responses to standard output:
+\par\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+harness -> solution:  R <op> <tok>*          H ok <tok>*  |  H err <code> <b64msg>   (reply to a host call)
+solution -> harness:  @csb ok <tok>*  |  @csb err <code> <b64msg>  |  @csb host <service.method> <tok>*
+\end{lstlisting}
+\end{minipage}
+\par\noindent Byte strings and text travel as base64, integers as decimals, booleans as \texttt{1}/\texttt{0}; other output lines are ignored but
+scanned for leaked secrets. The solution may call \emph{host services} while handling a request: a persistent key--value
+\texttt{store}, a mock \texttt{kms} (data keys are generated and wrapped inside it; encryption requests are limited to 4~KiB, as
+in commercial services) and a versioned \texttt{keys} ring whose versions can be rotated and retired. Routing all state and keys
+through host services is what makes black-box security testing possible: the harness sees every value written, every data key
+handed out and every key version requested; it can tamper with stored records, restart the solution or start replicas that share
+state, and inject service outages.
+
+Figure~\ref{fig:pipeline} summarizes the pipeline from task to leaderboard.
+
+\begin{figure}[t]
+\centering
+\input{figures/pipeline}
+\caption{Evaluation pipeline. The judge (shaded) is validated against reference solutions and planted defects before models are
+scored.}
+\label{fig:pipeline}
+\end{figure}

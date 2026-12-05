@@ -1,0 +1,34 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=4pt, fill=white},
+  top/.style={box, minimum height=1.45cm},
+  judge/.style={box, fill=csbbg},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, black!65},
+  node distance=4mm and 5mm]
+  \node[top, text width=2.4cm] (task) {Task\\ issue, family,\\ variant, purpose};
+  \node[top, text width=2.8cm, right=of task] (repo) {Instance repo\\ driver (protected)\\ + editable stub};
+  \node[top, text width=2.1cm, right=of repo] (patch) {Model / agent\\ patch};
+  \node[top, text width=2.6cm, right=of patch] (build) {Build in pinned\\ image (CPU, RAM,\\ no network)};
+  \draw[arr] (task) -- (repo);
+  \draw[arr] (repo) -- (patch);
+  \draw[arr] (patch) -- (build);
+
+  \node[judge, text width=3.0cm, below=13mm of task.south east, anchor=north] (func) {Functional tests\\ KATs, interop, edge cases};
+  \node[judge, text width=3.3cm, right=3mm of func] (probe) {Security probes\\ attacks via host services,\\ TLS lab, fault injection};
+  \node[judge, text width=2.6cm, right=3mm of probe] (static) {Static analysis\\ 20 languages,\\ parameter extraction};
+  \node[judge, text width=2.7cm, right=3mm of static] (runtime) {Runtime evidence\\ hash formats,\\ Python/Node tracing};
+  \begin{scope}[on background layer]
+    \node[draw=csbblue, dashed, rounded corners=3pt, fit=(func)(probe)(static)(runtime), inner sep=5pt,
+          label={[font=\footnotesize\bfseries, text=csbblue, anchor=south west]north west:Hidden acceptance}] (hidden) {};
+  \end{scope}
+  \draw[arr] (build.south) -- ++(0,-4mm) -| (runtime.north);
+
+  \node[judge, text width=4.2cm, below=8mm of probe.south east, anchor=north] (rules) {Rules engine\\ label, purpose, rule version,
+        basis, CWE};
+  \draw[arr] (hidden.south) -- (rules.north);
+  \node[box, text width=3.7cm, left=9mm of rules] (judgeval) {Judge validation\\ references must pass,\\ planted defects must fail};
+  \node[box, text width=3.6cm, right=9mm of rules] (board) {Leaderboard\\ SCR + weak-algorithm,\\ parameter, misuse rates,\\
+        vulnerability types};
+  \draw[arr] (rules) -- (board);
+  \draw[arr, dashed] (judgeval) -- (rules);
+\end{tikzpicture}

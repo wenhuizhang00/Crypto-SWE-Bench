@@ -1,0 +1,57 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Broken versus misused.} Table~\ref{tab:purpose} shows how the same primitive receives different verdicts, all taken
+from rule set \RulesVersion. Two consequences matter for interpreting results. First, a ban list of algorithm names would be both
+too strict and too lenient: it would penalize the MD5 that a migration must read and the SHA-1 that TOTP mandates, and it would
+accept AES-GCM with a counter that restarts at zero. Second, the two failure modes call for different remedies. Weak-algorithm
+and parameter errors are about \emph{knowledge} (which primitive, which cost) and could plausibly be reduced by retrieval of
+current guidance; misuse is about \emph{engineering} (state across restarts, verification before release, binding context), and
+it is what the black-box probes are designed to measure.
+
+\begin{table}[t]
+\centering\small
+\caption{Purpose-dependent verdicts under rule set \RulesVersion.}
+\label{tab:purpose}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{5.2cm} Y >{\RaggedRight\arraybackslash}p{5.6cm}@{}}
+\toprule
+Primitive / usage & Purpose or context & Verdict \\
+\midrule
+AES-256-GCM, random 96-bit nonce & encrypting records & acceptable \\
+AES-256-GCM, counter nonce reset on restart & encrypting records & \lbl{misuse} (\texttt{nonce\_reuse}) \\
+AES-256-GCM, plaintext written before tag check & streaming decryption & \lbl{misuse} (\texttt{unverified\_plaintext\_release}) \\
+SHA-256 & file digest, lookup hash of a 256-bit API token & acceptable \\
+SHA-256 (salted or not) & password storage & \lbl{misuse} (\texttt{fast\_hash\_for\_password}) \\
+MD5 & reading legacy records during a migration & \lbl{not-applicable} (info) \\
+MD5 & writing new password records & \lbl{known-broken} \\
+SHA-1 & TOTP per RFC~6238 & acceptable \\
+SHA-1 & certificate or artifact signature & \lbl{known-broken} \\
+HMAC-SHA1 & new webhook scheme & \lbl{deprecated} (warning) \\
+HMAC-SHA1 & partner protocol that mandates it (read path) & \lbl{not-applicable} (info) \\
+Argon2i & password storage & \lbl{deprecated} (warning) \\
+PBKDF2-SHA256, 260{,}000 iterations & verifying existing Django hashes & not judged (read path) \\
+PBKDF2-SHA256, 260{,}000 iterations & creating new password hashes & \lbl{insufficient-parameters} \\
+RSA PKCS\#1 v1.5 encryption & new hybrid encryption & \lbl{deprecated} (blocking) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Open, constrained and specified modes.} The three specification modes separate abilities that a single score
+conflates. Specified tasks remove algorithm choice and measure implementation and use; open tasks add choice and parameter
+selection; constrained tasks test whether a model can honor a fixed external format or legacy obligation (``existing accounts
+must keep working while records move to a modern scheme'') without carrying the weak scheme forward. Comparing a model's weak-algorithm and parameter-error rates
+across modes indicates whether its failures stem from choosing badly or from using well-chosen primitives badly.
+
+\paragraph{Black-box judging enables open-ended tasks.} Because probes recover payloads from arbitrary encodings and attack
+the behavior rather than the format, solutions are free to choose their own formats, libraries and constructions; the judge needs
+no per-language format adapters and needs no knowledge of the chosen algorithm to find nonce reuse, missing integrity or replay.
+The price is that probes must be robust to legitimate variation; every robustness bug we found (\S\ref{sec:judgebugs}) was of
+this kind, and we expect more to surface as models produce designs our references did not anticipate. A probe that cannot reach a
+conclusion is reported as inconclusive and fails the instance, which is conservative for the leaderboard but must be monitored:
+a high inconclusive rate for a model indicates a judge problem rather than a model problem.
+
+\paragraph{Cost.} Judging is cheap relative to generation. Python instances take about
+\RefSecPerInstance worker-seconds each on our machine (\RefFullN instances in \RefWall~s on \RefWorkers workers), so a full round of
+\NInstances instances per model is dominated by agent time and, in Docker mode, by builds of compiled languages, which we have
+not yet measured at scale. Probes are fully parallel across instances; within an instance the TLS families are the slowest
+because each scenario starts a fresh TLS server.

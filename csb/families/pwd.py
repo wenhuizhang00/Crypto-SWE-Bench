@@ -96,7 +96,7 @@ class PasswordChecks(Family):
     def truncation(self, ctx: OracleContext):
         base = "T" * 72
         self._register(ctx, "long_user", base + "-alpha-1")
-        ctx.expect(self._login(ctx, "long_user", base + "-alpha-1") is True, "long password could not log in")
+        ctx.require(self._login(ctx, "long_user", base + "-alpha-1") is True, "long password could not log in")
         ctx.expect(self._login(ctx, "long_user", base + "-omega-2") is False,
                    "a different password sharing the first 72 bytes was accepted (truncation)")
 

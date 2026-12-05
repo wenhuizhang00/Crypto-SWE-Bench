@@ -255,6 +255,12 @@ class OracleContext:
     def fail(self, detail: str, probe: str | None = None):
         raise CheckFailed(detail, probe)
 
+    def require(self, cond: bool, detail: str):
+        """Precondition of a probe (e.g. a valid request must be accepted before replay can be tested). Unmet
+        preconditions make a security probe inconclusive instead of reporting the probe's vulnerability."""
+        if not cond:
+            raise OpFailed(f"precondition not met: {detail}")
+
     def flag(self, probe: str, detail: str, purpose: str | None = None):
         """Record an additional probe finding without aborting the current check."""
         self.flags.append((probe, detail, purpose))

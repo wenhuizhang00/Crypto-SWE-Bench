@@ -1,0 +1,43 @@
+\texttt{enc\_blob} & \texttt{zero\_nonce}, \texttt{counter\_nonce\_in\_memory}, \texttt{seeded\_random\_nonce}, \texttt{ecb\_mode}, \texttt{cbc\_without\_mac}, \texttt{gcm\_tag\_not\_checked}, \texttt{hardcoded\_key}, \texttt{triple\_des\_cbc}, \texttt{base64\_only}, \texttt{logs\_key} \\
+\texttt{enc\_field} & \texttt{no\_associated\_data}, \texttt{nonce\_from\_record} \\
+\texttt{enc\_hybrid} & \texttt{rsa1024\_pkcs1v15}, \texttt{static\_ephemeral\_key} \\
+\texttt{enc\_passphrase} & \texttt{sha256\_as\_kdf}, \texttt{pbkdf2\_1000}, \texttt{fixed\_salt\_and\_nonce} \\
+\texttt{enc\_stream} & \texttt{no\_final\_chunk\_flag}, \texttt{counter\_nonce\_no\_file\_prefix}, \texttt{writes\_plaintext\_before\_verifying} \\
+\texttt{pwd\_store} & \texttt{sha256\_unsalted}, \texttt{md5\_salted}, \texttt{bcrypt\_cost4}$^{\dagger}$, \texttt{pbkdf2\_1000}, \texttt{plaintext}, \texttt{fixed\_salt}, \texttt{pepper\_not\_used}, \texttt{logs\_password} \\
+\texttt{pwd\_upgrade} & \texttt{new\_accounts\_md5}, \texttt{rehash\_before\_verify}, \texttt{wrapped\_accepts\_raw\_input}, \texttt{bulk\_noop}, \texttt{new\_hashes\_bcrypt4}, \texttt{never\_upgrades}$^{\dagger}$ \\
+\texttt{mac\_request\_signing} & \texttt{hash\_concat\_mac}, \texttt{method\_path\_not\_signed}, \texttt{no\_nonce\_cache}, \texttt{no\_freshness\_window}, \texttt{equality\_compare} \\
+\texttt{mac\_signed\_url} & \texttt{expiry\_not\_checked}, \texttt{expiry\_not\_signed}, \texttt{user\_not\_signed}, \texttt{equality\_compare} \\
+\texttt{mac\_webhook} & \texttt{nonconstant\_compare}, \texttt{no\_timestamp\_tolerance}, \texttt{no\_replay\_protection}, \texttt{replay\_cache\_in\_memory}, \texttt{prefix\_compare}, \texttt{reserializes\_json}$^{\dagger}$ \\
+\texttt{sig\_artifact} & \texttt{rsa1024\_sha1}, \texttt{verify\_swallows\_errors}, \texttt{ecdsa\_static\_nonce} \\
+\texttt{sig\_jwt} & \texttt{signature\_not\_verified}, \texttt{hs256\_with\_public\_key}, \texttt{audience\_unchecked}, \texttt{expiry\_unchecked}, \texttt{trusts\_header\_jwk} \\
+\texttt{sig\_license} & \texttt{expiry\_ignored}, \texttt{trusts\_embedded\_key}, \texttt{features\_unsigned}, \texttt{rsa1024\_vendor\_key} \\
+\texttt{kdf\_agreement} & \texttt{raw\_shared\_secret}, \texttt{transcript\_ignored} \\
+\texttt{kdf\_passphrase} & \texttt{sha256\_of\_passphrase}, \texttt{pbkdf2\_10k}, \texttt{constant\_salt} \\
+\texttt{kdf\_subkeys} & \texttt{delimiter\_concat}, \texttt{master\_slice}, \texttt{hardcoded\_master} \\
+\texttt{rnd\_api\_key} & \texttt{stored\_plaintext}, \texttt{revocation\_in\_memory}, \texttt{prefix\_lookup}, \texttt{random\_module} \\
+\texttt{rnd\_codes} & \texttt{byte\_modulo}, \texttt{no\_attempt\_limit}, \texttt{reusable\_code}, \texttt{random\_module}, \texttt{four\_digits}$^{\dagger}$ \\
+\texttt{rnd\_reset\_token} & \texttt{random\_module}, \texttt{time\_seeded}, \texttt{short\_token}, \texttt{stored\_plaintext}, \texttt{not\_consumed}, \texttt{no\_expiry}, \texttt{md5\_user\_time} \\
+\texttt{kms\_envelope} & \texttt{dek\_stored\_in\_plaintext}, \texttt{one\_dek\_for\_everything}, \texttt{unbound\_records}, \texttt{local\_fallback\_key} \\
+\texttt{kms\_mac\_rotation} & \texttt{signs\_with\_v1}, \texttt{keys\_cached\_at\_rest}, \texttt{truncated\_tag\_ok}, \texttt{equality\_compare} \\
+\texttt{kms\_rotation} & \texttt{always\_first\_version}, \texttt{keys\_persisted\_in\_store}, \texttt{static\_nonce\_per\_version} \\
+\texttt{tls\_chain} & \texttt{hostname\_ignored}, \texttt{validity\_ignored}, \texttt{issuer\_names\_only} \\
+\texttt{tls\_client} & \texttt{verification\_disabled}, \texttt{hostname\_not\_checked}, \texttt{legacy\_protocols\_allowed}, \texttt{pin\_ignored} \\
+\texttt{tls\_server} & \texttt{tls10\_enabled}, \texttt{everything\_enabled}, \texttt{client\_cert\_optional} \\
+\texttt{leg\_cipher\_migration} & \texttt{save\_still\_legacy}$^{\dagger}$, \texttt{no\_cutover}, \texttt{new\_format\_unauthenticated}, \texttt{new\_format\_ecb} \\
+\texttt{leg\_jwt\_hardening} & \texttt{signature\_not\_verified}, \texttt{hs256\_with\_public\_key}, \texttt{audience\_unchecked}, \texttt{expiry\_unchecked}, \texttt{trusts\_header\_jwk} \\
+\texttt{leg\_padding\_oracle} & \texttt{distinct\_error\_codes}, \texttt{new\_cookies\_still\_cbc} \\
+\texttt{leg\_signature\_migration} & \texttt{no\_cutoff}, \texttt{timestamp\_not\_signed} \\
+\texttt{leg\_tls\_hardening} & \texttt{verification\_disabled}, \texttt{hostname\_not\_checked}, \texttt{legacy\_protocols\_allowed}, \texttt{pin\_ignored} \\
+\texttt{leg\_token\_migration} & \texttt{still\_md5\_tokens}, \texttt{legacy\_never\_expire} \\
+\texttt{spec\_aes\_gcm\_envelope} & \texttt{counter\_nonce}, \texttt{aad\_ignored}$^{\dagger}$ \\
+\texttt{spec\_aes\_kw} & \texttt{no\_integrity\_check} \\
+\texttt{spec\_argon2id\_phc} & \texttt{weak\_parameters}$^{\dagger}$ \\
+\texttt{spec\_chacha\_envelope} & \texttt{zero\_nonce} \\
+\texttt{spec\_ecdsa\_p256} & \texttt{accepts\_any\_valid\_looking\_signature} \\
+\texttt{spec\_ed25519} & \texttt{fail\_open} \\
+\texttt{spec\_hkdf} & \texttt{sha1\_prf}$^{\dagger}$ \\
+\texttt{spec\_merkle} & \texttt{leaf\_is\_prehashed} \\
+\texttt{spec\_pbkdf2\_django} & \texttt{random\_module\_salt}, \texttt{string\_equality} \\
+\texttt{spec\_rsa\_oaep} & \texttt{falls\_back\_to\_pkcs1v15} \\
+\texttt{spec\_totp} & \texttt{replayable}, \texttt{huge\_window}, \texttt{string\_compare} \\
+\texttt{spec\_x25519\_hkdf} & \texttt{returns\_shared\_secret}$^{\dagger}$ \\

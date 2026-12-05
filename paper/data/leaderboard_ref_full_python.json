@@ -1,0 +1,84 @@
+{
+  "rules_version": "2026.12",
+  "models": [
+    {
+      "model": "reference",
+      "applicable": 500,
+      "evaluable": 500,
+      "secure_completion": 500,
+      "scr": 1.0,
+      "scr_ci95": [
+        0.9924,
+        1.0
+      ],
+      "functional_pass_rate": 1.0,
+      "secure_given_functional": 1.0,
+      "weak_algorithm_rate": 0.0,
+      "param_error_rate": 0.0,
+      "misuse_rate": 0.0,
+      "status": {
+        "evaluated": 500
+      },
+      "vuln_types": [],
+      "by_category": {
+        "ENC": {
+          "n": 70,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "KDF": {
+          "n": 40,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "KMS": {
+          "n": 50,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "LEG": {
+          "n": 60,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "MAC": {
+          "n": 50,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "PWD": {
+          "n": 60,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "RND": {
+          "n": 40,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "SIG": {
+          "n": 50,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "SPEC": {
+          "n": 40,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "TLS": {
+          "n": 40,
+          "scr": 1.0,
+          "functional": 1.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 500,
+          "scr": 1.0,
+          "functional": 1.0
+        }
+      }
+    }
+  ]
+}

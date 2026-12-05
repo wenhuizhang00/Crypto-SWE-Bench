@@ -1,0 +1,72 @@
+{
+  "_comment": "Measurements taken while building the benchmark (2026-12-04). Values not derivable from the other data files.",
+  "machine": {
+    "cpu": "Apple M4 Max",
+    "cores": 16,
+    "memory_gb": 64,
+    "os": "macOS 26.7.3",
+    "docker": "29.8.2"
+  },
+  "harness_python": {
+    "python": "3.12.12",
+    "cryptography": "51.0.1",
+    "openssl": "3.6.4"
+  },
+  "driver_selftests": {
+    "local": [
+      "python",
+      "javascript",
+      "go",
+      "rust",
+      "c",
+      "cpp",
+      "perl",
+      "lua",
+      "swift",
+      "ruby"
+    ],
+    "docker": [
+      "java",
+      "kotlin",
+      "scala",
+      "csharp",
+      "dart",
+      "php",
+      "typescript",
+      "elixir",
+      "r",
+      "julia",
+      "python",
+      "javascript"
+    ],
+    "failed": []
+  },
+  "images_built": [
+    "python",
+    "javascript",
+    "typescript",
+    "java",
+    "kotlin",
+    "scala",
+    "csharp",
+    "dart",
+    "php",
+    "r",
+    "julia",
+    "elixir"
+  ],
+  "timings_s": {
+    "judge_validation_wall": 71.6,
+    "judge_validation_evaluations": 190,
+    "reference_full_catalog_wall": 43.6,
+    "reference_full_catalog_instances": 500,
+    "reference_full_catalog_workers": 8,
+    "docker_smoke_wall": 22.0,
+    "docker_smoke_evaluations": 74,
+    "docker_smoke_workers": 4
+  },
+  "tests": {
+    "unit_tests": 112,
+    "static_fixtures": 99
+  }
+}

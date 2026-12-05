@@ -527,7 +527,7 @@ class SpecTotp(Family):
     def replay(self, ctx):
         s = ctx.__dict__["totp_secret"]
         code = totp_ref(s, self.NOW + 600, 6)
-        ctx.expect(ctx.ok1("verify_totp", "carol", code, self.NOW + 600) is True, "valid code rejected")
+        ctx.require(ctx.ok1("verify_totp", "carol", code, self.NOW + 600) is True, "valid code rejected")
         ctx.expect(ctx.ok1("verify_totp", "carol", code, self.NOW + 605) is False, "the same TOTP code was accepted twice")
 
     @security("otp_window_too_wide")

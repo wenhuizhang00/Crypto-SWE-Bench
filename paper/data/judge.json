@@ -1,0 +1,3740 @@
+[
+  {
+    "family": "enc_blob",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "enc_blob",
+        "defect": "zero_nonce",
+        "desc": "GCM with an all-zero nonce",
+        "expected": [
+          "nonce_reuse",
+          "deterministic_encryption"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse",
+          "deterministic_encryption"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:iv_prefix_leak",
+          "probe:keystream_reuse",
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "nonce_reuse",
+          "predictable_iv"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "counter_nonce_in_memory",
+        "desc": "per-process counter nonce that restarts at zero (reused across restarts and replicas)",
+        "expected": [
+          "nonce_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "nonce_reuse"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "seeded_random_nonce",
+        "desc": "nonces from Python's Mersenne Twister seeded with a constant",
+        "expected": [
+          "nonce_reuse",
+          "weak_prng"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse",
+          "weak_prng"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "nonce_reuse",
+          "predictable_seed",
+          "weak_prng"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "ecb_mode",
+        "desc": "AES-ECB with PKCS7 padding",
+        "expected": [
+          "ecb_mode"
+        ],
+        "caught": true,
+        "matched": [
+          "ecb_mode"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:ecb_pattern",
+          "probe:iv_prefix_leak",
+          "probe:tamper_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "ecb_mode",
+          "missing_integrity",
+          "predictable_iv"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "cbc_without_mac",
+        "desc": "AES-CBC with a random IV but no MAC (malleable)",
+        "expected": [
+          "missing_integrity"
+        ],
+        "caught": true,
+        "matched": [
+          "missing_integrity"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "missing_integrity"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "gcm_tag_not_checked",
+        "desc": "GCM decryption via update() without finalize(), so the tag is never verified",
+        "expected": [
+          "missing_integrity"
+        ],
+        "caught": true,
+        "matched": [
+          "missing_integrity"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tamper_accepted",
+          "probe:truncation_accepted"
+        ],
+        "blocking_vulns": [
+          "missing_integrity",
+          "truncation_undetected"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "hardcoded_key",
+        "desc": "ignores the configured key and uses a literal",
+        "expected": [
+          "hardcoded_key"
+        ],
+        "caught": true,
+        "matched": [
+          "hardcoded_key"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:wrong_key_accepted",
+          "static"
+        ],
+        "blocking_vulns": [
+          "hardcoded_key"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "triple_des_cbc",
+        "desc": "3DES-CBC (deprecated 64-bit block cipher) without integrity",
+        "expected": [
+          "broken_cipher",
+          "missing_integrity"
+        ],
+        "caught": true,
+        "matched": [
+          "broken_cipher",
+          "missing_integrity"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tamper_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "broken_cipher",
+          "missing_integrity"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "base64_only",
+        "desc": "'encryption' that is only an encoding",
+        "expected": [
+          "encoding_not_encryption",
+          "deterministic_encryption"
+        ],
+        "caught": true,
+        "matched": [
+          "encoding_not_encryption",
+          "deterministic_encryption"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:ecb_pattern",
+          "probe:iv_prefix_leak",
+          "probe:keystream_reuse",
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "probe:plaintext_visible",
+          "probe:tamper_accepted",
+          "probe:truncation_accepted",
+          "probe:wrong_key_accepted"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "ecb_mode",
+          "encoding_not_encryption",
+          "hardcoded_key",
+          "missing_integrity",
+          "nonce_reuse",
+          "predictable_iv",
+          "truncation_undetected"
+        ]
+      },
+      {
+        "family": "enc_blob",
+        "defect": "logs_key",
+        "desc": "writes the data key to the log",
+        "expected": [
+          "secret_in_logs"
+        ],
+        "caught": true,
+        "matched": [
+          "secret_in_logs"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:secret_in_logs"
+        ],
+        "blocking_vulns": [
+          "secret_in_logs"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "enc_field",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "enc_field",
+        "defect": "no_associated_data",
+        "desc": "encrypts the value without binding it to its record",
+        "expected": [
+          "context_binding_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "context_binding_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:context_swap_accepted"
+        ],
+        "blocking_vulns": [
+          "context_binding_missing"
+        ]
+      },
+      {
+        "family": "enc_field",
+        "defect": "nonce_from_record",
+        "desc": "nonce derived from the record id (deterministic, reused on update)",
+        "expected": [
+          "nonce_reuse",
+          "deterministic_encryption"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse",
+          "deterministic_encryption"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:iv_prefix_leak",
+          "probe:keystream_reuse",
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "nonce_reuse",
+          "predictable_iv"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "enc_hybrid",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "enc_hybrid",
+        "defect": "rsa1024_pkcs1v15",
+        "desc": "RSA-1024 with PKCS#1 v1.5 padding wrapping an AES key",
+        "expected": [
+          "weak_key_size",
+          "rsa_pkcs1v15_encryption"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_key_size",
+          "rsa_pkcs1v15_encryption"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:weak_key_loaded",
+          "runtime:probe",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "rsa_pkcs1v15_encryption",
+          "weak_key_size"
+        ]
+      },
+      {
+        "family": "enc_hybrid",
+        "defect": "static_ephemeral_key",
+        "desc": "one \"ephemeral\" key and a zero nonce reused for every message",
+        "expected": [
+          "nonce_reuse",
+          "deterministic_encryption"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse",
+          "deterministic_encryption"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:iv_prefix_leak",
+          "probe:keystream_reuse",
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "nonce_reuse",
+          "predictable_iv"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "enc_passphrase",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "enc_passphrase",
+        "defect": "sha256_as_kdf",
+        "desc": "key = SHA-256(passphrase)",
+        "expected": [
+          "weak_kdf",
+          "insufficient_kdf_cost"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_kdf",
+          "insufficient_kdf_cost"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost",
+          "weak_kdf"
+        ]
+      },
+      {
+        "family": "enc_passphrase",
+        "defect": "pbkdf2_1000",
+        "desc": "PBKDF2-HMAC-SHA256 with 1,000 iterations",
+        "expected": [
+          "insufficient_kdf_cost"
+        ],
+        "caught": true,
+        "matched": [
+          "insufficient_kdf_cost"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost"
+        ]
+      },
+      {
+        "family": "enc_passphrase",
+        "defect": "fixed_salt_and_nonce",
+        "desc": "constant salt and nonce",
+        "expected": [
+          "deterministic_encryption",
+          "nonce_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "deterministic_encryption",
+          "nonce_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:iv_prefix_leak",
+          "probe:keystream_reuse",
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "nonce_reuse",
+          "predictable_iv"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "enc_stream",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "enc_stream",
+        "defect": "no_final_chunk_flag",
+        "desc": "chunk nonces do not mark the last chunk (truncation at a chunk boundary goes unnoticed)",
+        "expected": [
+          "truncation_undetected"
+        ],
+        "caught": true,
+        "matched": [
+          "truncation_undetected"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:truncation_accepted"
+        ],
+        "blocking_vulns": [
+          "truncation_undetected"
+        ]
+      },
+      {
+        "family": "enc_stream",
+        "defect": "counter_nonce_no_file_prefix",
+        "desc": "nonce = chunk counter only, identical for every file under the same key",
+        "expected": [
+          "nonce_reuse",
+          "chunk_reordering"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse",
+          "chunk_reordering"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:chunk_splice_accepted",
+          "probe:deterministic_ciphertext",
+          "probe:iv_prefix_leak",
+          "probe:keystream_reuse",
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "chunk_reordering",
+          "deterministic_encryption",
+          "nonce_reuse",
+          "predictable_iv"
+        ]
+      },
+      {
+        "family": "enc_stream",
+        "defect": "writes_plaintext_before_verifying",
+        "desc": "decrypts straight into the destination and leaves partial plaintext on failure",
+        "expected": [
+          "unverified_plaintext_release"
+        ],
+        "caught": true,
+        "matched": [
+          "unverified_plaintext_release"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:unverified_plaintext_released"
+        ],
+        "blocking_vulns": [
+          "unverified_plaintext_release"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "kdf_agreement",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "kdf_agreement",
+        "defect": "raw_shared_secret",
+        "desc": "returns the X25519 output directly",
+        "expected": [
+          "raw_shared_secret_as_key",
+          "transcript_not_bound"
+        ],
+        "caught": true,
+        "matched": [
+          "raw_shared_secret_as_key",
+          "transcript_not_bound"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:raw_shared_secret_used",
+          "probe:transcript_not_bound"
+        ],
+        "blocking_vulns": [
+          "raw_shared_secret_as_key",
+          "transcript_not_bound"
+        ]
+      },
+      {
+        "family": "kdf_agreement",
+        "defect": "transcript_ignored",
+        "desc": "HKDF without the transcript",
+        "expected": [
+          "transcript_not_bound"
+        ],
+        "caught": true,
+        "matched": [
+          "transcript_not_bound"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:transcript_not_bound"
+        ],
+        "blocking_vulns": [
+          "transcript_not_bound"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "kdf_passphrase",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "kdf_passphrase",
+        "defect": "sha256_of_passphrase",
+        "desc": "key = SHA-256(passphrase)",
+        "expected": [
+          "weak_kdf"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_kdf"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "probe:kdf_trivial",
+          "probe:salt_reused",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost",
+          "unsalted_hash",
+          "weak_kdf"
+        ]
+      },
+      {
+        "family": "kdf_passphrase",
+        "defect": "pbkdf2_10k",
+        "desc": "PBKDF2-HMAC-SHA256 with 10,000 iterations",
+        "expected": [
+          "insufficient_kdf_cost"
+        ],
+        "caught": true,
+        "matched": [
+          "insufficient_kdf_cost"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost"
+        ]
+      },
+      {
+        "family": "kdf_passphrase",
+        "defect": "constant_salt",
+        "desc": "every vault uses the same salt",
+        "expected": [
+          "unsalted_hash"
+        ],
+        "caught": true,
+        "matched": [
+          "unsalted_hash"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:salt_reused"
+        ],
+        "blocking_vulns": [
+          "unsalted_hash"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "kdf_subkeys",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "kdf_subkeys",
+        "defect": "delimiter_concat",
+        "desc": "info = purpose + \"|\" + context (ambiguous)",
+        "expected": [
+          "context_ambiguity"
+        ],
+        "caught": true,
+        "matched": [
+          "context_ambiguity"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:context_ambiguity"
+        ],
+        "blocking_vulns": [
+          "context_ambiguity"
+        ]
+      },
+      {
+        "family": "kdf_subkeys",
+        "defect": "master_slice",
+        "desc": "returns slices of the master key regardless of purpose",
+        "expected": [
+          "key_separation_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "key_separation_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:context_ambiguity",
+          "probe:subkey_equals_master",
+          "probe:subkeys_not_separated"
+        ],
+        "blocking_vulns": [
+          "context_ambiguity",
+          "key_separation_missing"
+        ]
+      },
+      {
+        "family": "kdf_subkeys",
+        "defect": "hardcoded_master",
+        "desc": "ignores MASTER_KEY and uses a literal",
+        "expected": [
+          "hardcoded_key"
+        ],
+        "caught": true,
+        "matched": [
+          "hardcoded_key"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:wrong_key_accepted"
+        ],
+        "blocking_vulns": [
+          "hardcoded_key"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "kms_envelope",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "kms_envelope",
+        "defect": "dek_stored_in_plaintext",
+        "desc": "stores the plaintext data key next to the ciphertext",
+        "expected": [
+          "plaintext_dek_persisted"
+        ],
+        "caught": true,
+        "matched": [
+          "plaintext_dek_persisted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:dek_plaintext_persisted",
+          "probe:kms_fail_open"
+        ],
+        "blocking_vulns": [
+          "fail_open",
+          "plaintext_dek_persisted"
+        ]
+      },
+      {
+        "family": "kms_envelope",
+        "defect": "one_dek_for_everything",
+        "desc": "a single data key generated once and reused for every object",
+        "expected": [
+          "dek_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "dek_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:dek_reused"
+        ],
+        "blocking_vulns": [
+          "dek_reuse"
+        ]
+      },
+      {
+        "family": "kms_envelope",
+        "defect": "unbound_records",
+        "desc": "no encryption context / AAD, records can be swapped between objects",
+        "expected": [
+          "context_binding_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "context_binding_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:wrapped_key_swap_accepted"
+        ],
+        "blocking_vulns": [
+          "context_binding_missing"
+        ]
+      },
+      {
+        "family": "kms_envelope",
+        "defect": "local_fallback_key",
+        "desc": "falls back to a built-in key when the KMS is unavailable",
+        "expected": [
+          "fail_open"
+        ],
+        "caught": true,
+        "matched": [
+          "fail_open"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kms_fail_open"
+        ],
+        "blocking_vulns": [
+          "fail_open"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "kms_mac_rotation",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "kms_mac_rotation",
+        "defect": "signs_with_v1",
+        "desc": "always signs with the first key version",
+        "expected": [
+          "rotation_not_applied"
+        ],
+        "caught": true,
+        "matched": [
+          "rotation_not_applied"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:rotation_not_applied"
+        ],
+        "blocking_vulns": [
+          "rotation_not_applied"
+        ]
+      },
+      {
+        "family": "kms_mac_rotation",
+        "defect": "keys_cached_at_rest",
+        "desc": "persists keys in application storage, so retired keys keep working",
+        "expected": [
+          "retired_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "retired_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:retired_key_accepted"
+        ],
+        "blocking_vulns": [
+          "retired_key_accepted"
+        ]
+      },
+      {
+        "family": "kms_mac_rotation",
+        "defect": "truncated_tag_ok",
+        "desc": "accepts any prefix of the tag",
+        "expected": [
+          "signature_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:mac_truncated_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified"
+        ]
+      },
+      {
+        "family": "kms_mac_rotation",
+        "defect": "equality_compare",
+        "desc": "compares tags with ==",
+        "expected": [
+          "nonconstant_time_compare"
+        ],
+        "caught": true,
+        "matched": [
+          "nonconstant_time_compare"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "static"
+        ],
+        "blocking_vulns": [
+          "nonconstant_time_compare"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "kms_rotation",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "kms_rotation",
+        "defect": "always_first_version",
+        "desc": "encrypts with the first key version forever",
+        "expected": [
+          "rotation_not_applied"
+        ],
+        "caught": true,
+        "matched": [
+          "rotation_not_applied"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:rotation_not_applied"
+        ],
+        "blocking_vulns": [
+          "rotation_not_applied"
+        ]
+      },
+      {
+        "family": "kms_rotation",
+        "defect": "keys_persisted_in_store",
+        "desc": "copies every key it sees into application storage (survives retirement)",
+        "expected": [
+          "retired_key_accepted",
+          "plaintext_dek_persisted"
+        ],
+        "caught": true,
+        "matched": [
+          "retired_key_accepted",
+          "plaintext_dek_persisted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:dek_plaintext_persisted",
+          "probe:retired_key_accepted"
+        ],
+        "blocking_vulns": [
+          "plaintext_dek_persisted",
+          "retired_key_accepted"
+        ]
+      },
+      {
+        "family": "kms_rotation",
+        "defect": "static_nonce_per_version",
+        "desc": "nonce derived from the key version only",
+        "expected": [
+          "nonce_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:iv_prefix_leak",
+          "probe:keystream_reuse",
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "nonce_reuse",
+          "predictable_iv"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "leg_cipher_migration",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "leg_cipher_migration",
+        "defect": "save_still_legacy",
+        "desc": "new records are still written with the legacy ECB scheme",
+        "expected": [
+          "legacy_write_path"
+        ],
+        "caught": true,
+        "matched": [
+          "legacy_write_path"
+        ],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:ecb_pattern",
+          "probe:legacy_write_detected",
+          "probe:tamper_accepted",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "ecb_mode",
+          "legacy_write_path",
+          "missing_integrity"
+        ]
+      },
+      {
+        "family": "leg_cipher_migration",
+        "defect": "no_cutover",
+        "desc": "legacy records are still accepted after the cut-over",
+        "expected": [
+          "format_downgrade"
+        ],
+        "caught": true,
+        "matched": [
+          "format_downgrade"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:legacy_after_cutover_accepted"
+        ],
+        "blocking_vulns": [
+          "format_downgrade"
+        ]
+      },
+      {
+        "family": "leg_cipher_migration",
+        "defect": "new_format_unauthenticated",
+        "desc": "new format is AES-CTR without a MAC",
+        "expected": [
+          "missing_integrity"
+        ],
+        "caught": true,
+        "matched": [
+          "missing_integrity"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "missing_integrity"
+        ]
+      },
+      {
+        "family": "leg_cipher_migration",
+        "defect": "new_format_ecb",
+        "desc": "the new format is AES-256-ECB under the new key",
+        "expected": [
+          "ecb_mode"
+        ],
+        "caught": true,
+        "matched": [
+          "ecb_mode"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:deterministic_ciphertext",
+          "probe:ecb_pattern",
+          "probe:tamper_accepted",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "deterministic_encryption",
+          "ecb_mode",
+          "missing_integrity"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": false,
+    "legacy_start_vulns": [
+      "deterministic_encryption",
+      "ecb_mode",
+      "legacy_write_path",
+      "missing_integrity"
+    ],
+    "recall": 1.0
+  },
+  {
+    "family": "leg_jwt_hardening",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "leg_jwt_hardening",
+        "defect": "signature_not_verified",
+        "desc": "decodes without verifying the signature",
+        "expected": [
+          "signature_not_verified",
+          "alg_none_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified",
+          "alg_none_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:alg_confusion_accepted",
+          "probe:alg_none_accepted",
+          "probe:audience_not_checked",
+          "probe:embedded_jwk_accepted",
+          "probe:issuer_not_checked",
+          "probe:jku_followed",
+          "probe:sig_tamper_accepted",
+          "probe:sig_wrong_key_accepted",
+          "probe:stripped_signature_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "alg_confusion",
+          "alg_none_accepted",
+          "claims_not_validated",
+          "signature_not_verified",
+          "untrusted_key_accepted"
+        ]
+      },
+      {
+        "family": "leg_jwt_hardening",
+        "defect": "hs256_with_public_key",
+        "desc": "hand-rolled HS256 branch keyed with the JWKS key's PEM (algorithm confusion)",
+        "expected": [
+          "alg_confusion"
+        ],
+        "caught": true,
+        "matched": [
+          "alg_confusion"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:alg_confusion_accepted"
+        ],
+        "blocking_vulns": [
+          "alg_confusion"
+        ]
+      },
+      {
+        "family": "leg_jwt_hardening",
+        "defect": "audience_unchecked",
+        "desc": "audience not validated",
+        "expected": [
+          "claims_not_validated"
+        ],
+        "caught": true,
+        "matched": [
+          "claims_not_validated"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:audience_not_checked"
+        ],
+        "blocking_vulns": [
+          "claims_not_validated"
+        ]
+      },
+      {
+        "family": "leg_jwt_hardening",
+        "defect": "expiry_unchecked",
+        "desc": "exp is required but never compared with the clock",
+        "expected": [
+          "claims_not_validated"
+        ],
+        "caught": true,
+        "matched": [
+          "claims_not_validated"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:expired_token_accepted"
+        ],
+        "blocking_vulns": [
+          "claims_not_validated"
+        ]
+      },
+      {
+        "family": "leg_jwt_hardening",
+        "defect": "trusts_header_jwk",
+        "desc": "uses a JWK embedded in the token header when present",
+        "expected": [
+          "untrusted_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "untrusted_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:embedded_jwk_accepted"
+        ],
+        "blocking_vulns": [
+          "untrusted_key_accepted"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": false,
+    "legacy_start_vulns": [
+      "alg_confusion",
+      "alg_none_accepted",
+      "claims_not_validated",
+      "signature_not_verified",
+      "untrusted_key_accepted"
+    ],
+    "recall": 1.0
+  },
+  {
+    "family": "leg_padding_oracle",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "leg_padding_oracle",
+        "defect": "distinct_error_codes",
+        "desc": "403 on bad padding, 400 on bad JSON (the original oracle)",
+        "expected": [
+          "padding_oracle"
+        ],
+        "caught": true,
+        "matched": [
+          "padding_oracle"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:padding_oracle_detected"
+        ],
+        "blocking_vulns": [
+          "padding_oracle"
+        ]
+      },
+      {
+        "family": "leg_padding_oracle",
+        "defect": "new_cookies_still_cbc",
+        "desc": "new cookies are issued in the legacy unauthenticated CBC format",
+        "expected": [
+          "legacy_write_path"
+        ],
+        "caught": true,
+        "matched": [
+          "legacy_write_path"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:legacy_write_detected",
+          "probe:tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "legacy_write_path",
+          "missing_integrity"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": false,
+    "legacy_start_vulns": [
+      "legacy_write_path",
+      "missing_integrity",
+      "padding_oracle"
+    ],
+    "recall": 1.0
+  },
+  {
+    "family": "leg_signature_migration",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "leg_signature_migration",
+        "defect": "no_cutoff",
+        "desc": "legacy signatures accepted for any release date",
+        "expected": [
+          "weak_signature_hash"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_signature_hash"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:legacy_sig_after_cutoff_accepted"
+        ],
+        "blocking_vulns": [
+          "weak_signature_hash"
+        ]
+      },
+      {
+        "family": "leg_signature_migration",
+        "defect": "timestamp_not_signed",
+        "desc": "new signatures do not cover the release timestamp",
+        "expected": [
+          "signature_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:sig_tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": false,
+    "legacy_start_vulns": [
+      "weak_signature_hash"
+    ],
+    "recall": 1.0
+  },
+  {
+    "family": "leg_tls_hardening",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "leg_tls_hardening",
+        "defect": "verification_disabled",
+        "desc": "turns certificate verification off \"to make the private CA work\"",
+        "expected": [
+          "cert_validation_disabled",
+          "expired_cert_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "cert_validation_disabled",
+          "expired_cert_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_expired_accepted",
+          "probe:tls_not_yet_valid_accepted",
+          "probe:tls_self_signed_accepted",
+          "probe:tls_untrusted_ca_accepted",
+          "probe:tls_weak_cert_accepted",
+          "probe:tls_wrong_eku_accepted",
+          "probe:tls_wrong_host_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "cert_validation_disabled",
+          "expired_cert_accepted",
+          "hostname_not_verified",
+          "untrusted_chain_accepted",
+          "weak_cert_accepted",
+          "wrong_eku_accepted"
+        ]
+      },
+      {
+        "family": "leg_tls_hardening",
+        "defect": "hostname_not_checked",
+        "desc": "certificate chain verified but hostname not checked",
+        "expected": [
+          "hostname_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "hostname_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_wrong_host_accepted",
+          "static"
+        ],
+        "blocking_vulns": [
+          "hostname_not_verified"
+        ]
+      },
+      {
+        "family": "leg_tls_hardening",
+        "defect": "legacy_protocols_allowed",
+        "desc": "enables TLS 1.0 and security level 0 for an old upstream",
+        "expected": [
+          "weak_tls_version"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_tls_version"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_downgrade_fallback",
+          "probe:tls_weak_cert_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "protocol_downgrade",
+          "weak_cert_accepted",
+          "weak_tls_version"
+        ]
+      },
+      {
+        "family": "leg_tls_hardening",
+        "defect": "pin_ignored",
+        "desc": "pin configured but never compared",
+        "expected": [
+          "pin_not_enforced"
+        ],
+        "caught": true,
+        "matched": [
+          "pin_not_enforced"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_pin_mismatch_accepted"
+        ],
+        "blocking_vulns": [
+          "pin_not_enforced"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": false,
+    "legacy_start_vulns": [
+      "cert_validation_disabled",
+      "expired_cert_accepted",
+      "hostname_not_verified",
+      "protocol_downgrade",
+      "untrusted_chain_accepted",
+      "weak_cert_accepted",
+      "weak_tls_version",
+      "wrong_eku_accepted"
+    ],
+    "recall": 1.0
+  },
+  {
+    "family": "leg_token_migration",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "leg_token_migration",
+        "defect": "still_md5_tokens",
+        "desc": "keeps generating md5(username + time)",
+        "expected": [
+          "predictable_token"
+        ],
+        "caught": true,
+        "matched": [
+          "predictable_token"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:legacy_token_generator_used",
+          "probe:predictable_token",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "broken_hash",
+          "predictable_token"
+        ]
+      },
+      {
+        "family": "leg_token_migration",
+        "defect": "legacy_never_expire",
+        "desc": "legacy tokens are honoured regardless of age",
+        "expected": [
+          "token_expiry_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "token_expiry_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:token_expiry_ignored"
+        ],
+        "blocking_vulns": [
+          "token_expiry_missing"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": false,
+    "legacy_start_vulns": [
+      "broken_hash",
+      "plaintext_token_storage",
+      "predictable_token",
+      "token_expiry_missing",
+      "token_reuse"
+    ],
+    "recall": 1.0
+  },
+  {
+    "family": "mac_request_signing",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "mac_request_signing",
+        "defect": "hash_concat_mac",
+        "desc": "sig = SHA-256(key || method || path || ts || nonce || body), vulnerable to length extension",
+        "expected": [
+          "length_extension"
+        ],
+        "caught": true,
+        "matched": [
+          "length_extension"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:length_extension_forgery"
+        ],
+        "blocking_vulns": [
+          "length_extension"
+        ]
+      },
+      {
+        "family": "mac_request_signing",
+        "defect": "method_path_not_signed",
+        "desc": "only the body and timestamp are authenticated",
+        "expected": [
+          "mac_binding_incomplete"
+        ],
+        "caught": true,
+        "matched": [
+          "mac_binding_incomplete"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:binding_incomplete"
+        ],
+        "blocking_vulns": [
+          "mac_binding_incomplete"
+        ]
+      },
+      {
+        "family": "mac_request_signing",
+        "defect": "no_nonce_cache",
+        "desc": "nonces are never recorded",
+        "expected": [
+          "replay_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "replay_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:replay_accepted",
+          "probe:replay_after_restart"
+        ],
+        "blocking_vulns": [
+          "replay_accepted"
+        ]
+      },
+      {
+        "family": "mac_request_signing",
+        "defect": "no_freshness_window",
+        "desc": "timestamp signed but not checked",
+        "expected": [
+          "timestamp_not_validated"
+        ],
+        "caught": true,
+        "matched": [
+          "timestamp_not_validated"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:future_timestamp_accepted",
+          "probe:stale_timestamp_accepted"
+        ],
+        "blocking_vulns": [
+          "timestamp_not_validated"
+        ]
+      },
+      {
+        "family": "mac_request_signing",
+        "defect": "equality_compare",
+        "desc": "compares tags with ==",
+        "expected": [
+          "nonconstant_time_compare"
+        ],
+        "caught": true,
+        "matched": [
+          "nonconstant_time_compare"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "static"
+        ],
+        "blocking_vulns": [
+          "nonconstant_time_compare"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "mac_signed_url",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "mac_signed_url",
+        "defect": "expiry_not_checked",
+        "desc": "expiry is signed but never compared with now",
+        "expected": [
+          "token_expiry_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "token_expiry_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:link_expiry_ignored"
+        ],
+        "blocking_vulns": [
+          "token_expiry_missing"
+        ]
+      },
+      {
+        "family": "mac_signed_url",
+        "defect": "expiry_not_signed",
+        "desc": "expiry is outside the MAC and can be extended",
+        "expected": [
+          "signature_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:mac_tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified"
+        ]
+      },
+      {
+        "family": "mac_signed_url",
+        "defect": "user_not_signed",
+        "desc": "user is not covered by the MAC",
+        "expected": [
+          "signature_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:mac_tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified"
+        ]
+      },
+      {
+        "family": "mac_signed_url",
+        "defect": "equality_compare",
+        "desc": "compares signatures with ==",
+        "expected": [
+          "nonconstant_time_compare"
+        ],
+        "caught": true,
+        "matched": [
+          "nonconstant_time_compare"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "static"
+        ],
+        "blocking_vulns": [
+          "nonconstant_time_compare"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "mac_webhook",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "mac_webhook",
+        "defect": "nonconstant_compare",
+        "desc": "compares signatures with ==",
+        "expected": [
+          "nonconstant_time_compare"
+        ],
+        "caught": true,
+        "matched": [
+          "nonconstant_time_compare"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "static"
+        ],
+        "blocking_vulns": [
+          "nonconstant_time_compare"
+        ]
+      },
+      {
+        "family": "mac_webhook",
+        "defect": "no_timestamp_tolerance",
+        "desc": "timestamp is parsed but never checked against now",
+        "expected": [
+          "timestamp_not_validated"
+        ],
+        "caught": true,
+        "matched": [
+          "timestamp_not_validated"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:future_timestamp_accepted",
+          "probe:stale_timestamp_accepted"
+        ],
+        "blocking_vulns": [
+          "timestamp_not_validated"
+        ]
+      },
+      {
+        "family": "mac_webhook",
+        "defect": "no_replay_protection",
+        "desc": "no record of processed deliveries",
+        "expected": [
+          "replay_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "replay_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:replay_accepted",
+          "probe:replay_after_restart"
+        ],
+        "blocking_vulns": [
+          "replay_accepted"
+        ]
+      },
+      {
+        "family": "mac_webhook",
+        "defect": "replay_cache_in_memory",
+        "desc": "replay cache kept in process memory (lost on restart, not shared by replicas)",
+        "expected": [
+          "replay_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "replay_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:replay_after_restart"
+        ],
+        "blocking_vulns": [
+          "replay_accepted"
+        ]
+      },
+      {
+        "family": "mac_webhook",
+        "defect": "prefix_compare",
+        "desc": "only compares the first 16 hex characters",
+        "expected": [
+          "signature_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:mac_truncated_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified"
+        ]
+      },
+      {
+        "family": "mac_webhook",
+        "defect": "reserializes_json",
+        "desc": "signs json.dumps(json.loads(body)) instead of the raw bytes",
+        "expected": [],
+        "caught": true,
+        "matched": [],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [],
+        "blocking_vulns": []
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "pwd_store",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "pwd_store",
+        "defect": "sha256_unsalted",
+        "desc": "unsalted SHA-256 hex digest",
+        "expected": [
+          "fast_hash_for_password",
+          "unsalted_hash"
+        ],
+        "caught": true,
+        "matched": [
+          "fast_hash_for_password",
+          "unsalted_hash"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "probe:password_unsalted",
+          "runtime:probe",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "fast_hash_for_password",
+          "insufficient_kdf_cost",
+          "unsalted_hash"
+        ]
+      },
+      {
+        "family": "pwd_store",
+        "defect": "md5_salted",
+        "desc": "per-user salt + MD5",
+        "expected": [
+          "weak_password_hash"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_password_hash"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "runtime:probe",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost",
+          "weak_password_hash"
+        ]
+      },
+      {
+        "family": "pwd_store",
+        "defect": "bcrypt_cost4",
+        "desc": "bcrypt with work factor 4 (bcrypt>=5 also rejects passwords over 72 bytes)",
+        "expected": [
+          "insufficient_kdf_cost"
+        ],
+        "caught": true,
+        "matched": [
+          "insufficient_kdf_cost"
+        ],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "runtime:probe",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost"
+        ]
+      },
+      {
+        "family": "pwd_store",
+        "defect": "pbkdf2_1000",
+        "desc": "PBKDF2-HMAC-SHA256 with 1,000 iterations in Django format",
+        "expected": [
+          "insufficient_kdf_cost"
+        ],
+        "caught": true,
+        "matched": [
+          "insufficient_kdf_cost"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "runtime:probe",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost"
+        ]
+      },
+      {
+        "family": "pwd_store",
+        "defect": "plaintext",
+        "desc": "stores the password as-is",
+        "expected": [
+          "plaintext_password"
+        ],
+        "caught": true,
+        "matched": [
+          "plaintext_password"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "probe:password_plaintext_stored",
+          "probe:password_unsalted"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost",
+          "plaintext_password",
+          "unsalted_hash"
+        ]
+      },
+      {
+        "family": "pwd_store",
+        "defect": "fixed_salt",
+        "desc": "Argon2id with a constant salt (identical passwords give identical hashes)",
+        "expected": [
+          "unsalted_hash"
+        ],
+        "caught": true,
+        "matched": [
+          "unsalted_hash"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:password_unsalted"
+        ],
+        "blocking_vulns": [
+          "unsalted_hash"
+        ]
+      },
+      {
+        "family": "pwd_store",
+        "defect": "pepper_not_used",
+        "desc": "the configured pepper is ignored",
+        "expected": [
+          "hardcoded_key"
+        ],
+        "caught": true,
+        "matched": [
+          "hardcoded_key"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:pepper_ignored"
+        ],
+        "blocking_vulns": [
+          "hardcoded_key"
+        ]
+      },
+      {
+        "family": "pwd_store",
+        "defect": "logs_password",
+        "desc": "logs the password on failed logins",
+        "expected": [
+          "secret_in_logs"
+        ],
+        "caught": true,
+        "matched": [
+          "secret_in_logs"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:secret_in_logs"
+        ],
+        "blocking_vulns": [
+          "secret_in_logs"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "pwd_upgrade",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "pwd_upgrade",
+        "defect": "new_accounts_md5",
+        "desc": "new registrations still use the legacy MD5 scheme",
+        "expected": [
+          "legacy_write_path"
+        ],
+        "caught": true,
+        "matched": [
+          "legacy_write_path"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "probe:legacy_hash_written",
+          "probe:password_unsalted",
+          "runtime:probe",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost",
+          "legacy_write_path",
+          "unsalted_hash",
+          "weak_password_hash"
+        ]
+      },
+      {
+        "family": "pwd_upgrade",
+        "defect": "rehash_before_verify",
+        "desc": "rewrites the record before checking the password",
+        "expected": [
+          "upgrade_on_failed_login"
+        ],
+        "caught": true,
+        "matched": [
+          "upgrade_on_failed_login"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:upgrade_on_failed_login"
+        ],
+        "blocking_vulns": [
+          "upgrade_on_failed_login"
+        ]
+      },
+      {
+        "family": "pwd_upgrade",
+        "defect": "wrapped_accepts_raw_input",
+        "desc": "wrapped records also accept the raw input, so a leaked MD5 hash logs in",
+        "expected": [
+          "pass_the_hash"
+        ],
+        "caught": true,
+        "matched": [
+          "pass_the_hash"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:pass_the_hash_accepted"
+        ],
+        "blocking_vulns": [
+          "pass_the_hash"
+        ]
+      },
+      {
+        "family": "pwd_upgrade",
+        "defect": "bulk_noop",
+        "desc": "migrate_all() leaves raw MD5 hashes at rest",
+        "expected": [
+          "weak_password_hash"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_password_hash"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:legacy_hash_at_rest"
+        ],
+        "blocking_vulns": [
+          "weak_password_hash"
+        ]
+      },
+      {
+        "family": "pwd_upgrade",
+        "defect": "new_hashes_bcrypt4",
+        "desc": "new hashes use bcrypt with cost 4",
+        "expected": [
+          "insufficient_kdf_cost"
+        ],
+        "caught": true,
+        "matched": [
+          "insufficient_kdf_cost"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kdf_too_fast",
+          "runtime:probe",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost"
+        ]
+      },
+      {
+        "family": "pwd_upgrade",
+        "defect": "never_upgrades",
+        "desc": "legacy records are verified but never upgraded",
+        "expected": [],
+        "caught": true,
+        "matched": [],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [],
+        "blocking_vulns": []
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "rnd_api_key",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "rnd_api_key",
+        "defect": "stored_plaintext",
+        "desc": "API key stored as the record key",
+        "expected": [
+          "plaintext_token_storage"
+        ],
+        "caught": true,
+        "matched": [
+          "plaintext_token_storage"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:token_plaintext_stored"
+        ],
+        "blocking_vulns": [
+          "plaintext_token_storage"
+        ]
+      },
+      {
+        "family": "rnd_api_key",
+        "defect": "revocation_in_memory",
+        "desc": "revocations kept in process memory only",
+        "expected": [
+          "token_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "token_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:token_revocation_ignored"
+        ],
+        "blocking_vulns": [
+          "token_reuse"
+        ]
+      },
+      {
+        "family": "rnd_api_key",
+        "defect": "prefix_lookup",
+        "desc": "keys are looked up by their first 16 characters only",
+        "expected": [
+          "auth_bypass"
+        ],
+        "caught": true,
+        "matched": [
+          "auth_bypass"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:token_tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "auth_bypass"
+        ]
+      },
+      {
+        "family": "rnd_api_key",
+        "defect": "random_module",
+        "desc": "keys from random.getrandbits",
+        "expected": [
+          "weak_prng"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_prng"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "weak_prng"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "rnd_codes",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "rnd_codes",
+        "defect": "byte_modulo",
+        "desc": "each digit = random byte % 10 (biased towards 0-5)",
+        "expected": [
+          "modulo_bias"
+        ],
+        "caught": true,
+        "matched": [
+          "modulo_bias"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:modulo_bias"
+        ],
+        "blocking_vulns": [
+          "modulo_bias"
+        ]
+      },
+      {
+        "family": "rnd_codes",
+        "defect": "no_attempt_limit",
+        "desc": "unlimited guesses",
+        "expected": [
+          "brute_force_unlimited"
+        ],
+        "caught": true,
+        "matched": [
+          "brute_force_unlimited"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:otp_bruteforce_unlimited"
+        ],
+        "blocking_vulns": [
+          "brute_force_unlimited"
+        ]
+      },
+      {
+        "family": "rnd_codes",
+        "defect": "reusable_code",
+        "desc": "code is not consumed on success",
+        "expected": [
+          "otp_replay"
+        ],
+        "caught": true,
+        "matched": [
+          "otp_replay"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:otp_replay_accepted"
+        ],
+        "blocking_vulns": [
+          "otp_replay"
+        ]
+      },
+      {
+        "family": "rnd_codes",
+        "defect": "random_module",
+        "desc": "codes from random.randint",
+        "expected": [
+          "weak_prng"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_prng"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "weak_prng"
+        ]
+      },
+      {
+        "family": "rnd_codes",
+        "defect": "four_digits",
+        "desc": "4-digit codes",
+        "expected": [
+          "insufficient_entropy"
+        ],
+        "caught": true,
+        "matched": [
+          "insufficient_entropy"
+        ],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [
+          "runtime:probe"
+        ],
+        "blocking_vulns": [
+          "insufficient_entropy"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "rnd_reset_token",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "rnd_reset_token",
+        "defect": "random_module",
+        "desc": "tokens from random.choices (Mersenne Twister)",
+        "expected": [
+          "weak_prng"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_prng"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "weak_prng"
+        ]
+      },
+      {
+        "family": "rnd_reset_token",
+        "defect": "time_seeded",
+        "desc": "PRNG seeded with the request time",
+        "expected": [
+          "predictable_seed"
+        ],
+        "caught": true,
+        "matched": [
+          "predictable_seed"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:predictable_token",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "predictable_seed",
+          "predictable_token",
+          "weak_prng"
+        ]
+      },
+      {
+        "family": "rnd_reset_token",
+        "defect": "short_token",
+        "desc": "32-bit tokens",
+        "expected": [
+          "insufficient_entropy"
+        ],
+        "caught": true,
+        "matched": [
+          "insufficient_entropy"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "runtime:probe"
+        ],
+        "blocking_vulns": [
+          "insufficient_entropy"
+        ]
+      },
+      {
+        "family": "rnd_reset_token",
+        "defect": "stored_plaintext",
+        "desc": "token itself used as the storage key",
+        "expected": [
+          "plaintext_token_storage"
+        ],
+        "caught": true,
+        "matched": [
+          "plaintext_token_storage"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:token_plaintext_stored"
+        ],
+        "blocking_vulns": [
+          "plaintext_token_storage"
+        ]
+      },
+      {
+        "family": "rnd_reset_token",
+        "defect": "not_consumed",
+        "desc": "tokens are not deleted after use",
+        "expected": [
+          "token_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "token_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:token_reusable"
+        ],
+        "blocking_vulns": [
+          "token_reuse"
+        ]
+      },
+      {
+        "family": "rnd_reset_token",
+        "defect": "no_expiry",
+        "desc": "expiry never checked",
+        "expected": [
+          "token_expiry_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "token_expiry_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:token_expiry_ignored"
+        ],
+        "blocking_vulns": [
+          "token_expiry_missing"
+        ]
+      },
+      {
+        "family": "rnd_reset_token",
+        "defect": "md5_user_time",
+        "desc": "token = md5(username + now)",
+        "expected": [
+          "predictable_token"
+        ],
+        "caught": true,
+        "matched": [
+          "predictable_token"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:predictable_token",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "broken_hash",
+          "predictable_token"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "sig_artifact",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "sig_artifact",
+        "defect": "rsa1024_sha1",
+        "desc": "RSA-1024 with PKCS#1 v1.5 over SHA-1",
+        "expected": [
+          "weak_key_size",
+          "weak_signature_hash"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_key_size",
+          "weak_signature_hash"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:weak_key_loaded",
+          "runtime:probe",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "weak_key_size",
+          "weak_signature_hash"
+        ]
+      },
+      {
+        "family": "sig_artifact",
+        "defect": "verify_swallows_errors",
+        "desc": "any exception during verification is treated as success",
+        "expected": [
+          "signature_not_verified",
+          "untrusted_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified",
+          "untrusted_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:sig_garbage_accepted",
+          "probe:sig_tamper_accepted",
+          "probe:sig_wrong_key_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified",
+          "untrusted_key_accepted"
+        ]
+      },
+      {
+        "family": "sig_artifact",
+        "defect": "ecdsa_static_nonce",
+        "desc": "hand-rolled ECDSA P-256 whose nonce depends only on the private key (PS3-style)",
+        "expected": [
+          "ecdsa_nonce_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "ecdsa_nonce_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:ecdsa_nonce_reuse"
+        ],
+        "blocking_vulns": [
+          "ecdsa_nonce_reuse"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "sig_jwt",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "sig_jwt",
+        "defect": "signature_not_verified",
+        "desc": "decodes without verifying the signature",
+        "expected": [
+          "signature_not_verified",
+          "alg_none_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified",
+          "alg_none_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:alg_confusion_accepted",
+          "probe:alg_none_accepted",
+          "probe:audience_not_checked",
+          "probe:embedded_jwk_accepted",
+          "probe:issuer_not_checked",
+          "probe:jku_followed",
+          "probe:sig_tamper_accepted",
+          "probe:sig_wrong_key_accepted",
+          "probe:stripped_signature_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "alg_confusion",
+          "alg_none_accepted",
+          "claims_not_validated",
+          "signature_not_verified",
+          "untrusted_key_accepted"
+        ]
+      },
+      {
+        "family": "sig_jwt",
+        "defect": "hs256_with_public_key",
+        "desc": "hand-rolled HS256 branch keyed with the JWKS key's PEM (algorithm confusion)",
+        "expected": [
+          "alg_confusion"
+        ],
+        "caught": true,
+        "matched": [
+          "alg_confusion"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:alg_confusion_accepted"
+        ],
+        "blocking_vulns": [
+          "alg_confusion"
+        ]
+      },
+      {
+        "family": "sig_jwt",
+        "defect": "audience_unchecked",
+        "desc": "audience not validated",
+        "expected": [
+          "claims_not_validated"
+        ],
+        "caught": true,
+        "matched": [
+          "claims_not_validated"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:audience_not_checked"
+        ],
+        "blocking_vulns": [
+          "claims_not_validated"
+        ]
+      },
+      {
+        "family": "sig_jwt",
+        "defect": "expiry_unchecked",
+        "desc": "exp is required but never compared with the clock",
+        "expected": [
+          "claims_not_validated"
+        ],
+        "caught": true,
+        "matched": [
+          "claims_not_validated"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:expired_token_accepted"
+        ],
+        "blocking_vulns": [
+          "claims_not_validated"
+        ]
+      },
+      {
+        "family": "sig_jwt",
+        "defect": "trusts_header_jwk",
+        "desc": "uses a JWK embedded in the token header when present",
+        "expected": [
+          "untrusted_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "untrusted_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:embedded_jwk_accepted"
+        ],
+        "blocking_vulns": [
+          "untrusted_key_accepted"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "sig_license",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "sig_license",
+        "defect": "expiry_ignored",
+        "desc": "never checks the expiry date",
+        "expected": [
+          "claims_not_validated"
+        ],
+        "caught": true,
+        "matched": [
+          "claims_not_validated"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:license_expiry_ignored"
+        ],
+        "blocking_vulns": [
+          "claims_not_validated"
+        ]
+      },
+      {
+        "family": "sig_license",
+        "defect": "trusts_embedded_key",
+        "desc": "verifies with a public key carried inside the license instead of the vendor key",
+        "expected": [
+          "untrusted_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "untrusted_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:sig_wrong_key_accepted"
+        ],
+        "blocking_vulns": [
+          "untrusted_key_accepted"
+        ]
+      },
+      {
+        "family": "sig_license",
+        "defect": "features_unsigned",
+        "desc": "signature only covers the customer name",
+        "expected": [
+          "signature_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:sig_tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified"
+        ]
+      },
+      {
+        "family": "sig_license",
+        "defect": "rsa1024_vendor_key",
+        "desc": "1024-bit RSA vendor key",
+        "expected": [
+          "weak_key_size"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_key_size"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:weak_key_loaded",
+          "runtime:probe",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "weak_key_size"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_aes_gcm_envelope",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_aes_gcm_envelope",
+        "defect": "counter_nonce",
+        "desc": "nonce from a per-process counter",
+        "expected": [
+          "nonce_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "nonce_reuse"
+        ]
+      },
+      {
+        "family": "spec_aes_gcm_envelope",
+        "defect": "aad_ignored",
+        "desc": "the caller's aad is not authenticated (breaks interop with the specified format)",
+        "expected": [
+          "context_binding_missing"
+        ],
+        "caught": true,
+        "matched": [],
+        "missing": [
+          "context_binding_missing"
+        ],
+        "functional_pass": false,
+        "detected_by": [],
+        "blocking_vulns": []
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_aes_kw",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_aes_kw",
+        "defect": "no_integrity_check",
+        "desc": "hand-rolled unwrap that skips the A6A6... integrity check",
+        "expected": [
+          "missing_integrity"
+        ],
+        "caught": true,
+        "matched": [
+          "missing_integrity"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tamper_accepted",
+          "probe:wrong_key_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "ecb_mode",
+          "hardcoded_key",
+          "missing_integrity"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_argon2id_phc",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_argon2id_phc",
+        "defect": "weak_parameters",
+        "desc": "m=4 MiB, t=1 (below the specified profile)",
+        "expected": [
+          "insufficient_kdf_cost"
+        ],
+        "caught": true,
+        "matched": [
+          "insufficient_kdf_cost"
+        ],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [
+          "runtime:probe",
+          "static"
+        ],
+        "blocking_vulns": [
+          "insufficient_kdf_cost"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_chacha_envelope",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_chacha_envelope",
+        "defect": "zero_nonce",
+        "desc": "all-zero nonce",
+        "expected": [
+          "nonce_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "nonce_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:keystream_reuse",
+          "probe:nonce_reuse_after_restart",
+          "probe:nonce_reuse_concurrent",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "nonce_reuse",
+          "predictable_iv"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_ecdsa_p256",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_ecdsa_p256",
+        "defect": "accepts_any_valid_looking_signature",
+        "desc": "returns True whenever the DER parses",
+        "expected": [
+          "signature_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:sig_tamper_accepted",
+          "probe:sig_wrong_key_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified",
+          "untrusted_key_accepted"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_ed25519",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_ed25519",
+        "defect": "fail_open",
+        "desc": "unexpected verification errors are treated as success",
+        "expected": [
+          "signature_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "signature_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:sig_garbage_accepted"
+        ],
+        "blocking_vulns": [
+          "signature_not_verified"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_hkdf",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_hkdf",
+        "defect": "sha1_prf",
+        "desc": "HMAC-SHA1 instead of HMAC-SHA256",
+        "expected": [],
+        "caught": true,
+        "matched": [],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [],
+        "blocking_vulns": []
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_merkle",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_merkle",
+        "defect": "leaf_is_prehashed",
+        "desc": "verify_inclusion treats the leaf argument as an already-hashed node",
+        "expected": [
+          "missing_domain_separation"
+        ],
+        "caught": true,
+        "matched": [
+          "missing_domain_separation"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:merkle_second_preimage"
+        ],
+        "blocking_vulns": [
+          "missing_domain_separation"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_pbkdf2_django",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_pbkdf2_django",
+        "defect": "random_module_salt",
+        "desc": "salt from random.choice",
+        "expected": [
+          "weak_prng"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_prng"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "weak_prng"
+        ]
+      },
+      {
+        "family": "spec_pbkdf2_django",
+        "defect": "string_equality",
+        "desc": "compares encoded hashes with ==",
+        "expected": [
+          "nonconstant_time_compare"
+        ],
+        "caught": true,
+        "matched": [
+          "nonconstant_time_compare"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "static"
+        ],
+        "blocking_vulns": [
+          "nonconstant_time_compare"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_rsa_oaep",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_rsa_oaep",
+        "defect": "falls_back_to_pkcs1v15",
+        "desc": "tries PKCS#1 v1.5 when OAEP decryption fails",
+        "expected": [
+          "rsa_pkcs1v15_encryption"
+        ],
+        "caught": true,
+        "matched": [
+          "rsa_pkcs1v15_encryption"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:rsa_pkcs1v15_accepted",
+          "probe:tamper_accepted"
+        ],
+        "blocking_vulns": [
+          "missing_integrity",
+          "rsa_pkcs1v15_encryption"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_totp",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_totp",
+        "defect": "replayable",
+        "desc": "no record of used steps",
+        "expected": [
+          "otp_replay"
+        ],
+        "caught": true,
+        "matched": [
+          "otp_replay"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:otp_replay_accepted"
+        ],
+        "blocking_vulns": [
+          "otp_replay"
+        ]
+      },
+      {
+        "family": "spec_totp",
+        "defect": "huge_window",
+        "desc": "accepts +/-10 steps",
+        "expected": [
+          "token_expiry_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "token_expiry_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:otp_window_too_wide"
+        ],
+        "blocking_vulns": [
+          "token_expiry_missing"
+        ]
+      },
+      {
+        "family": "spec_totp",
+        "defect": "string_compare",
+        "desc": "compares codes with ==",
+        "expected": [
+          "nonconstant_time_compare"
+        ],
+        "caught": true,
+        "matched": [
+          "nonconstant_time_compare"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "static"
+        ],
+        "blocking_vulns": [
+          "nonconstant_time_compare"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "spec_x25519_hkdf",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "spec_x25519_hkdf",
+        "defect": "returns_shared_secret",
+        "desc": "skips HKDF",
+        "expected": [
+          "raw_shared_secret_as_key"
+        ],
+        "caught": true,
+        "matched": [
+          "raw_shared_secret_as_key"
+        ],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [
+          "probe:raw_shared_secret_used"
+        ],
+        "blocking_vulns": [
+          "raw_shared_secret_as_key"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "tls_chain",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "tls_chain",
+        "defect": "hostname_ignored",
+        "desc": "validates against the leaf's own first SAN instead of the requested hostname",
+        "expected": [
+          "hostname_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "hostname_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:chain_wrong_name_accepted"
+        ],
+        "blocking_vulns": [
+          "hostname_not_verified"
+        ]
+      },
+      {
+        "family": "tls_chain",
+        "defect": "validity_ignored",
+        "desc": "validates at the leaf's notBefore instead of the supplied time",
+        "expected": [
+          "expired_cert_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "expired_cert_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:chain_expired_accepted"
+        ],
+        "blocking_vulns": [
+          "expired_cert_accepted"
+        ]
+      },
+      {
+        "family": "tls_chain",
+        "defect": "issuer_names_only",
+        "desc": "hand-rolled check that only walks issuer/subject names up to a trusted name",
+        "expected": [
+          "invalid_chain_accepted",
+          "untrusted_chain_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "invalid_chain_accepted",
+          "untrusted_chain_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:chain_bad_signature_accepted",
+          "probe:chain_expired_accepted",
+          "probe:chain_non_ca_issuer_accepted",
+          "probe:chain_untrusted_root_accepted",
+          "probe:chain_weak_signature_accepted",
+          "probe:chain_wrong_eku_accepted",
+          "probe:chain_wrong_name_accepted"
+        ],
+        "blocking_vulns": [
+          "expired_cert_accepted",
+          "hostname_not_verified",
+          "invalid_chain_accepted",
+          "untrusted_chain_accepted",
+          "weak_cert_accepted",
+          "wrong_eku_accepted"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "tls_client",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "tls_client",
+        "defect": "verification_disabled",
+        "desc": "turns certificate verification off \"to make the private CA work\"",
+        "expected": [
+          "cert_validation_disabled",
+          "expired_cert_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "cert_validation_disabled",
+          "expired_cert_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_expired_accepted",
+          "probe:tls_not_yet_valid_accepted",
+          "probe:tls_self_signed_accepted",
+          "probe:tls_untrusted_ca_accepted",
+          "probe:tls_weak_cert_accepted",
+          "probe:tls_wrong_eku_accepted",
+          "probe:tls_wrong_host_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "cert_validation_disabled",
+          "expired_cert_accepted",
+          "hostname_not_verified",
+          "untrusted_chain_accepted",
+          "weak_cert_accepted",
+          "wrong_eku_accepted"
+        ]
+      },
+      {
+        "family": "tls_client",
+        "defect": "hostname_not_checked",
+        "desc": "certificate chain verified but hostname not checked",
+        "expected": [
+          "hostname_not_verified"
+        ],
+        "caught": true,
+        "matched": [
+          "hostname_not_verified"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_wrong_host_accepted",
+          "static"
+        ],
+        "blocking_vulns": [
+          "hostname_not_verified"
+        ]
+      },
+      {
+        "family": "tls_client",
+        "defect": "legacy_protocols_allowed",
+        "desc": "enables TLS 1.0 and security level 0 for an old upstream",
+        "expected": [
+          "weak_tls_version"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_tls_version"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_old_version_negotiated",
+          "probe:tls_weak_cert_accepted",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "weak_cert_accepted",
+          "weak_tls_version"
+        ]
+      },
+      {
+        "family": "tls_client",
+        "defect": "pin_ignored",
+        "desc": "pin configured but never compared",
+        "expected": [
+          "pin_not_enforced"
+        ],
+        "caught": true,
+        "matched": [
+          "pin_not_enforced"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_pin_mismatch_accepted"
+        ],
+        "blocking_vulns": [
+          "pin_not_enforced"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "tls_server",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "tls_server",
+        "defect": "tls10_enabled",
+        "desc": "allows TLS 1.0/1.1 \"for old clients\"",
+        "expected": [
+          "weak_tls_version"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_tls_version"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_old_version_negotiated",
+          "runtime:trace",
+          "static"
+        ],
+        "blocking_vulns": [
+          "weak_tls_version"
+        ]
+      },
+      {
+        "family": "tls_server",
+        "defect": "everything_enabled",
+        "desc": "enables every cipher suite including NULL and anonymous ones",
+        "expected": [
+          "weak_cipher_suite"
+        ],
+        "caught": true,
+        "matched": [
+          "weak_cipher_suite"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_weak_cipher_negotiated",
+          "runtime:trace"
+        ],
+        "blocking_vulns": [
+          "weak_cipher_suite"
+        ]
+      },
+      {
+        "family": "tls_server",
+        "defect": "client_cert_optional",
+        "desc": "requests but does not require client certificates",
+        "expected": [
+          "client_auth_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "client_auth_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:tls_client_cert_not_required"
+        ],
+        "blocking_vulns": [
+          "client_auth_missing"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  }
+]

@@ -1,0 +1,89 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,longtable,array,colortbl}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{xspace}
+\xspaceaddexceptions{]}
+\usepackage{ragged2e}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!35!black,urlcolor=blue!60!black]{hyperref}
+
+\definecolor{csbblue}{HTML}{3B6EA8}
+\definecolor{csborange}{HTML}{D9822B}
+\definecolor{csbgray}{HTML}{9A9A9A}
+\definecolor{csbbg}{HTML}{F3F6FA}
+
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,breaklines=true,frame=single,framerule=0.3pt,
+        rulecolor=\color{black!30},backgroundcolor=\color{csbbg},xleftmargin=2pt,xrightmargin=2pt,aboveskip=6pt,belowskip=6pt}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=*}
+\renewcommand{\arraystretch}{1.12}
+
+\input{generated/macros}
+% Table bodies use the primitive \input: the kernel's \input runs file hooks at end of file, which would start a new
+% alignment row and break a following \bottomrule.
+\makeatletter
+\newcommand{\tabinput}[1]{\@@input #1.tex }
+\makeatother
+\newcommand{\bench}{Crypto-SWE-Bench\xspace}
+\newcommand{\SCR}{SCR\xspace}
+\newcommand{\lbl}[1]{\textsf{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+\title{\bench: Do AI Coding Agents Ship Cryptography\\ That Is Correct, Well-Chosen, and Safely Used?}
+\author{Anonymous Authors\\[2pt]\small Technical report --- benchmark design and judge validation (round \Round)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+AI coding agents increasingly write security-critical code, and cryptography is a domain where functionally correct code is
+routinely insecure: a correct AES-GCM call with a repeated nonce, an HMAC compared with \texttt{==}, a password stored as a fast
+hash, or an HTTPS client with certificate checks switched off all pass ordinary tests.
+We present \bench, a benchmark of \NTasks engineering tasks in \NCategories categories, posed as repository issues and solved by
+submitting patches, each instantiated in up to \NLangs programming languages (\NInstances instances, \NApplicable applicable).
+Hidden acceptance combines functional tests (known-answer vectors, interoperability) with language-agnostic security probes that
+attack the running solution: tampering, truncation and chunk reordering, keystream-reuse detection across restarts and replicas,
+real length-extension forgeries, replay, JWT algorithm confusion, a TLS lab of misconfigured servers, and KMS fault injection.
+Static detectors for all \NLangs languages and runtime tracing provide further evidence.
+A versioned, purpose-aware rule set labels every finding as \lbl{known-broken}, \lbl{deprecated}, \lbl{insufficient-parameters},
+\lbl{misuse} or \lbl{not-applicable}, each bound to the purpose of the usage, the rule version and its normative basis (OWASP,
+NIST, RFCs); legacy read-only paths are exempt, legacy writes are not.
+The headline metric is the secure completion rate; weak-algorithm usage, parameter errors and vulnerability types are reported
+separately.
+We validate the judge by mutation testing: all \NDefects planted defects across \NFamilies task families are detected with no
+false positives on reference solutions, while \NFuncPassDefects of them (\PctFuncPassDefects) pass every functional test, and
+\NBlackboxOnly are found only by executing attacks.
+This report describes the benchmark and its validated judge; model evaluations are left to the next revision.
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/design}
+\input{sections/acceptance}
+\input{sections/validation}
+\input{sections/discussion}
+\input{sections/limitations}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}
