@@ -8,18 +8,49 @@ from functools import lru_cache
 
 from .families import all_families
 from .languages import applicability, languages
-from .paths import CATALOG_PATH
-from .taxonomy import CATEGORIES, TOTAL_TASKS
+from .paths import CATALOG_PATH, PREVIEW_CATALOG_PATH
+from .taxonomy import CATEGORIES, PREVIEW_CATEGORIES, TOTAL_TASKS
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=4)
 def load(path: str | None = None) -> list[dict]:
     with open(path or CATALOG_PATH, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
+def load_track(track: str = "core") -> list[dict]:
+    """Tasks of one track: the 500-task core catalog or the PQC preview catalog."""
+    if track == "core":
+        return load()
+    if track == "pqc-preview":
+        return load(str(PREVIEW_CATALOG_PATH)) if PREVIEW_CATALOG_PATH.exists() else []
+    raise ValueError(f"unknown track {track!r}")
+
+
 def by_id() -> dict[str, dict]:
-    return {t["id"]: t for t in load()}
+    return {t["id"]: t for t in load() + load_track("pqc-preview")}
+
+
+def track_of(task: dict) -> str:
+    return task.get("track", "core")
+
+
+def validate_preview(tasks: list[dict] | None = None) -> list[str]:
+    tasks = tasks if tasks is not None else load_track("pqc-preview")
+    fams, problems = all_families(), []
+    expected = sum(c["count"] for c in PREVIEW_CATEGORIES.values())
+    if len(tasks) != expected:
+        problems.append(f"expected {expected} preview tasks, found {len(tasks)}")
+    if len({t["id"] for t in tasks}) != len(tasks):
+        problems.append("duplicate preview task ids")
+    for t in tasks:
+        fam = fams.get(t["family"])
+        if fam is None or fam.track != t.get("track") or t["category"] not in PREVIEW_CATEGORIES:
+            problems.append(f"{t['id']}: family {t['family']} is not a {t.get('track')} family in a preview category")
+            continue
+        ops = {o.name for o in fam.contract.ops}
+        problems += [f"{t['id']}: issue mentions unknown op {n}" for n in re.findall(r"\{\{fn:(\w+)\}\}", t["issue"]) if n not in ops]
+    return problems
 
 
 def validate(tasks: list[dict] | None = None) -> list[str]:

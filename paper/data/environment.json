@@ -56,17 +56,20 @@
     "elixir"
   ],
   "timings_s": {
-    "judge_validation_wall": 71.6,
+    "judge_validation_wall": 72.1,
     "judge_validation_evaluations": 190,
     "reference_full_catalog_wall": 43.6,
     "reference_full_catalog_instances": 500,
     "reference_full_catalog_workers": 8,
     "docker_smoke_wall": 22.0,
     "docker_smoke_evaluations": 74,
-    "docker_smoke_workers": 4
+    "docker_smoke_workers": 4,
+    "pqc_judge_wall": 5.5,
+    "pqc_judge_evaluations": 25,
+    "rejudge_draft_wall": 45.7
   },
   "tests": {
-    "unit_tests": 112,
-    "static_fixtures": 99
+    "unit_tests": 172,
+    "static_fixtures": 153
   }
 }

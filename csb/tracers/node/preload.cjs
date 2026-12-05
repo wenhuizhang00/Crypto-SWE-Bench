@@ -118,14 +118,52 @@ if (TRACE) {
   };
   wrap(nodeCrypto, 'scrypt', scryptHook);
   wrap(nodeCrypto, 'scryptSync', scryptHook);
+  // bits are only reported for recognised curves; parameter rules read `bits` as a key size
+  const curveBits = (c) => {
+    const n = String(c || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    return /^(p192|secp192r1|prime192v1)$/.test(n) ? 192 : /^(p224|secp224r1)$/.test(n) ? 224
+      : /^(p256|secp256r1|prime256v1|secp256k1)$/.test(n) ? 256 : /^(p384|secp384r1)$/.test(n) ? 384
+      : /^(p521|secp521r1)$/.test(n) ? 521 : undefined;
+  };
+  const ecParams = (curve, field) => { const b = curveBits(curve); const p = { curve: curve || '' }; if (b) p[field || 'bits'] = b; return p; };
+  const PQ = { 'ml-kem-512': ['mlkem', 512], 'ml-kem-768': ['mlkem', 768], 'ml-kem-1024': ['mlkem', 1024],
+    'ml-dsa-44': ['mldsa', 44], 'ml-dsa-65': ['mldsa', 65], 'ml-dsa-87': ['mldsa', 87] };
   const keygenHook = (type, opts) => {
     const t = String(type).toLowerCase();
     if (t === 'rsa' || t === 'rsa-pss') emit('crypto.generateKeyPair', 'rsa', { bits: (opts && opts.modulusLength) || 0 });
     else if (t === 'dsa') emit('crypto.generateKeyPair', 'dsa', { bits: (opts && opts.modulusLength) || 0 });
-    else if (t === 'ec') emit('crypto.generateKeyPair', 'ecdsa', { curve: opts && opts.namedCurve, bits: /256|p-256|prime256v1/i.test((opts && opts.namedCurve) || '') ? 256 : /384/.test((opts && opts.namedCurve) || '') ? 384 : /521/.test((opts && opts.namedCurve) || '') ? 521 : /192/.test((opts && opts.namedCurve) || '') ? 192 : 0 });
+    else if (t === 'ec') emit('crypto.generateKeyPair', 'ecdsa', ecParams(opts && opts.namedCurve));
+    else if (['x25519', 'x448', 'ed25519', 'ed448'].includes(t)) emit('crypto.generateKeyPair', t, {});
+    else if (PQ[t]) emit('crypto.generateKeyPair', PQ[t][0], { param_set: PQ[t][1] });
   };
   wrap(nodeCrypto, 'generateKeyPair', keygenHook);
   wrap(nodeCrypto, 'generateKeyPairSync', keygenHook);
+  // keys the solution loads: curve_bits (not bits), since probes may hand over weak keys that must be rejected
+  const keyObjectEvent = (api, key, sign) => {
+    if (!key || typeof key !== 'object' || !key.asymmetricKeyType) return;
+    const t = key.asymmetricKeyType;
+    if (['x25519', 'x448', 'ed25519', 'ed448'].includes(t)) emit(api, t, {});
+    else if (t === 'ec') emit(api, sign === false ? 'ecdh' : 'ecdsa', ecParams(key.asymmetricKeyDetails && key.asymmetricKeyDetails.namedCurve, 'curve_bits'));
+    else if (PQ[t]) emit(api, PQ[t][0], { param_set: PQ[t][1] });
+  };
+  wrap(nodeCrypto, 'createPrivateKey', () => (k) => keyObjectEvent('crypto.createPrivateKey', k));
+  wrap(nodeCrypto, 'createPublicKey', () => (k) => keyObjectEvent('crypto.createPublicKey', k));
+  wrap(nodeCrypto, 'createECDH', (curve) => { emit('crypto.createECDH', 'ecdh', ecParams(curve)); });
+  wrap(nodeCrypto, 'diffieHellman', (o) => { if (o && o.privateKey) keyObjectEvent('crypto.diffieHellman', o.privateKey, false); });
+  wrap(nodeCrypto, 'sign', (alg, data, key) => { keyObjectEvent('crypto.sign', key && key.key ? key.key : key, true); });
+  wrap(nodeCrypto, 'verify', (alg, data, key) => { keyObjectEvent('crypto.verify', key && key.key ? key.key : key, true); });
+  try {
+    const subtle = nodeCrypto.webcrypto && nodeCrypto.webcrypto.subtle;
+    const algoEvent = (api, algo, field) => {
+      const name = String((algo && (algo.name || algo)) || '').toLowerCase();
+      if (['x25519', 'x448', 'ed25519', 'ed448'].includes(name)) emit(api, name, {});
+      else if (name === 'ecdh' || name === 'ecdsa') emit(api, name, ecParams(algo && algo.namedCurve, field));
+    };
+    if (subtle) {
+      wrap(subtle, 'generateKey', (algo) => { algoEvent('subtle.generateKey', algo); });
+      wrap(subtle, 'importKey', (fmt, data, algo) => { algoEvent('subtle.importKey', algo, 'curve_bits'); });
+    }
+  } catch (e) { /* ignore */ }
   wrap(nodeCrypto, 'publicEncrypt', (key) => {
     const pad = key && typeof key === 'object' && key.padding;
     if (pad === nodeCrypto.constants.RSA_PKCS1_PADDING) emit('crypto.publicEncrypt', 'rsa_pkcs1v15_enc', {});

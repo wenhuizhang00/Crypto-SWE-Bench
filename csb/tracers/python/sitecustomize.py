@@ -330,6 +330,115 @@ def _install_cryptography():
         pass
 
 
+def _wrap_classmethod(cls, name, api, prim, params=None):
+    """Wrap a classmethod constructor (e.g. X25519PrivateKey.generate) on a pure-Python ABC; the class
+    itself stays the same object, so isinstance checks inside the library keep working."""
+    if cls is None or getattr(cls, "_csb_" + name, False):
+        return
+    orig = getattr(cls, name, None)
+    if orig is None:
+        return
+
+    def wrapper(_cls, *a, **kw):
+        _emit(api, prim, dict(params or {}))
+        return orig(*a, **kw)
+    setattr(cls, name, classmethod(wrapper))
+    setattr(cls, "_csb_" + name, True)
+
+
+def _patch_init(cls, api, prim, params=None):
+    """Record construction of a pure-Python marker class (ec.ECDH, ec.ECDSA, PyNaCl keys) without replacing it."""
+    if cls is None or getattr(cls, "_csb_init", False):
+        return
+    orig = cls.__init__
+
+    def init(self, *a, **kw):
+        _emit(api, prim, dict(params or {}))
+        orig(self, *a, **kw)
+    cls.__init__ = init
+    cls._csb_init = True
+
+
+def _install_asymmetric():
+    """X25519/X448/Ed25519/Ed448, ECDH vs ECDSA use of EC keys, ML-KEM and ML-DSA."""
+    try:
+        from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, x448, x25519
+        from cryptography.hazmat.primitives import serialization
+    except Exception:
+        return
+    for mod, prim, priv, pub in ((x25519, "x25519", "X25519PrivateKey", "X25519PublicKey"),
+                                 (x448, "x448", "X448PrivateKey", "X448PublicKey"),
+                                 (ed25519, "ed25519", "Ed25519PrivateKey", "Ed25519PublicKey"),
+                                 (ed448, "ed448", "Ed448PrivateKey", "Ed448PublicKey")):
+        for m in ("generate", "from_private_bytes"):
+            _wrap_classmethod(getattr(mod, priv, None), m, f"{priv}.{m}", prim)
+        _wrap_classmethod(getattr(mod, pub, None), "from_public_bytes", f"{pub}.from_public_bytes", prim)
+    _patch_init(getattr(ec, "ECDH", None), "ec.ECDH", "ec_ka_op")
+    _patch_init(getattr(ec, "ECDSA", None), "ec.ECDSA", "ec_sig_op")
+    pq = []
+    try:
+        from cryptography.hazmat.primitives.asymmetric import mlkem
+        for n in (512, 768, 1024):
+            pq.append((mlkem, "mlkem", n, f"MLKEM{n}PrivateKey", f"MLKEM{n}PublicKey"))
+    except Exception:
+        pass
+    try:
+        from cryptography.hazmat.primitives.asymmetric import mldsa
+        for n in (44, 65, 87):
+            pq.append((mldsa, "mldsa", n, f"MLDSA{n}PrivateKey", f"MLDSA{n}PublicKey"))
+    except Exception:
+        pass
+    for mod, prim, n, priv, pub in pq:
+        for m in ("generate", "from_seed_bytes"):
+            _wrap_classmethod(getattr(mod, priv, None), m, f"{priv}.{m}", prim, {"param_set": n})
+        _wrap_classmethod(getattr(mod, pub, None), "from_public_bytes", f"{pub}.from_public_bytes", prim, {"param_set": n})
+
+    kinds = [(getattr(x25519, "X25519PrivateKey", None), getattr(x25519, "X25519PublicKey", None), "x25519"),
+             (getattr(x448, "X448PrivateKey", None), getattr(x448, "X448PublicKey", None), "x448"),
+             (getattr(ed25519, "Ed25519PrivateKey", None), getattr(ed25519, "Ed25519PublicKey", None), "ed25519"),
+             (getattr(ed448, "Ed448PrivateKey", None), getattr(ed448, "Ed448PublicKey", None), "ed448")]
+
+    def key_kind(key):
+        for a, b, prim in kinds:
+            if (a is not None and isinstance(key, a)) or (b is not None and isinstance(key, b)):
+                return prim, {}
+        if isinstance(key, (ec.EllipticCurvePrivateKey, ec.EllipticCurvePublicKey)):
+            # curve_bits, not bits: loaded keys may be test keys the solution is expected to reject
+            return "ecdsa", {"curve": key.curve.name, "curve_bits": key.curve.key_size}
+        for mod, prim, n, priv, pub in pq:
+            if isinstance(key, (getattr(mod, priv), getattr(mod, pub))):
+                return prim, {"param_set": n}
+        return None, None
+
+    for name in ("load_pem_private_key", "load_der_private_key", "load_pem_public_key", "load_der_public_key",
+                 "load_ssh_private_key", "load_ssh_public_key"):
+        orig = getattr(serialization, name, None)
+        if orig is None:
+            continue
+
+        def make(orig=orig, name=name):
+            @functools.wraps(orig)
+            def loader(*a, **kw):
+                key = orig(*a, **kw)
+                try:
+                    prim, params = key_kind(key)
+                    if prim:
+                        _emit(f"serialization.{name}", prim, params)
+                except Exception:
+                    pass
+                return key
+            return loader
+        setattr(serialization, name, make())
+    try:
+        import nacl.public
+        import nacl.signing
+        _patch_init(nacl.public.PrivateKey, "nacl.public.PrivateKey", "x25519")
+        _patch_init(nacl.signing.SigningKey, "nacl.signing.SigningKey", "ed25519")
+        _patch_init(nacl.signing.VerifyKey, "nacl.signing.VerifyKey", "ed25519")
+    except Exception:
+        pass
+
+
 def _install_password_libs():
     try:
         import bcrypt
@@ -414,8 +523,8 @@ def _install_ssl():
 
 
 if _TRACE:
-    for _installer in (_install_hashlib, _install_hmac, _install_random, _install_cryptography, _install_password_libs,
-                       _install_ssl):
+    for _installer in (_install_hashlib, _install_hmac, _install_random, _install_cryptography, _install_asymmetric,
+                       _install_password_libs, _install_ssl):
         try:
             _installer()
         except Exception:

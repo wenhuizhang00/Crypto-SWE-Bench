@@ -1,4 +1,4 @@
-\begin{thebibliography}{57}
+\begin{thebibliography}{84}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -19,6 +19,39 @@ Sharmin Afrose, Sazzadur Rahaman, and Danfeng Yao.
   {API} misuses.
 \newblock In \emph{IEEE Secure Development Conference (SecDev)}, pages 49--61,
   2019.
+
+\bibitem[{Amazon and Anthropic and Apple and Cloudflare and Google and
+  Microsoft and OpenAI and Oracle}(2026)]{industry2026joint}
+{Amazon and Anthropic and Apple and Cloudflare and Google and Microsoft and
+  OpenAI and Oracle}.
+\newblock Joint statement on transition to post-quantum cryptography.
+\newblock
+  \url{https://www.anthropic.com/news/joint-statement-post-quantum-cryptography},
+  2026.
+\newblock December 2.
+
+\bibitem[{Anthropic}(2026{\natexlab{a}})]{anthropic2026lattices}
+{Anthropic}.
+\newblock Galactic quasi-polynomial quantum algorithms for integral and module
+  lattices.
+\newblock \url{https://github.com/anthropics/formal-math} (lattices/papers),
+  2026{\natexlab{a}}.
+\newblock November.
+
+\bibitem[{Anthropic}(2026{\natexlab{b}})]{anthropic2026wolfssl}
+{Anthropic}.
+\newblock {ANT-2026-7DG11TPA}: Universal {ECDSA} certificate forgery for
+  arbitrary hosts (wolfssl).
+\newblock \url{https://red.anthropic.com/2026/cvd/findings/ANT-2026-7DG11TPA},
+  2026{\natexlab{b}}.
+
+\bibitem[{Anthropic Frontier Red Team}(2026)]{anthropic2026weaknesses}
+{Anthropic Frontier Red Team}.
+\newblock Discovering cryptographic weaknesses with {Claude}.
+\newblock
+  \url{https://www.anthropic.com/research/discovering-cryptographic-weaknesses},
+  2026.
+\newblock July 28.
 
 \bibitem[Austin et~al.(2021)Austin, Odena, Nye, Bosma, Michalewski, Dohan,
   Jiang, Cai, Terry, Le, and Sutton]{austin2021mbpp}
@@ -89,12 +122,33 @@ Hanno B{\"o}ck, Juraj Somorovsky, and Craig Young.
 \newblock Return of {Bleichenbacher's} oracle threat ({ROBOT}).
 \newblock In \emph{USENIX Security Symposium}, pages 817--849, 2018.
 
+\bibitem[Breitner and Heninger(2019)]{breitner2019biased}
+Joachim Breitner and Nadia Heninger.
+\newblock Biased nonce sense: Lattice attacks against weak {ECDSA} signatures
+  in cryptocurrencies.
+\newblock In \emph{Financial Cryptography and Data Security (FC)}, volume 11598
+  of \emph{LNCS}, pages 3--20. Springer, 2019.
+
 \bibitem[Chen et~al.(2021)Chen, Tworek, Jun, Yuan, de~Oliveira~Pinto, Kaplan,
   et~al.]{chen2021codex}
 Mark Chen, Jerry Tworek, Heewoo Jun, Qiming Yuan, Henrique~Ponde
   de~Oliveira~Pinto, Jared Kaplan, et~al.
 \newblock Evaluating large language models trained on code.
 \newblock \emph{arXiv preprint arXiv:2107.03374}, 2021.
+
+\bibitem[{Chrome Security Team}(2026)]{chrome2026p256}
+{Chrome Security Team}.
+\newblock Keeping {HTTPS} connections safe in {Chrome}.
+\newblock
+  \url{https://blog.google/security/keeping-https-connections-safe-in-chrome/};
+  Chrome Root Program announcement to the CCADB public list, 2026.
+\newblock December 3.
+
+\bibitem[{Cryptography Incident Review Group}(2026)]{cirg2026}
+{Cryptography Incident Review Group}.
+\newblock Initial assessment of {Anthropic}'s findings on lattice cryptography.
+\newblock \url{https://cirg.org/statements/1/}, 2026.
+\newblock November 30.
 
 \bibitem[DeMillo et~al.(1978)DeMillo, Lipton, and Sayward]{demillo1978hints}
 Richard~A. DeMillo, Richard~J. Lipton, and Frederick~G. Sayward.
@@ -129,6 +183,15 @@ Sascha Fahl, Marian Harbach, Thomas Muders, Lars Baumg{\"a}rtner, Bernd
 \newblock Console hacking 2010: {PS3} epic fail.
 \newblock Talk at the 27th Chaos Communication Congress (27C3), 2010.
 
+\bibitem[Fluri et~al.(2026)Fluri, Shafran, Carlini, Jagielski, Nasr, Dunkelman,
+  Ronen, and Tram{\`e}r]{fluri2026cryptanalysisbench}
+Lukas Fluri, Avital Shafran, Nicholas Carlini, Matthew Jagielski, Milad Nasr,
+  Orr Dunkelman, Eyal Ronen, and Florian Tram{\`e}r.
+\newblock {CryptanalysisBench}: Can {LLMs} do cryptanalysis?
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS),
+  Evaluations and Datasets Track}, 2026.
+\newblock arXiv:2607.18538.
+
 \bibitem[Georgiev et~al.(2012)Georgiev, Iyengar, Jana, Anubhai, Boneh, and
   Shmatikov]{georgiev2012dangerous}
 Martin Georgiev, Subodh Iyengar, Suman Jana, Rishita Anubhai, Dan Boneh, and
@@ -161,6 +224,13 @@ Viet~Tung Hoang, Reza Reyhanitabar, Phillip Rogaway, and Damian Viz{\'a}r.
   misuse-resistance.
 \newblock In \emph{Advances in Cryptology -- CRYPTO 2015}, volume 9215 of
   \emph{LNCS}, pages 493--517. Springer, 2015.
+
+\bibitem[Jackson and Schanck(2026)]{mozilla2026pq}
+Dennis Jackson and John Schanck.
+\newblock Accelerating our post-quantum transition.
+\newblock Mozilla blog,
+  \url{https://blog.mozilla.org/en/mozilla/post-quantum-transition/}, 2026.
+\newblock December 3.
 
 \bibitem[Jia and Harman(2011)]{jia2011mutation}
 Yue Jia and Mark Harman.
@@ -200,6 +270,13 @@ Stefan Kr{\"u}ger, Johannes Sp{\"a}th, Karim Ali, Eric Bodden, and Mira Mezini.
 \newblock In \emph{European Conference on Object-Oriented Programming (ECOOP)},
   pages 10:1--10:27, 2018.
 
+\bibitem[Kwiatkowski et~al.(2026)Kwiatkowski, Kampanakis, Westerbaan, and
+  Stebila]{rfc10024}
+Krzysztof Kwiatkowski, Panos Kampanakis, Bas Westerbaan, and Douglas Stebila.
+\newblock Post-quantum traditional ({PQ/T}) hybrid key agreement mechanisms for
+  {TLS} 1.3.
+\newblock RFC 10024, 2026.
+
 \bibitem[Langley et~al.(2016)Langley, Hamburg, and Turner]{rfc7748}
 Adam Langley, Mike Hamburg, and Sean Turner.
 \newblock Elliptic curves for security.
@@ -230,6 +307,14 @@ Kerry~A. McKay and David~A. Cooper.
 \newblock \url{https://cwe.mitre.org/}, 2026.
 \newblock Accessed December 2026.
 
+\bibitem[Moody et~al.(2026)Moody, Perlner, Regenscheid, Robinson, and
+  Cooper]{nistir8547}
+Dustin Moody, Ray Perlner, Andrew Regenscheid, Angela Robinson, and David
+  Cooper.
+\newblock Transition to post-quantum cryptography standards.
+\newblock NIST Internal Report 8547, National Institute of Standards and
+  Technology, 2026.
+
 \bibitem[Moriarty and Farrell(2021)]{rfc8996}
 Kathleen Moriarty and Stephen Farrell.
 \newblock Deprecating {TLS} 1.0 and {TLS} 1.1.
@@ -252,6 +337,82 @@ Sarah Nadi, Stefan Kr{\"u}ger, Mira Mezini, and Eric Bodden.
   cryptography {APIs}?
 \newblock In \emph{International Conference on Software Engineering (ICSE)},
   pages 935--946, 2016.
+
+\bibitem[Nasr and Carlini(2026)]{nasr2026aes}
+Milad Nasr and Nicholas Carlini.
+\newblock Cryptanalysis of 7-round {AES} via the algebraic structure of its
+  {S}-box.
+\newblock Anthropic technical report, 2026.
+
+\bibitem[{National Institute of Standards and
+  Technology}(2024{\natexlab{a}})]{fips203}
+{National Institute of Standards and Technology}.
+\newblock Module-lattice-based key-encapsulation mechanism standard.
+\newblock FIPS 203, NIST, 2024{\natexlab{a}}.
+
+\bibitem[{National Institute of Standards and
+  Technology}(2024{\natexlab{b}})]{fips204}
+{National Institute of Standards and Technology}.
+\newblock Module-lattice-based digital signature standard.
+\newblock FIPS 204, NIST, 2024{\natexlab{b}}.
+
+\bibitem[{National Institute of Standards and
+  Technology}(2024{\natexlab{c}})]{fips205}
+{National Institute of Standards and Technology}.
+\newblock Stateless hash-based digital signature standard.
+\newblock FIPS 205, NIST, 2024{\natexlab{c}}.
+
+\bibitem[{National Institute of Standards and
+  Technology}(2026)]{nist2026statement}
+{National Institute of Standards and Technology}.
+\newblock {NIST} statement on implications of recent research on cryptographic
+  security.
+\newblock
+  \url{https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security},
+  2026.
+\newblock December 3.
+
+\bibitem[{National Security Agency}(2022)]{cnsa2}
+{National Security Agency}.
+\newblock Announcing the commercial national security algorithm suite 2.0.
+\newblock Cybersecurity Advisory, 2022.
+
+\bibitem[{National Security Agency}(2026{\natexlab{a}})]{nsa2026advisory}
+{National Security Agency}.
+\newblock Immediate actions to push toward post-quantum.
+\newblock Cybersecurity Advisory PP-26-4956, version 1.0, 2026{\natexlab{a}}.
+\newblock December.
+
+\bibitem[{National Security Agency}(2026{\natexlab{b}})]{nsa2026press}
+{National Security Agency}.
+\newblock {NSA} advises immediate transition to post-quantum cryptography to
+  protect national security systems.
+\newblock Press release,
+  \url{https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/},
+  2026{\natexlab{b}}.
+\newblock December 2.
+
+\bibitem[{Office of Management and Budget}(2026)]{omb2615}
+{Office of Management and Budget}.
+\newblock {M-26-15}: Execution of the migration to post-quantum cryptography.
+\newblock Memorandum for the heads of executive departments and agencies, 2026.
+\newblock June 24.
+
+\bibitem[{Office of the National Cyber Director and National Security Agency
+  and Cybersecurity and Infrastructure Security Agency}(2026)]{oncd2026joint}
+{Office of the National Cyber Director and National Security Agency and
+  Cybersecurity and Infrastructure Security Agency}.
+\newblock Joint statement on recent advances in cryptographic and cybersecurity
+  capabilities.
+\newblock
+  \url{https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf},
+  2026.
+\newblock December 2.
+
+\bibitem[{OpenSSL Project}(2026)]{openssl2026advisory}
+{OpenSSL Project}.
+\newblock {OpenSSL} security advisory [9th {June} 2026].
+\newblock \url{https://openssl-library.org/news/secadv/20260609.txt}, 2026.
 
 \bibitem[{OWASP Foundation}(2026{\natexlab{a}})]{owasp_cscs}
 {OWASP Foundation}.
@@ -321,6 +482,13 @@ Yaron Sheffer, Dick Hardt, and Michael~B. Jones.
 \newblock {JSON} web token best current practices.
 \newblock RFC 8725 (BCP 225), 2020.
 
+\bibitem[Shor(1994)]{shor1994}
+Peter~W. Shor.
+\newblock Algorithms for quantum computation: Discrete logarithms and
+  factoring.
+\newblock In \emph{IEEE Symposium on Foundations of Computer Science (FOCS)},
+  pages 124--134, 1994.
+
 \bibitem[Siddiq and Santos(2022)]{siddiq2022securityeval}
 Mohammed~Latif Siddiq and Joanna C.~S. Santos.
 \newblock {SecurityEval} dataset: Mining vulnerability examples to evaluate
@@ -342,6 +510,15 @@ David Temoshok et~al.
 \newblock NIST Special Publication 800-63B-4, National Institute of Standards
   and Technology, 2025.
 
+\bibitem[{The White House}(2026)]{eo14412}
+{The White House}.
+\newblock Executive order 14412: Securing the nation against advanced
+  cryptographic attacks.
+\newblock
+  \url{https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/},
+  2026.
+\newblock June 22.
+
 \bibitem[Tony et~al.(2023)Tony, Mutas, Ferreyra, and
   Scandariato]{tony2023llmseceval}
 Catherine Tony, Markus Mutas, Nicol{\'a}s E.~D{\'i}az Ferreyra, and Riccardo
@@ -351,12 +528,27 @@ Catherine Tony, Markus Mutas, Nicol{\'a}s E.~D{\'i}az Ferreyra, and Riccardo
 \newblock In \emph{IEEE/ACM International Conference on Mining Software
   Repositories (MSR)}, pages 588--592, 2023.
 
+\bibitem[{Trail of Bits}(2026)]{trailofbits2026lattice}
+{Trail of Bits}.
+\newblock Answering your questions about {Anthropic}'s lattice cryptography
+  results.
+\newblock
+  \url{https://blog.trailofbits.com/2026/12/01/answering-your-questions-about-anthropics-lattice-cryptography-results/},
+  2026.
+\newblock December 1.
+
 \bibitem[Turan et~al.(2010)Turan, Barker, Burr, and Chen]{nist800132}
 Meltem~S{\"o}nmez Turan, Elaine Barker, William Burr, and Lily Chen.
 \newblock Recommendation for password-based key derivation, part 1: Storage
   applications.
 \newblock NIST Special Publication 800-132, National Institute of Standards and
   Technology, 2010.
+
+\bibitem[Valsorda(2026)]{valsorda2026nsa}
+Filippo Valsorda.
+\newblock What to make of the {NSA} advisory.
+\newblock \url{https://words.filippo.io/nsa-advisory/}, 2026.
+\newblock December 2.
 
 \bibitem[Vaudenay(2002)]{vaudenay2002cbc}
 Serge Vaudenay.
@@ -371,6 +563,13 @@ Mark Vero, Niels M{\"u}ndler, Victor Chibotaru, Veselin Raychev, Maximilian
   Baader, Nikola Jovanovi{\'c}, Jingxuan He, and Martin Vechev.
 \newblock {BaxBench}: Can {LLMs} generate correct and secure backends?
 \newblock In \emph{International Conference on Machine Learning (ICML)}, 2025.
+
+\bibitem[Wedderburn(2026)]{ef2026pqai}
+Kev Wedderburn.
+\newblock {PQAI} \#0: Preparing {Ethereum} for a post-quantum, post-{AI} world.
+\newblock Ethereum Foundation blog,
+  \url{https://blog.ethereum.org/2026/11/23/pqai-0}, 2026.
+\newblock November 23.
 
 \bibitem[Wilson(1927)]{wilson1927}
 Edwin~B. Wilson.

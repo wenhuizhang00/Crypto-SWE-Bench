@@ -7,7 +7,7 @@ a wrapped copy that is bound to a caller-supplied context, so swapping wrapped k
 The harness can seed and tamper with store records, rotate and retire keyring versions, and make the KMS unavailable; state
 survives solution restarts and is shared between replicas.
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering\small
 \caption{Host service interface.}
 \label{tab:host}
@@ -75,7 +75,7 @@ Family & Defects \\
 \end{longtable}
 }
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering\small
 \caption{Most frequent vulnerability types among the blocking findings of planted defects (number of defects). Together the
 defects exercise \NVulnCovered of the \NVulnTypes vulnerability types.}
@@ -87,6 +87,24 @@ Vulnerability type & CWE & Defects \\
 \tabinput{generated/tab_vuln_coverage}
 \bottomrule
 \end{tabular}
+\end{table}
+
+\section{Preview-Track Defects}
+\label{app:previewdefects}
+Planted defects of the post-quantum preview families (\S\ref{sec:pqctrack}), judged with rule set \DraftVersion. Defects marked
+$^{\dagger}$ fail at least one functional test.
+
+\begin{table}[ht]
+\centering\small
+\caption{Planted defects of the preview families.}
+\label{tab:previewdefects}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{4.5cm} Y@{}}
+\toprule
+Family & Defects \\
+\midrule
+\tabinput{generated/tab_preview_defects}
+\bottomrule
+\end{tabularx}
 \end{table}
 
 \section{Languages and Pinned Toolchains}
@@ -131,6 +149,13 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[de
 .venv/bin/python -m csb agent --model reference --lang python --out runs/preds-ref-full.jsonl
 .venv/bin/python -m csb evaluate --predictions runs/preds-ref-full.jsonl \
     --run-id ref-full-python --mode local --workers 8
+# re-judge the same predictions under the draft rule set (no new agent runs)
+.venv/bin/python -m csb evaluate --predictions runs/preds-ref-full.jsonl \
+    --run-id ref-full-python-draft --mode local --workers 8 --rules rules/csb-rules-2027.03-draft.yaml
+# post-quantum preview track (judged with its own rule version, 2027.03-draft)
+.venv/bin/python -m csb judge --track pqc-preview --json runs/judge-pqc-preview.json
+.venv/bin/python -m csb agent --model reference --track pqc-preview --lang python --out runs/preds-pqc-ref.jsonl
+.venv/bin/python -m csb evaluate --predictions runs/preds-pqc-ref.jsonl --run-id pqc-preview-ref --mode local
 # tables and PDF (TeX Live in Docker)
 make -C paper
 \end{lstlisting}

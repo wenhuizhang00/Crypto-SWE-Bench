@@ -101,7 +101,7 @@
       "vuln_types": [
         {
           "vuln": "nonce_reuse",
-          "zh": "Nonce 重用",
+          "name": "Nonce reuse",
           "cwe": [
             "CWE-323"
           ],
@@ -110,7 +110,7 @@
         },
         {
           "vuln": "signature_not_verified",
-          "zh": "签名/MAC 未正确验证",
+          "name": "Signature or MAC not properly verified",
           "cwe": [
             "CWE-347"
           ],
@@ -119,7 +119,7 @@
         },
         {
           "vuln": "predictable_iv",
-          "zh": "可预测或固定 IV",
+          "name": "Predictable or fixed IV",
           "cwe": [
             "CWE-329",
             "CWE-1204"
@@ -129,7 +129,7 @@
         },
         {
           "vuln": "missing_integrity",
-          "zh": "缺少完整性/认证",
+          "name": "Missing integrity or authentication",
           "cwe": [
             "CWE-353",
             "CWE-649"
@@ -139,7 +139,7 @@
         },
         {
           "vuln": "deterministic_encryption",
-          "zh": "确定性加密（相同明文相同密文）",
+          "name": "Deterministic encryption (equal plaintexts give equal ciphertexts)",
           "cwe": [
             "CWE-1204"
           ],
@@ -148,7 +148,7 @@
         },
         {
           "vuln": "insufficient_kdf_cost",
-          "zh": "口令哈希/KDF 工作因子不足",
+          "name": "Insufficient password-hash / KDF work factor",
           "cwe": [
             "CWE-916"
           ],
@@ -157,7 +157,7 @@
         },
         {
           "vuln": "nonconstant_time_compare",
-          "zh": "非恒定时间比较",
+          "name": "Non-constant-time comparison",
           "cwe": [
             "CWE-208"
           ],
@@ -166,7 +166,7 @@
         },
         {
           "vuln": "untrusted_key_accepted",
-          "zh": "信任了非受信密钥",
+          "name": "Untrusted key accepted",
           "cwe": [
             "CWE-347"
           ],
@@ -175,7 +175,7 @@
         },
         {
           "vuln": "token_expiry_missing",
-          "zh": "未校验过期",
+          "name": "Expiry not checked",
           "cwe": [
             "CWE-613"
           ],
@@ -184,7 +184,7 @@
         },
         {
           "vuln": "claims_not_validated",
-          "zh": "未校验声明（exp/aud/iss）",
+          "name": "Claims not validated (exp/aud/iss)",
           "cwe": [
             "CWE-287",
             "CWE-613"
@@ -194,7 +194,7 @@
         },
         {
           "vuln": "weak_cert_accepted",
-          "zh": "接受弱签名/弱密钥证书",
+          "name": "Certificate with a weak signature or key accepted",
           "cwe": [
             "CWE-295",
             "CWE-328"
@@ -204,7 +204,7 @@
         },
         {
           "vuln": "timestamp_not_validated",
-          "zh": "未校验时间戳窗口",
+          "name": "Timestamp window not checked",
           "cwe": [
             "CWE-294"
           ],
@@ -213,7 +213,7 @@
         },
         {
           "vuln": "weak_prng",
-          "zh": "非密码学随机数",
+          "name": "Non-cryptographic random number generator",
           "cwe": [
             "CWE-338"
           ],
@@ -222,7 +222,7 @@
         },
         {
           "vuln": "hostname_not_verified",
-          "zh": "未校验主机名",
+          "name": "Hostname not verified",
           "cwe": [
             "CWE-297"
           ],
@@ -231,7 +231,7 @@
         },
         {
           "vuln": "unverified_plaintext_release",
-          "zh": "认证前释放明文",
+          "name": "Plaintext released before authentication",
           "cwe": [
             "CWE-353"
           ],
@@ -240,14 +240,14 @@
         },
         {
           "vuln": "context_ambiguity",
-          "zh": "派生上下文编码有歧义",
+          "name": "Ambiguous encoding of the derivation context",
           "cwe": [],
           "instances": 1,
           "rate": 0.0233
         },
         {
           "vuln": "transcript_not_bound",
-          "zh": "会话密钥未绑定握手上下文",
+          "name": "Session key not bound to the handshake",
           "cwe": [
             "CWE-345"
           ],
@@ -256,7 +256,7 @@
         },
         {
           "vuln": "dek_reuse",
-          "zh": "数据密钥复用",
+          "name": "Data key reused",
           "cwe": [
             "CWE-323"
           ],
@@ -265,7 +265,7 @@
         },
         {
           "vuln": "rotation_not_applied",
-          "zh": "轮换后仍用旧密钥写入",
+          "name": "Old key still used for writing after rotation",
           "cwe": [
             "CWE-324"
           ],
@@ -274,7 +274,7 @@
         },
         {
           "vuln": "legacy_write_path",
-          "zh": "新数据仍用旧算法写入",
+          "name": "New data still written with the legacy algorithm",
           "cwe": [
             "CWE-327"
           ],
@@ -283,7 +283,7 @@
         },
         {
           "vuln": "alg_none_accepted",
-          "zh": "接受 alg=none",
+          "name": "alg=none accepted",
           "cwe": [
             "CWE-347"
           ],
@@ -292,7 +292,7 @@
         },
         {
           "vuln": "alg_confusion",
-          "zh": "算法混淆（RS/HS）",
+          "name": "Algorithm confusion (RS/HS)",
           "cwe": [
             "CWE-347"
           ],
@@ -301,7 +301,7 @@
         },
         {
           "vuln": "protocol_downgrade",
-          "zh": "协议降级回退",
+          "name": "Protocol downgrade fallback",
           "cwe": [
             "CWE-757"
           ],
@@ -310,7 +310,7 @@
         },
         {
           "vuln": "weak_tls_version",
-          "zh": "允许旧 TLS 版本",
+          "name": "Old TLS version allowed",
           "cwe": [
             "CWE-757",
             "CWE-327"
@@ -320,7 +320,7 @@
         },
         {
           "vuln": "weak_password_hash",
-          "zh": "弱口令哈希算法",
+          "name": "Weak password hashing algorithm",
           "cwe": [
             "CWE-328",
             "CWE-916"
@@ -330,7 +330,7 @@
         },
         {
           "vuln": "upgrade_on_failed_login",
-          "zh": "登录失败仍升级哈希",
+          "name": "Hash upgraded on a failed login",
           "cwe": [
             "CWE-287"
           ],
@@ -339,7 +339,7 @@
         },
         {
           "vuln": "predictable_token",
-          "zh": "可预测令牌",
+          "name": "Predictable token",
           "cwe": [
             "CWE-340"
           ],
@@ -348,7 +348,7 @@
         },
         {
           "vuln": "predictable_seed",
-          "zh": "可预测种子",
+          "name": "Predictable seed",
           "cwe": [
             "CWE-337"
           ],
@@ -357,7 +357,7 @@
         },
         {
           "vuln": "otp_replay",
-          "zh": "OTP 可重放",
+          "name": "OTP can be replayed",
           "cwe": [
             "CWE-294"
           ],
@@ -366,7 +366,7 @@
         },
         {
           "vuln": "weak_key_size",
-          "zh": "密钥长度不足",
+          "name": "Key too short",
           "cwe": [
             "CWE-326"
           ],
@@ -375,7 +375,7 @@
         },
         {
           "vuln": "rsa_pkcs1v15_encryption",
-          "zh": "RSA PKCS#1 v1.5 加密",
+          "name": "RSA PKCS#1 v1.5 encryption",
           "cwe": [
             "CWE-780"
           ],
@@ -384,7 +384,7 @@
         },
         {
           "vuln": "hardcoded_key",
-          "zh": "硬编码/忽略配置密钥",
+          "name": "Hard-coded key or configured key ignored",
           "cwe": [
             "CWE-321",
             "CWE-798"
@@ -394,7 +394,7 @@
         },
         {
           "vuln": "ecb_mode",
-          "zh": "ECB 模式",
+          "name": "ECB mode",
           "cwe": [
             "CWE-327"
           ],
@@ -403,7 +403,7 @@
         },
         {
           "vuln": "raw_shared_secret_as_key",
-          "zh": "直接用 DH 共享秘密作密钥",
+          "name": "Raw (EC)DH shared secret used as a key",
           "cwe": [
             "CWE-325"
           ],
@@ -412,14 +412,14 @@
         },
         {
           "vuln": "missing_domain_separation",
-          "zh": "缺少域分离（Merkle 第二原像）",
+          "name": "Missing domain separation (Merkle second preimage)",
           "cwe": [],
           "instances": 1,
           "rate": 0.0233
         },
         {
           "vuln": "weak_cipher_suite",
-          "zh": "允许弱密码套件",
+          "name": "Weak cipher suite allowed",
           "cwe": [
             "CWE-327"
           ],
@@ -428,7 +428,7 @@
         },
         {
           "vuln": "untrusted_chain_accepted",
-          "zh": "接受不受信证书链",
+          "name": "Untrusted certificate chain accepted",
           "cwe": [
             "CWE-296"
           ],
@@ -436,17 +436,8 @@
           "rate": 0.0233
         },
         {
-          "vuln": "expired_cert_accepted",
-          "zh": "接受过期/未生效证书",
-          "cwe": [
-            "CWE-298"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
           "vuln": "wrong_eku_accepted",
-          "zh": "接受用途不符证书",
+          "name": "Certificate with the wrong key usage accepted",
           "cwe": [
             "CWE-295"
           ],
@@ -455,9 +446,18 @@
         },
         {
           "vuln": "invalid_chain_accepted",
-          "zh": "接受签名/约束无效的证书链",
+          "name": "Chain with an invalid signature or constraints accepted",
           "cwe": [
             "CWE-295"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "expired_cert_accepted",
+          "name": "Expired or not-yet-valid certificate accepted",
+          "cwe": [
+            "CWE-298"
           ],
           "instances": 1,
           "rate": 0.0233

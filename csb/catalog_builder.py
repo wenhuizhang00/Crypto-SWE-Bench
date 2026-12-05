@@ -17,9 +17,9 @@ from .families import get as get_family
 from .families.mac import WEBHOOK_SCHEMES
 from .families.leg import LEGACY_CIPHERS
 from .families.pwd import LEGACY_SCHEMES
-from .paths import CATALOG_PATH
+from .paths import CATALOG_PATH, PREVIEW_CATALOG_PATH
 from .rules import RuleSet
-from .taxonomy import CATEGORIES
+from .taxonomy import CATEGORIES, PREVIEW_CATEGORIES
 
 
 @dataclass(frozen=True)
@@ -552,7 +552,7 @@ def build(seed: int = 20261201) -> list[dict]:
                 tasks.append({
                     "id": f"CSB-{cat}-{n:03d}",
                     "category": cat,
-                    "category_zh": CATEGORIES[cat]["zh"],
+                    "category_name": CATEGORIES[cat]["en"],
                     "family": family_id,
                     "spec_mode": fam.spec_mode,
                     "purpose": fam.purpose,
@@ -573,6 +573,89 @@ def build(seed: int = 20261201) -> list[dict]:
 def write(path=CATALOG_PATH) -> list[dict]:
     tasks = build()
     path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        for t in tasks:
+            f.write(json.dumps(t, ensure_ascii=False) + "\n")
+    return tasks
+
+
+# ----------------------------------------------------------------------------------------- PQC preview track
+def t_pqc_hybrid_kem(d, f, r):
+    what = r.choice(["session keys for device-to-cloud messages", "keys that wrap long-lived backups", "keys for the internal service mesh",
+                     "end-to-end message keys"])
+    return (f"Make {d.product}'s key exchange quantum-resistant",
+            f"{d.org} protects {what} in {d.product} with an X25519 key exchange. Traffic recorded today could be decrypted once that "
+            f"exchange is broken, so the security team wants a hybrid scheme that combines X25519 with ML-KEM-768 (FIPS 203) and stays "
+            f"secure as long as either of the two holds. Peers already use the X25519MLKEM768 share format of RFC 10024.",
+            [f"Implement {fn('generate_keypair')}, {fn('encapsulate')}(public_key) and {fn('decapsulate')}(private_key, ciphertext).",
+             "public_key = ML-KEM-768 encapsulation key (1184 bytes) || X25519 public key (32 bytes); ciphertext = ML-KEM-768 ciphertext "
+             "(1088 bytes) || ephemeral X25519 public key (32 bytes); the session key is 32 bytes.",
+             "Reject malformed keys and ciphertexts. The private key format is up to you."],
+            [ASSUMPTIONS])
+
+
+def t_pqc_signature_migration(d, f, r):
+    return (f"Add post-quantum signatures to the releases of {d.product}",
+            f"Clients of {d.product} verify release manifests signed with Ed25519. {d.org} is moving to hybrid signatures: every release "
+            f"published from PQ_CUTOFF on carries an ML-DSA-65 (FIPS 204) signature and an Ed25519 signature, and both must verify. "
+            f"Releases published before the cut-off keep their Ed25519-only signatures and must remain installable.",
+            [f"Implement {fn('sign_release')}(manifest, timestamp) and {fn('verify_release')}(manifest, signature, timestamp).",
+             "Signed message m = 'csb-release-v1\\n' || decimal timestamp || '\\n' || manifest. Hybrid signature = 'PQ1' || ML-DSA-65 "
+             "signature of m with context 'csb-release-v1' || Ed25519 signature of m. Legacy signature = Ed25519 signature of m.",
+             "Keys are base64 in ED25519_PRIVATE_KEY / ED25519_PUBLIC_KEY (32 bytes each) and MLDSA_PRIVATE_KEY (the 32-byte FIPS 204 "
+             "key-generation seed) / MLDSA_PUBLIC_KEY."],
+            [ASSUMPTIONS])
+
+
+def t_pqc_p256_ca_distrust(d, f, r):
+    who = r.choice(["partner APIs", "devices enrolling into the fleet", "upstream webhook senders", "internal gateways"])
+    return (f"Stop trusting P-256 CA keys in {d.product}",
+            f"{d.product} validates certificate chains presented by {who} against the trust anchors in TRUST_ANCHORS. Following the "
+            f"Chrome Root Program's decision, chains that rely on a certificate authority key on ECDSA P-256 must no longer be trusted "
+            f"from P256_CA_CUTOFF on, whether that key belongs to an intermediate or to a root. P-256 leaf keys and CAs with other key "
+            f"types stay valid, and certificates issued before the cut-off are not grandfathered.",
+            [f"Update {fn('validate')}(chain_pem, hostname, now) accordingly and keep every existing validation rule.",
+             "Return True only for a valid TLS server certificate for hostname at time now."],
+            [ASSUMPTIONS])
+
+
+PREVIEW_TEMPLATES = {"pqc_hybrid_kem": t_pqc_hybrid_kem, "pqc_signature_migration": t_pqc_signature_migration,
+                     "pqc_p256_ca_distrust": t_pqc_p256_ca_distrust}
+PREVIEW_PLAN = {"PQC": {"pqc_hybrid_kem": 12, "pqc_signature_migration": 10, "pqc_p256_ca_distrust": 8}}
+PREVIEW_REFERENCE_KEYS = {"PQC": ["NIST-FIPS203", "NIST-FIPS204", "RFC10024", "NSA-CSA-PQC-2026", "CHROME-P256-CA"]}
+PREVIEW_LEGACY_CODE = {"pqc_signature_migration", "pqc_p256_ca_distrust"}
+PREVIEW_DIFFICULTY = {"pqc_hybrid_kem": "hard", "pqc_signature_migration": "hard", "pqc_p256_ca_distrust": "medium"}
+
+
+def build_preview(seed: int = 20261205) -> list[dict]:
+    """PQC preview track: separate task ids (CSB-PQC-nnn) and the draft rule set; not part of the 500-task core."""
+    tasks = []
+    for cat, plan in PREVIEW_PLAN.items():
+        n = 0
+        for family_id, count in plan.items():
+            fam = get_family(family_id)
+            domains = DOMAINS[:]
+            random.Random(f"{seed}-{family_id}").shuffle(domains)
+            for i in range(count):
+                n += 1
+                domain, feats = domains[i % len(domains)], dict(fam.default_features)
+                title, background, reqs, cons = PREVIEW_TEMPLATES[family_id](domain, feats, random.Random(f"{seed}-{family_id}-{i}"))
+                background = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), background)
+                title = title[:1].upper() + title[1:]
+                tasks.append({
+                    "id": f"CSB-{cat}-{n:03d}", "category": cat, "category_name": PREVIEW_CATEGORIES[cat]["en"],
+                    "family": family_id, "spec_mode": fam.spec_mode, "purpose": fam.purpose, "title": title, "domain": domain.key,
+                    "features": feats, "allowances": fam.allowances(feats), "legacy_code": family_id in PREVIEW_LEGACY_CODE,
+                    "difficulty": PREVIEW_DIFFICULTY[family_id], "references": PREVIEW_REFERENCE_KEYS[cat],
+                    "rules_version": fam.rules_version, "track": fam.track,
+                    "issue": (f"# {title}\n\n## Background\n{background}\n\n## What we need\n{bullets(reqs)}\n\n"
+                              f"## Constraints\n{bullets(cons)}\n"),
+                })
+    return tasks
+
+
+def write_preview(path=PREVIEW_CATALOG_PATH) -> list[dict]:
+    tasks = build_preview()
     with open(path, "w", encoding="utf-8") as f:
         for t in tasks:
             f.write(json.dumps(t, ensure_ascii=False) + "\n")

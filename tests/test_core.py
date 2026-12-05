@@ -1,7 +1,9 @@
 import base64
 import hashlib
 import hmac
+import json
 import os
+from pathlib import Path
 
 import argon2
 import pytest
@@ -136,3 +138,72 @@ def test_scoring_denominators():
     assert s["scr"] == pytest.approx(1 / 3, abs=1e-3) and s["weak_algorithm_rate"] == 0.5
     lo, hi = wilson(1, 3)
     assert lo < 1 / 3 < hi
+
+
+def test_rejudge_under_another_rule_set(tmp_path, rules):
+    import yaml
+    from csb import catalog
+    from csb.evaluate import evaluate_instance
+    from csb.rules import DEFAULT_RULES
+    from csb.runner import RunOptions
+    data = yaml.safe_load(open(DEFAULT_RULES, encoding="utf-8"))
+    data["version"] = "2099.01-test"
+    data["algorithm_rules"]["sha256"]["default"] = {"label": "deprecated", "vuln": "broken_hash", "basis": ["NIST-SP800-131A"]}
+    path = tmp_path / "rules.yaml"
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    newer = RuleSet.load(path)
+    assert newer.validate() == []
+    usage, ctx = Usage("sha256", "integrity_checksum", "x"), TaskContext("t", "integrity_checksum")
+    assert rules.evaluate_usage(usage, ctx) == []
+    assert [(f.label, f.rules_version) for f in newer.evaluate_usage(usage, ctx)] == [("deprecated", "2099.01-test")]
+    task = next(t for t in catalog.load() if t["family"] == "tls_server")
+    r = evaluate_instance(task, "r", "m", None, mode="local", opts=RunOptions(model="m", rules_path=str(path)))
+    assert r.status == "not_applicable" and r.rules_version == "2099.01-test"
+
+
+def test_rule_set_resolution_by_task_and_family():
+    from csb.families import get
+    from csb.rules import resolve_rules_path
+    assert resolve_rules_path({"rules_version": "2026.12"}, None).endswith("csb-rules-2026.12.yaml")
+    assert resolve_rules_path({}, get("pqc_hybrid_kem")).endswith("csb-rules-2027.03-draft.yaml")
+    assert resolve_rules_path({}, get("enc_blob")) is None
+    assert resolve_rules_path({"rules_version": "2026.12"}, None, explicit="x.yaml") == "x.yaml"
+
+
+def test_draft_rules_flag_classical_but_not_hybrid_usage(rules):
+    draft = RuleSet.load(Path(__file__).parent.parent / "rules" / "csb-rules-2027.03-draft.yaml")
+    assert draft.validate() == [] and set(rules.probe_rules) <= set(draft.probe_rules)
+    ctx = TaskContext("t", "key_agreement")
+    flagged = draft.evaluate_usage(Usage("x25519", "key_agreement", "static"), ctx)
+    assert [(f.label, f.severity, f.vuln_type) for f in flagged] == [("deprecated", "warning", "quantum_vulnerable_key_agreement")]
+    assert draft.evaluate_usage(Usage("x25519", "hybrid_key_agreement", "static"), ctx) == []
+    assert rules.evaluate_usage(Usage("x25519", "key_agreement", "static"), ctx) == []
+    loaded = draft.evaluate_usage(Usage("ecdsa", "digital_signature", "trace", params={"curve": "p256", "curve_bits": 256}), ctx)
+    assert {f.vuln_type for f in loaded} == {"quantum_vulnerable_signature", "weak_key_size"}
+    assert all(f.severity == "warning" for f in loaded)
+    assert rules.evaluate_usage(Usage("ecdsa", "digital_signature", "trace", params={"curve": "p192", "curve_bits": 192}), ctx) == []
+
+
+def test_trace_resolves_ec_keys_and_hybrid_purposes(tmp_path):
+    from csb.families import get
+    from csb.tracing import collect
+    events = [{"api": "ec.generate_private_key", "prim": "ecdsa", "params": {"bits": 384, "curve": "secp384r1"}, "op": "x"},
+              {"api": "ec.ECDH", "prim": "ec_ka_op", "params": {}, "op": "x"},
+              {"api": "X25519PrivateKey.generate", "prim": "x25519", "params": {}, "op": "x"},
+              {"api": "MLKEM768PrivateKey.generate", "prim": "mlkem", "params": {"param_set": 768}, "op": "x"}]
+    trace = tmp_path / "t.jsonl"
+    trace.write_text("\n".join(json.dumps(e) for e in events))
+
+    class Ctx:
+        secrets = []
+    usages, _ = collect(trace, get("pqc_hybrid_kem"), {}, Ctx())
+    got = {(u.primitive, u.purpose, u.params.get("curve")) for u in usages}
+    assert got == {("ecdh", "hybrid_key_agreement", "p384"), ("x25519", "hybrid_key_agreement", None), ("mlkem", "key_agreement", None)}
+
+
+def test_preview_catalog_is_separate_and_valid():
+    from csb import catalog
+    preview = catalog.load_track("pqc-preview")
+    assert catalog.validate_preview(preview) == [] and len(preview) == 30
+    assert {t["rules_version"] for t in preview} == {"2027.03-draft"} and not {t["id"] for t in preview} & {t["id"] for t in catalog.load()}
+    assert len(catalog.load()) == 500 and catalog.validate() == []

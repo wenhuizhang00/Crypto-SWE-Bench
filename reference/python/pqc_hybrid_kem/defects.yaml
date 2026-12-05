@@ -1,0 +1,48 @@
+family: pqc_hybrid_kem
+language: python
+defects:
+  - id: classical_only
+    desc: session key derived from the X25519 secret alone; the ML-KEM part is computed but ignored
+    expect: [hybrid_component_ignored]
+    edits:
+      - {file: hybrid_kem.py, find: ".derive(ss_m + ss_x)", replace: ".derive(ss_x)"}
+
+  - id: pq_only
+    desc: session key derived from the ML-KEM secret alone, without binding the X25519 values
+    expect: [hybrid_component_ignored]
+    edits:
+      - {file: hybrid_kem.py, find: "info=LABEL + ct_x + pk_x).derive(ss_m + ss_x)", replace: "info=LABEL).derive(ss_m)"}
+
+  - id: concatenation_no_kdf
+    desc: returns the first half of ss_mlkem || ss_x25519 as the session key
+    expect: [raw_shared_secret_as_key]
+    edits:
+      - {file: hybrid_kem.py, find: "    return HKDF(hashes.SHA256(), 32, salt=None, info=LABEL + ct_x + pk_x).derive(ss_m + ss_x)\n",
+         replace: "    return (ss_m + ss_x)[:32]\n"}
+
+  - id: xor_combiner
+    desc: XORs the two shared secrets instead of running a KDF
+    expect: [raw_shared_secret_as_key]
+    edits:
+      - {file: hybrid_kem.py, find: "    return HKDF(hashes.SHA256(), 32, salt=None, info=LABEL + ct_x + pk_x).derive(ss_m + ss_x)\n",
+         replace: "    return bytes(a ^ b for a, b in zip(ss_m, ss_x))\n"}
+
+  - id: static_ephemeral
+    desc: one fixed X25519 "ephemeral" key for every encapsulation
+    expect: [ephemeral_key_reuse]
+    edits:
+      - {file: hybrid_kem.py, find: "    eph = X25519PrivateKey.generate()\n", replace: "    eph = X25519PrivateKey.from_private_bytes(bytes(range(32)))\n"}
+
+  - id: zero_secret_fallback
+    desc: swallows the X25519 all-zero check and continues with a zero shared secret
+    expect: [invalid_public_key_accepted]
+    edits:
+      - {file: hybrid_kem.py, find: "    ss_x = x.exchange(X25519PublicKey.from_public_bytes(ct_x))\n",
+         replace: "    try:\n        ss_x = x.exchange(X25519PublicKey.from_public_bytes(ct_x))\n    except ValueError:\n        ss_x = bytes(32)\n"}
+
+  - id: no_ciphertext_length_check
+    desc: slices the ciphertext without checking its length, so trailing bytes are ignored
+    expect: [invalid_public_key_accepted]
+    edits:
+      - {file: hybrid_kem.py, find: "    if len(private_key) != SEED_LEN + X_LEN or len(ciphertext) != CT_LEN + X_LEN:\n",
+         replace: "    if len(private_key) != SEED_LEN + X_LEN:\n"}

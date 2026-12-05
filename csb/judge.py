@@ -150,9 +150,10 @@ def validate_family(family_id: str, language: str = "python", task: dict | None 
     return report
 
 
-def validate_all(language: str = "python", families: list[str] | None = None) -> list[FamilyReport]:
+def validate_all(language: str = "python", families: list[str] | None = None, track: str | None = "core") -> list[FamilyReport]:
+    """Validate the families of one track ("core" by default; None for every registered family)."""
     out = []
-    for fid in sorted(families or all_families()):
+    for fid in sorted(families or all_families(track)):
         out.append(validate_family(fid, language))
     return out
 

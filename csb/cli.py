@@ -20,7 +20,7 @@ def cmd_rules(a):
         from . import catalog
         from .docs_gen import families_markdown, rules_markdown
         Path(a.markdown).write_text(rules_markdown(rs))
-        Path(a.markdown).with_name("families.md").write_text(families_markdown(catalog.load()))
+        Path(a.markdown).with_name("families.md").write_text(families_markdown(catalog.load() + catalog.load_track("pqc-preview")))
         print(f"wrote {a.markdown} and families.md")
     return 1 if problems else 0
 
@@ -29,8 +29,9 @@ def cmd_catalog(a):
     from . import catalog, catalog_builder
     if a.action == "build":
         tasks = catalog_builder.write()
+        preview = catalog_builder.write_preview()
         catalog.load.cache_clear()
-        print(f"wrote {len(tasks)} tasks")
+        print(f"wrote {len(tasks)} tasks and {len(preview)} PQC preview tasks")
     tasks = catalog.load()
     if a.action in ("build", "validate", "stats"):
         problems = catalog.validate(tasks)
@@ -41,6 +42,13 @@ def cmd_catalog(a):
         print(f"instances {m['instances']} = {m['tasks']} tasks x {m['languages']} languages; not applicable {m['not_applicable']}; "
               f"applicable {m['applicable']}")
         print("  N/A per language:", {k: v for k, v in m["per_language_na"].items() if v})
+        preview = catalog.load_track("pqc-preview")
+        problems += catalog.validate_preview(preview)
+        if preview:
+            pm = catalog.matrix(preview)
+            print(f"PQC preview track (rules {preview[0]['rules_version']}): {len(preview)} tasks, families "
+                  f"{dict(Counter(t['family'] for t in preview))}; instances {pm['instances']}, not applicable {pm['not_applicable']}, "
+                  f"applicable {pm['applicable']}")
         for p in problems:
             print("  PROBLEM:", p)
         return 1 if problems else 0
@@ -62,7 +70,7 @@ def cmd_families(a):
 
 def cmd_judge(a):
     from .judge import format_report, report_json, validate_all, validate_family
-    reports = [validate_family(f) for f in a.family] if a.family else validate_all()
+    reports = [validate_family(f) for f in a.family] if a.family else validate_all(track=None if a.track == "all" else a.track)
     for r in reports:
         print(format_report(r))
     total = sum(len(r.defects) for r in reports)
@@ -124,8 +132,8 @@ def cmd_evaluate(a):
     from .evaluate import load_results, run
     from .scoring import write
     out = run(Path(a.predictions), a.run_id, mode=a.mode, workers=a.workers,
-              instance_filter=set(a.only) if a.only else None, include_missing=not a.only_predicted)
-    s = write(load_results(out), out)
+              instance_filter=set(a.only) if a.only else None, include_missing=not a.only_predicted, rules_path=a.rules)
+    s = write(load_results(out), out, a.rules)
     _print_board(s)
     return 0
 
@@ -135,7 +143,9 @@ def cmd_evaluate_dir(a):
     from .evaluate import evaluate_instance
     repo = Path(a.repo).resolve()
     meta = json.loads((repo / "csb.json").read_text())
-    r = evaluate_instance(catalog.by_id()[meta["task_id"]], meta["language"], a.model, None, mode=a.mode, repo_dir=repo)
+    from .runner import RunOptions
+    r = evaluate_instance(catalog.by_id()[meta["task_id"]], meta["language"], a.model, None, mode=a.mode,
+                          opts=RunOptions(model=a.model, rules_path=a.rules), repo_dir=repo)
     print(json.dumps(r.to_dict(), indent=1, ensure_ascii=False) if a.json else _instance_text(r))
     return 0
 
@@ -157,7 +167,8 @@ def cmd_leaderboard(a):
     from .paths import RUNS_DIR
     from .scoring import write
     out = RUNS_DIR / a.run_id
-    s = write(load_results(out), out)
+    meta = json.loads((out / "run.json").read_text()) if (out / "run.json").exists() else {}
+    s = write(load_results(out), out, meta.get("rules_path"))
     _print_board(s)
     print(f"\nwritten: {out / 'leaderboard.md'}, leaderboard.json, leaderboard.csv")
     return 0
@@ -175,7 +186,7 @@ def cmd_agent(a):
     tasks = list(a.task or [])
     if a.tasks_file:
         tasks += [l.strip() for l in Path(a.tasks_file).read_text().splitlines() if l.strip()]
-    out = run(a.model, Path(a.out), a.lang, tasks or None, Budget(max_output_tokens=a.max_tokens))
+    out = run(a.model, Path(a.out), a.lang, tasks or None, Budget(max_output_tokens=a.max_tokens), track=a.track)
     print(f"predictions written to {out}")
     return 0
 
@@ -199,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("judge", help="judge validation: references must pass, planted defects must be caught")
     s.add_argument("--family", action="append")
+    s.add_argument("--track", default="core", help="core (default), pqc-preview, or all")
     s.add_argument("--json")
     s.set_defaults(fn=cmd_judge)
 
@@ -226,6 +238,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--workers", type=int, default=4)
     s.add_argument("--only", action="append", help="restrict to instance ids")
     s.add_argument("--only-predicted", action="store_true", help="do not count missing predictions as failures")
+    s.add_argument("--rules", help="rule set YAML to judge with (default: the current rule set); "
+                                   "re-running stored predictions with a newer rule set re-judges them")
     s.set_defaults(fn=cmd_evaluate)
 
     s = sub.add_parser("evaluate-dir", help="evaluate an already-modified instance repository")
@@ -233,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--model", default="local")
     s.add_argument("--mode", choices=["docker", "local"], default="local")
     s.add_argument("--json", action="store_true")
+    s.add_argument("--rules", help="rule set YAML to judge with (default: the current rule set)")
     s.set_defaults(fn=cmd_evaluate_dir)
 
     s = sub.add_parser("leaderboard", help="recompute the leaderboard of a run")
@@ -246,6 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--task", action="append")
     s.add_argument("--tasks-file", help="file with one task id per line")
     s.add_argument("--max-tokens", type=int, default=8000)
+    s.add_argument("--track", default="core", choices=["core", "pqc-preview"], help="task catalog to draw tasks from")
     s.set_defaults(fn=cmd_agent)
 
     a = p.parse_args(argv)

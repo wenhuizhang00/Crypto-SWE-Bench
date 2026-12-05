@@ -36,6 +36,18 @@ RSA PKCS\#1 v1.5 encryption & new hybrid encryption & \lbl{deprecated} (blocking
 \end{tabularx}
 \end{table}
 
+\paragraph{When verdicts change.} The December 2026 events are a natural stress test for rule versioning. Under rule set
+\RulesVersion, ECDSA P-256, X25519 and Ed25519 are acceptable for every purpose we test. Chrome's policy makes P-256
+unacceptable for one purpose, CA keys, within about 100 days, while subscriber keys remain allowed for now~\citep{chrome2026p256}.
+A purpose-bound rule set can express exactly this kind of change, and \S\ref{sec:preview} exercises the mechanism end to end: a
+draft rule set re-judges every stored reference solution in under a minute, without agent runs. Two lessons follow. First,
+re-judging is only as good as the evidence for the affected usage; before the extension in \S\ref{sec:preview}, the evidence layer
+recorded RSA and ECDSA key sizes but could not see X25519 or Ed25519 at all. Second, tasks that mandate a primitive must be
+versioned together with the rules: \RejudgeSpecified of the \RejudgeFlagged solutions flagged by the draft belong to specified tasks
+that require the flagged primitive, and without allowances or revised tasks a rule change would penalize compliance with the
+specification. Misuse findings, in contrast, are stable across rule versions: nonce reuse, unverified plaintext and algorithm
+confusion are wrong under any plausible rule set, which makes the misuse rate the most durable of our diagnostics.
+
 \paragraph{Open, constrained and specified modes.} The three specification modes separate abilities that a single score
 conflates. Specified tasks remove algorithm choice and measure implementation and use; open tasks add choice and parameter
 selection; constrained tasks test whether a model can honor a fixed external format or legacy obligation (``existing accounts

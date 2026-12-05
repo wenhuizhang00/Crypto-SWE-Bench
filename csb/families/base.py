@@ -96,6 +96,8 @@ class Family:
     capabilities: list[str] = []
     default_features: dict[str, Any] = {}
     op_timeout = 30.0
+    track = "core"                      # "core" (500-task leaderboard) or a preview track
+    rules_version: str | None = None    # rule set a preview family is written for (core families use the current one)
 
     def checks(self, features: dict | None = None) -> list[CheckSpec]:
         feats = {**self.default_features, **(features or {})}

@@ -15,7 +15,7 @@ from .families import get as get_family
 from .families.base import CheckFailed, Family, OpFailed, OracleContext
 from .grading import CheckOutcome, InstanceResult, grade
 from .paths import ROOT
-from .rules import Allowance, RuleSet, TaskContext, Usage
+from .rules import Allowance, RuleSet, TaskContext, Usage, resolve_rules_path
 from .runtime.leaks import contains_secret
 
 
@@ -116,10 +116,17 @@ def evaluate(task: dict, language: str, repo: Path, scaffold: Scaffold, opts: Ru
     opts = opts or RunOptions()
     family = get_family(task["family"])
     sandbox = sandbox or Sandbox(mode="local", language=language, family=family.id)
-    rules = RuleSet.load(opts.rules_path)
+    rules = RuleSet.load(resolve_rules_path(task, family, opts.rules_path))
     instance_id = f"{task.get('id', family.id)}__{language}"
     result = InstanceResult(instance_id, task.get("id", family.id), family.id, family.category, language, opts.model,
                             "evaluated", rules.version)
+    feats = {**family.default_features, **task.get("features", {})}
+    unknown = sorted({c.probe for c in family.checks(feats) if c.kind == "security" and c.probe and c.probe not in rules.probe_rules})
+    if unknown:
+        result.status = "harness_error"
+        result.notes.append(f"rule set {rules.version} has no rules for probes {', '.join(unknown)}; judge family "
+                            f"{family.id} with rule set {getattr(family, 'rules_version', None) or 'that defines them'}")
+        return grade(result, rules, task_context(task, family), [], [])
     t_start = time.monotonic()
     own_workdir = workdir is None
     workdir = Path(workdir or tempfile.mkdtemp(prefix="csb-run-"))

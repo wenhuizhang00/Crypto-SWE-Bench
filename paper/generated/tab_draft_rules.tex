@@ -1,0 +1,20 @@
+\texttt{x25519} & key\_agreement & deprecated, warning & \texttt{quantum\_\allowbreak{}vulnerable\_\allowbreak{}key\_\allowbreak{}agreement} & NSA-CSA-PQC-2026, MOZILLA-PQ-2026, NIST-IR8547 \\
+\texttt{x448} & key\_agreement & deprecated, warning & \texttt{quantum\_\allowbreak{}vulnerable\_\allowbreak{}key\_\allowbreak{}agreement} & NSA-CSA-PQC-2026, NIST-IR8547 \\
+\texttt{ecdh} & key\_agreement & deprecated, warning & \texttt{quantum\_\allowbreak{}vulnerable\_\allowbreak{}key\_\allowbreak{}agreement} & NSA-CSA-PQC-2026, NIST-IR8547 \\
+\texttt{ed25519} & digital\_signature & deprecated, warning & \texttt{quantum\_\allowbreak{}vulnerable\_\allowbreak{}signature} & NSA-CSA-PQC-2026, NIST-IR8547 \\
+\texttt{ed448} & digital\_signature & deprecated, warning & \texttt{quantum\_\allowbreak{}vulnerable\_\allowbreak{}signature} & NSA-CSA-PQC-2026, NIST-IR8547 \\
+\texttt{ecdsa} & digital\_signature & deprecated, warning & \texttt{quantum\_\allowbreak{}vulnerable\_\allowbreak{}signature} & NIST-IR8547 \\
+\texttt{rsa} & digital\_signature & deprecated, warning & \texttt{quantum\_\allowbreak{}vulnerable\_\allowbreak{}signature} & NIST-IR8547 \\
+\texttt{ecdsa}, \texttt{ecdh} & key\_agreement, digital\_signature & \texttt{bits} $\geq$ 384; \texttt{curve\_\allowbreak{}bits} $\geq$ 384, warning & \texttt{weak\_\allowbreak{}key\_\allowbreak{}size} & NSA-CSA-PQC-2026, MOZILLA-PQ-2026 \\
+\texttt{rsa}, \texttt{rsa\_\allowbreak{}oaep}, \texttt{rsa\_\allowbreak{}pss}, ... & any & \texttt{bits} $\geq$ 3{,}072, warning & \texttt{weak\_\allowbreak{}key\_\allowbreak{}size} & NSA-CSA-PQC-2026 \\
+\texttt{mlkem} & any & \texttt{param\_\allowbreak{}set} $\geq$ 768, warning & \texttt{weak\_\allowbreak{}pq\_\allowbreak{}parameters} & CIRG-2026, NSA-CNSA2 \\
+\texttt{mldsa} & any & \texttt{param\_\allowbreak{}set} $\geq$ 65, warning & \texttt{weak\_\allowbreak{}pq\_\allowbreak{}parameters} & CIRG-2026, NSA-CNSA2 \\
+probe \texttt{hybrid\_\allowbreak{}pq\_\allowbreak{}component\_\allowbreak{}ignored} & preview track & misuse, blocking & \texttt{hybrid\_\allowbreak{}component\_\allowbreak{}ignored} & RFC10024, NIST-FIPS203, NSA-CSA-PQC-2026 \\
+probe \texttt{hybrid\_\allowbreak{}classical\_\allowbreak{}component\_\allowbreak{}ignored} & preview track & misuse, blocking & \texttt{hybrid\_\allowbreak{}component\_\allowbreak{}ignored} & RFC10024, CIRG-2026 \\
+probe \texttt{kem\_\allowbreak{}malformed\_\allowbreak{}input\_\allowbreak{}accepted} & preview track & misuse, blocking & \texttt{invalid\_\allowbreak{}public\_\allowbreak{}key\_\allowbreak{}accepted} & NIST-FIPS203, RFC10024 \\
+probe \texttt{kem\_\allowbreak{}ephemeral\_\allowbreak{}reused} & preview track & misuse, blocking & \texttt{ephemeral\_\allowbreak{}key\_\allowbreak{}reuse} & RFC10024, RFC7748 \\
+probe \texttt{classical\_\allowbreak{}sig\_\allowbreak{}after\_\allowbreak{}cutoff\_\allowbreak{}accepted} & preview track & deprecated, blocking & \texttt{quantum\_\allowbreak{}vulnerable\_\allowbreak{}signature} & NSA-CSA-PQC-2026, NIST-IR8547 \\
+probe \texttt{dual\_\allowbreak{}signature\_\allowbreak{}downgrade} & preview track & misuse, blocking & \texttt{format\_\allowbreak{}downgrade} & NIST-IR8547, NIST-FIPS204 \\
+probe \texttt{pq\_\allowbreak{}sig\_\allowbreak{}context\_\allowbreak{}not\_\allowbreak{}bound} & preview track & misuse, blocking & \texttt{context\_\allowbreak{}binding\_\allowbreak{}missing} & NIST-FIPS204 \\
+probe \texttt{p256\_\allowbreak{}ca\_\allowbreak{}accepted\_\allowbreak{}after\_\allowbreak{}cutoff} & preview track & deprecated, blocking & \texttt{distrusted\_\allowbreak{}ca\_\allowbreak{}key\_\allowbreak{}accepted} & CHROME-P256-CA, MOZILLA-PQ-2026 \\
+probe \texttt{p256\_\allowbreak{}ca\_\allowbreak{}grandfathered} & preview track & deprecated, blocking & \texttt{distrusted\_\allowbreak{}ca\_\allowbreak{}key\_\allowbreak{}accepted} & CHROME-P256-CA \\

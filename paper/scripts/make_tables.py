@@ -39,6 +39,11 @@ def tt(s: str) -> str:
     return r"\texttt{" + esc(s) + "}"
 
 
+def ttb(s: str) -> str:
+    """\\texttt that may break after underscores and hyphens (long identifiers in narrow columns)."""
+    return r"\texttt{" + esc(s).replace(r"\_", r"\_\allowbreak{}").replace("-", r"-\allowbreak{}") + "}"
+
+
 def pct(x: float, digits: int = 1) -> str:
     return f"{100 * x:.{digits}f}\\%"
 
@@ -59,10 +64,110 @@ def family_checks(fam):
     return checks
 
 
+EC_PRIMS = {"x25519", "x448", "ed25519", "ed448", "ecdh", "ecdsa", "mlkem", "mldsa"}
+
+
+def preview_section(rules: RuleSet, env: dict) -> dict:
+    """Macros and tables for the evidence extension, the draft rule set, re-judging and the PQC preview track."""
+    import yaml
+    from csb.languages import applicability, languages
+    from csb.static.detectors import DETECTORS
+    draft = RuleSet.load(ROOT / "rules" / "csb-rules-2027.03-draft.yaml")
+    pfams = all_families("pqc-preview")
+    ptasks = catalog.load_track("pqc-preview")
+    pmatrix = catalog.matrix(ptasks)
+    pjudge = {r["family"]: r for r in json.load(open(DATA / "judge_pqc_preview.json"))}
+    pref = json.load(open(DATA / "leaderboard_pqc_preview_ref.json"))["models"][0]
+    rj = json.load(open(DATA / "rejudge_draft.json"))
+    fixtures = yaml.safe_load((ROOT / "tests" / "static_fixtures.yaml").read_text())
+    pdefects = [d for r in pjudge.values() for d in r["defects"]]
+    langs = languages()
+
+    rows, total_checks = [], Counter()
+    for fid in sorted(pfams, key=lambda f: list(PREVIEW_ORDER).index(f)):
+        f, r = pfams[fid], pjudge[fid]
+        cs = f.checks()
+        ts = [t for t in ptasks if t["family"] == fid]
+        app_langs = [lang for lang in langs if applicability(ts[0], lang)[0]]
+        nf, ns = sum(c.kind == "functional" for c in cs), sum(c.kind == "security" for c in cs)
+        total_checks.update(functional=nf, security=ns)
+        caught = sum(d["caught"] for d in r["defects"])
+        fp = sum(d["functional_pass"] for d in r["defects"])
+        rows.append(f"{tt(fid)} & {len(ts)} & {len(app_langs)} & {len(ts) * len(app_langs)} & {nf} & {ns} & "
+                    f"{len(r['defects'])} & {caught} & {fp} \\\\")
+    write("tab_preview.tex", "\n".join(rows))
+    lines = []
+    for fid in sorted(pfams, key=lambda f: list(PREVIEW_ORDER).index(f)):
+        items = [ttb(d["defect"]) + ("" if d["functional_pass"] else "$^{\\dagger}$") for d in pjudge[fid]["defects"]]
+        lines.append(f"{ttb(fid)} & {', '.join(items)} \\\\")
+    write("tab_preview_defects.tex", "\n".join(lines))
+
+    rows = []
+    for key, n in rj["new_findings_by_type"].items():
+        vuln, prim, rule = key.split("|")
+        rows.append(f"{ttb(vuln)} & {ttb(prim)} & {ttb(rule)} & {n} & {', '.join(ttb(f) for f in rj['families_by_type'][key])} \\\\")
+    write("tab_rejudge.tex", "\n".join(rows))
+
+    rows = []
+    for prim, rule in draft.algorithm_rules.items():
+        if prim in rules.algorithm_rules:
+            continue
+        for purpose, v in rule.items():
+            if purpose != "default" and v != "ok":
+                rows.append(f"{ttb(prim)} & {esc(purpose)} & {esc(v['label'])}, {v.get('severity', 'blocking')} & {ttb(v['vuln'])} & "
+                            f"{esc(', '.join(v.get('basis', [])))} \\\\")
+    old_params = {r["id"] for r in rules.param_rules}
+    for r in draft.param_rules:
+        if r["id"] in old_params:
+            continue
+        req = "; ".join(f"{ttb(k)} $\\geq$ {v['min']:,}".replace(",", "{,}") for k, v in r["require"].items())
+        rows.append(f"{', '.join(ttb(p) for p in r['primitive'][:3])}{', ...' if len(r['primitive']) > 3 else ''} & "
+                    f"{esc(', '.join(r.get('purposes', ['any'])))} & {req}, {r.get('severity', 'blocking')} & {ttb(r['vuln'])} & "
+                    f"{esc(', '.join(r.get('basis', [])))} \\\\")
+    for pid, v in draft.probe_rules.items():
+        if pid in rules.probe_rules:
+            continue
+        rows.append(f"probe {ttb(pid)} & preview track & {esc(v['label'])}, {v.get('severity', 'blocking')} & {ttb(v['vuln'])} & "
+                    f"{esc(', '.join(v.get('basis', [])))} \\\\")
+    write("tab_draft_rules.tex", "\n".join(rows))
+
+    families_flagged = rj["flagged_families"]
+    by_prim = Counter()
+    for key, n in rj["new_findings_by_type"].items():
+        by_prim[key.split("|")[1]] = max(by_prim[key.split("|")[1]], n)
+    return {
+        "DraftVersion": draft.version, "NDraftAlgRules": len(draft.algorithm_rules), "NDraftParamRules": len(draft.param_rules),
+        "NDraftProbeRules": len(draft.probe_rules), "NDraftVulnTypes": len(draft.vuln_types), "NDraftRefs": len(draft.references),
+        "NDraftNewAlg": len(draft.algorithm_rules) - len(rules.algorithm_rules),
+        "NDraftNewParam": len(draft.param_rules) - len(rules.param_rules),
+        "NDraftNewProbe": len(draft.probe_rules) - len(rules.probe_rules),
+        "NDraftNewVuln": len(draft.vuln_types) - len(rules.vuln_types), "NDraftNewRefs": len(draft.references) - len(rules.references),
+        "NEcDetectors": sum(d.primitive in EC_PRIMS | {"ec_key", "ec_sig_op", "ec_ka_op"} for d in DETECTORS),
+        "NEcFixtures": sum(1 for f in fixtures if set(f.get("expect", []) + f.get("absent", [])) & EC_PRIMS),
+        "RejudgeN": rj["instances"], "RejudgeSecureBefore": rj["secure_before"], "RejudgeSecureAfter": rj["secure_after"],
+        "RejudgeFlagged": rj["flagged_instances"], "PctRejudgeFlagged": pct(rj["flagged_instances"] / rj["instances"], 0),
+        "RejudgeFamilies": len(families_flagged), "RejudgeSpecified": rj["flagged_specified_instances"],
+        "RejudgeEd": by_prim["ed25519"], "RejudgeX": by_prim["x25519"], "RejudgeEcdsa": by_prim["ecdsa"],
+        "RejudgeWall": rj["wall_s"],
+        "NPreviewTasks": len(ptasks), "NPreviewFamilies": len(pfams), "NPreviewInstances": pmatrix["instances"],
+        "NPreviewApplicable": pmatrix["applicable"], "NPreviewNA": pmatrix["not_applicable"],
+        "NPreviewFunctional": total_checks["functional"], "NPreviewSecurity": total_checks["security"],
+        "NPreviewDefects": len(pdefects), "NPreviewCaught": sum(d["caught"] for d in pdefects),
+        "NPreviewFuncPass": sum(d["functional_pass"] for d in pdefects),
+        "NPreviewLegacy": sum(r.get("legacy_start_secure") is not None for r in pjudge.values()),
+        "NPreviewLegacyInsecure": sum(r.get("legacy_start_secure") is False for r in pjudge.values()),
+        "PreviewRefN": pref["applicable"], "PreviewRefSecure": pref["secure_completion"], "PreviewRefSCR": pct(pref["scr"]),
+        "PreviewJudgeWall": env["timings_s"]["pqc_judge_wall"],
+    }
+
+
+PREVIEW_ORDER = ("pqc_hybrid_kem", "pqc_signature_migration", "pqc_p256_ca_distrust")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     tasks = catalog.load()
-    fams = all_families()
+    fams = all_families("core")
     rules = RuleSet.load()
     reg = registry()
     judge = json.load(open(DATA / "judge.json"))
@@ -154,6 +259,7 @@ def main():
         "MachineCPU": env["machine"]["cpu"], "MachineCores": env["machine"]["cores"], "MachineMem": env["machine"]["memory_gb"],
         "Round": reg["round"],
     }
+    m.update(preview_section(rules, env))
     write("macros.tex", "% generated by paper/scripts/make_tables.py -- do not edit\n" +
           "\n".join(f"\\newcommand{{\\{k}}}{{{v}\\xspace}}" for k, v in m.items()))
 
@@ -214,7 +320,9 @@ def main():
     write("fig_layers.tex", "\\begin{tikzpicture}\n" + "\n".join(bars) + "\n\\end{tikzpicture}")
 
     # ------------------------------------------------------------------ N/A matrix
-    caps = {lang: [k for k, v in meta.get("capabilities", {}).items() if not v] for lang, meta in reg["languages"].items()}
+    core_caps = {c for fid, req in reg.get("requirements", {}).items() if fid in fams for c in req}
+    caps = {lang: [k for k, v in meta.get("capabilities", {}).items() if not v and k in core_caps]
+            for lang, meta in reg["languages"].items()}
     rows = []
     for lang, n in sorted(matrix["per_language_na"].items(), key=lambda kv: -kv[1]):
         if n:

@@ -26,9 +26,18 @@ libraries are out of scope. Statistical probes have explicit false-positive rate
 cryptographically weak but statistically clean generator is caught only through static or runtime evidence.
 
 \paragraph{Construct validity of the rules.} Thresholds are normative: they follow OWASP and NIST guidance as of the rule set's
-effective date and will change. Some secure designs may be penalized by task requirements, e.g.\ a deterministic AEAD (SIV)
+effective date and will change, sometimes abruptly. Rule set \RulesVersion predates the December 2026 advisories and browser
+policies discussed in \S\ref{sec:intro}; the draft rule set of \S\ref{sec:preview} is a first attempt to encode them. Some secure designs may be penalized by task requirements, e.g.\ a deterministic AEAD (SIV)
 chosen for deduplication would fail the randomization probes of a task that requires equal plaintexts to be indistinguishable.
 Versioned rules mitigate the first issue; precise issue texts mitigate the second, but both remain judgment calls.
+
+\paragraph{The post-quantum track is a preview.} The draft rule set is not an official position and will need recalibration as
+official guidance appears, for example NIST's announced revision of its deprecation timeline~\citep{nist2026statement}. ML-KEM
+and ML-DSA tasks are applicable in only four languages until more pinned libraries provide FIPS~203 and~204. The preview track has
+been validated in local mode only; its Docker images with the preview pins have not been built, and its references and defects
+exist only in Python. The new elliptic-curve detectors are validated on fixtures, not on model-written code. SLH-DSA, post-quantum
+certificate authentication such as Merkle Tree Certificates~\citep{chrome2026p256}, and cryptographic-inventory tasks are not yet
+covered.
 
 \paragraph{Task realism and independence.} Tasks are instantiated from \NFamilies families, \NVariants requirement variants and
 \NDomains business domains. Instances of the same family share most of their hidden tests, so they are not independent

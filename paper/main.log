@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.15)  5 DEC 2026 07:10
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.15)  5 DEC 2026 17:59
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -833,7 +833,7 @@ Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
 )
 \Hy@SectionHShift=\skip79
 ) (./generated/macros.tex)
-LaTeX Font Info:    Trying to load font information for T1+lmr on input line 49
+LaTeX Font Info:    Trying to load font information for T1+lmr on input line 52
 .
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/t1lmr.fd
@@ -846,31 +846,31 @@ File: l3backend-pdftex.def 2026-09-09 L3 backend support: PDF output (pdfTeX)
 (./main.aux)
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Info: Redefining \microtypecontext on input line 49.
-Package microtype Info: Applying patch `item' on input line 49.
-Package microtype Info: Applying patch `toc' on input line 49.
-Package microtype Info: Applying patch `eqnum' on input line 49.
-Package microtype Info: Applying patch `footnote' on input line 49.
-Package microtype Info: Applying patch `verbatim' on input line 49.
-LaTeX Info: Redefining \microtypesetup on input line 49.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 52.
+LaTeX Font Info:    ... okay on input line 52.
+LaTeX Info: Redefining \microtypecontext on input line 52.
+Package microtype Info: Applying patch `item' on input line 52.
+Package microtype Info: Applying patch `toc' on input line 52.
+Package microtype Info: Applying patch `eqnum' on input line 52.
+Package microtype Info: Applying patch `footnote' on input line 52.
+Package microtype Info: Applying patch `verbatim' on input line 52.
+LaTeX Info: Redefining \microtypesetup on input line 52.
 Package microtype Info: Generating PDF output.
 Package microtype Info: Character protrusion enabled (level 2).
 Package microtype Info: Using default protrusion set `alltext'.
@@ -945,14 +945,14 @@ e
 Package caption Info: Begin \AtBeginDocument code.
 Package caption Info: hyperref package is loaded.
 Package caption Info: End \AtBeginDocument code.
-Package hyperref Info: Link coloring ON on input line 49.
+Package hyperref Info: Link coloring ON on input line 52.
 
 (./main.out) (./main.out)
 \@outlinefile=\write4
 \openout4 = `main.out'.
 
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 5
-4.
+7.
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
@@ -962,7 +962,7 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
 LaTeX Font Info:    Trying to load font information for T1+lmss on input line 6
-2.
+7.
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/t1lmss.fd
 File: t1lmss.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
@@ -976,13 +976,12 @@ Package microtype Info: Loading generic protrusion settings for font family
 
 {/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/loc
 al/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}]
-LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 3
-3.
+LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 5
+1.
  (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
-))
-(./sections/related.tex [2{/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/l
-m/lm-ts1.enc}]) (./sections/design.tex [3]
+) [2{/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc}])
+(./sections/related.tex [3]) (./sections/design.tex [4]
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/ot1lmr.fd)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/omllmm.fd)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/omslmsy.fd)
@@ -1057,7 +1056,7 @@ Underfull \hbox (badness 1297) in paragraph at lines 10--34
 \T1/lmtt/m/n/8 spec_x25519_hkdf \T1/lmr/m/n/8 (+20) (3), 
  []
 
-[4] (./generated/tab_na.tex) (./generated/tab_na.tex) (./generated/tab_na.tex
+[5] (./generated/tab_na.tex) (./generated/tab_na.tex) (./generated/tab_na.tex
 Underfull \hbox (badness 3058) in paragraph at lines 1--1
 \T1/lmtt/m/n/10 aes_kw\T1/lmr/m/n/10 (+20) , \T1/lmtt/m/n/10 rsa_oaep_sha256\T1
 /lmr/m/n/10 (+20) , 
@@ -1070,7 +1069,7 @@ LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <8> on input line 114.
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <6> on input line 114.
- [5] (./figures/pipeline.tex)) (./sections/acceptance.tex [6]
+ [6] (./figures/pipeline.tex)) (./sections/acceptance.tex [7]
 Underfull \hbox (badness 1337) in paragraph at lines 46--47
 []|\T1/lmtt/m/n/8 missing_integrity\T1/lmr/m/n/8 (+20) , 
  []
@@ -1120,7 +1119,7 @@ Underfull \hbox (badness 5231) in paragraph at lines 72--74
 \T1/lmtt/m/n/8 otp_replay\T1/lmr/m/n/8 (+20) , 
  []
 
-[7{/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/lo
+[8{/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/lo
 cal/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/usr/local/texlive/20
 26/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}]
 Overfull \hbox (0.19115pt too wide) in paragraph at lines 77--80
@@ -1128,30 +1127,73 @@ Overfull \hbox (0.19115pt too wide) in paragraph at lines 77--80
 1/lmr/m/n/10.95 (-20) If a stream-like mode (CTR, GCM, ChaCha20)
  []
 
-[8{/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
-[9] (./generated/tab_params.tex) (./generated/tab_params.tex)
-(./generated/tab_params.tex) [10]) (./sections/validation.tex [11]
-(./generated/tab_judge.tex) (./generated/fig_layers.tex) [12] [13]
+[9{/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
+[10] (./generated/tab_params.tex) (./generated/tab_params.tex)
+(./generated/tab_params.tex) [11]) (./sections/validation.tex [12]
+(./generated/tab_judge.tex) (./generated/fig_layers.tex) [13] [14]
 (./generated/tab_demo.tex) (./generated/tab_demo_vulns.tex))
+(./sections/preview.tex [15] (./generated/tab_draft_rules.tex)
+(./generated/tab_draft_rules.tex) (./generated/tab_draft_rules.tex)
+(./generated/tab_rejudge.tex) (./generated/tab_rejudge.tex)
+(./generated/tab_rejudge.tex) [16] [17]
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <9> on input line 104.
+ (./generated/tab_preview.tex))
 (./sections/discussion.tex
 Underfull \hbox (badness 10000) in paragraph at lines 36--36
 []|\T1/lmss/m/n/10 (+20) misuse 
  []
 
-[14]) (./sections/limitations.tex [15]) (./sections/conclusion.tex [16])
-(./main.bbl [17] [18]
-Underfull \hbox (badness 10000) in paragraph at lines 257--263
+[18] [19]) (./sections/limitations.tex [20]) (./sections/conclusion.tex)
+(./main.bbl [21] [22] [23] [24]
+Underfull \hbox (badness 4673) in paragraph at lines 367--374
+[]\T1/lmr/m/n/10.95 (+20) National In-sti-tute of Stan-dards and Tech-nol-ogy. 
+ NIST state-ment on im-pli-ca-
+ []
+
+
+Underfull \hbox (badness 4181) in paragraph at lines 367--374
+\T1/lmr/m/n/10.95 (+20) tions of re-cent re-search on cryp-to-graphic se-cu-rit
+y.  [][]$\T1/lmtt/m/n/10.95 https : / / www . nist . gov / pqc /
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 418--424
 \T1/lmtt/m/n/10.95 cheatsheetseries . owasp . org / cheatsheets / Cryptographic
  _ Storage _ Cheat _ Sheet . html$[][]\T1/lmr/m/n/10.95 (+20) ,
  []
 
-[19]
-Underfull \hbox (badness 1107) in paragraph at lines 281--287
+[25]
+Underfull \hbox (badness 1107) in paragraph at lines 442--448
 []\T1/lmr/m/n/10.95 (+20) OWASP Foun-da-tion.  Trans-port layer se-cu-rity chea
 t sheet.  OWASP Cheat Sheet
  []
 
-[20]) [21] (./sections/appendix.tex (./generated/tab_families.tex) [22
+
+Underfull \hbox (badness 1199) in paragraph at lines 514--521
+[]\T1/lmr/m/n/10.95 (+20) The White House.  Ex-ec-u-tive or-der 14412: Se-cur-i
+ng the na-tion against ad-vanced
+ []
+
+[26]
+Underfull \hbox (badness 10000) in paragraph at lines 532--539
+[]\T1/lmr/m/n/10.95 (+20) Trail of Bits.  An-swer-ing your ques-tions about An-
+thropic's lat-
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 532--539
+\T1/lmr/m/n/10.95 (+20) tice cryp-tog-ra-phy re-sults.  [][]$\T1/lmtt/m/n/10.95
+ https : / / blog . trailofbits . com / 2026 / 12 / 01 /
+ []
+
+
+Underfull \hbox (badness 1412) in paragraph at lines 532--539
+\T1/lmtt/m/n/10.95 answering-[]your-[]questions-[]about-[]anthropics-[]lattice-
+[]cryptography-[]results/$[][]\T1/lmr/m/n/10.95 (+20) , 2026.
+ []
+
+) [27] (./sections/appendix.tex (./generated/tab_families.tex) [28
 
 ]
 (./generated/tab_defects.tex
@@ -1243,7 +1285,9 @@ Underfull \hbox (badness 10000) in paragraph at lines 30--31
 hostname_not_checked\T1/lmr/m/n/10 (+20) , 
  []
 
-) [23] [24] (./generated/tab_vuln_coverage.tex) (./generated/tab_languages.tex
+) [29] [30] (./generated/tab_vuln_coverage.tex)
+(./generated/tab_preview_defects.tex) (./generated/tab_preview_defects.tex)
+(./generated/tab_preview_defects.tex) (./generated/tab_languages.tex
 Underfull \hbox (badness 1661) in paragraph at lines 4--5
 []|\T1/lmr/m/n/8 (+20) org.bouncycastle:bcprov-jdk18on 1.79, 
  []
@@ -1278,20 +1322,20 @@ Underfull \hbox (badness 5924) in paragraph at lines 7--7
 []|\T1/lmr/m/n/10 (+20) .NET 8 (Sys- 
  []
 
-) [25] [26]) [27] (./main.aux)
+) [31] [32]) [33] (./main.aux)
  ***********
 LaTeX2e <2026-11-01>
 L3 programming layer <2026-09-09>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: EFEC71C710BE7F13E6BE92BE4331CF04;4602.
+(rerunfilecheck)             Checksum: C58CF5992400C2DB6F3AEB32ED017FF8;5902.
  ) 
 Here is how much of TeX's memory you used:
- 29200 strings out of 468449
- 532731 string characters out of 5440368
- 1206389 words of memory out of 5000000
- 57389 multiletter control sequences out of 15000+600000
- 721283 words of font info for 248 fonts, out of 8000000 for 9000
+ 29453 strings out of 468449
+ 537294 string characters out of 5440368
+ 1285898 words of memory out of 5000000
+ 57540 multiletter control sequences out of 15000+600000
+ 726085 words of font info for 262 fonts, out of 8000000 for 9000
  319 hyphenation exceptions out of 8191
  92i,12n,94p,1001b,1251s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/lo
@@ -1313,10 +1357,10 @@ al/texlive/2026/texmf-dist/fonts/type1/public/lm/lmsy7.pfb></usr/local/texlive/
 dist/fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2026/texmf-dist/fonts
 /type1/public/lm/lmtt8.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/publ
 ic/lm/lmtt9.pfb>
-Output written on main.pdf (27 pages, 559296 bytes).
+Output written on main.pdf (33 pages, 594109 bytes).
 PDF statistics:
- 652 PDF objects out of 1000 (max. 8388607)
- 572 compressed objects within 6 object streams
- 204 named destinations out of 1000 (max. 500000)
- 51437 words of extra memory for PDF output out of 51595 (max. 10000000)
+ 844 PDF objects out of 1000 (max. 8388607)
+ 756 compressed objects within 8 object streams
+ 258 named destinations out of 1000 (max. 500000)
+ 53533 words of extra memory for PDF output out of 61914 (max. 10000000)
 

@@ -19,7 +19,7 @@ make LOCAL_TEX=1  # use a local TeX installation instead of the texlive/texlive 
 | `sections/` | one file per section, plus the appendix |
 | `figures/pipeline.tex` | TikZ pipeline figure |
 | `references.bib` | bibliography |
-| `data/` | measured inputs: judge validation, leaderboards of the pseudo-submission runs, machine and timing data |
+| `data/` | measured inputs: judge validation (core and PQC preview track), leaderboards of the pseudo-submission and preview reference runs, the re-judging summary under the draft rule set, machine and timing data |
 | `scripts/make_tables.py` | turns `data/`, the catalog, the rule set and the family registry into `generated/` |
 | `generated/` | macros (`\NTasks`, `\Recall`, ...) and tables; do not edit by hand |
 

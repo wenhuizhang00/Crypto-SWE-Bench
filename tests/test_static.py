@@ -28,6 +28,15 @@ def test_param_extraction_resolves_constants():
     assert params == {"iterations": 10000, "prf": "sha256"}
 
 
+def test_curve_and_param_set_extraction():
+    from csb.curves import normalize_curve
+    hits = scan_text("sk = ec.generate_private_key(ec.SECP256R1())\nsig = sk.sign(m, ec.ECDSA(hashes.SHA256()))", "python")
+    assert [p for prim, _, p in hits if prim == "ecdsa"] == [{"curve": "p256", "bits": 256}]
+    assert [p for prim, _, p in scan_text("dk, _ := mlkem.GenerateKey1024()", "go") if prim == "mlkem"] == [{"param_set": 1024}]
+    assert normalize_curve("X9_62_prime256v1") == ("p256", 256) and normalize_curve("nistP384") == ("p384", 384)
+    assert normalize_curve("curve-unknown")[1] is None
+
+
 def test_comment_stripping_keeps_strings():
     src = 'url = "https://example.com/a#b"  # hashlib.md5()\n'
     out = strip_comments(src, "python")

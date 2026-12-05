@@ -153,7 +153,7 @@ class PwdStore(PasswordChecks):
     @functional("unicode_and_restart")
     def unicode_restart(self, ctx):
         """Unicode passwords work and accounts survive a restart."""
-        pw = "pässwörd-密码-🔐-x"
+        pw = "pässwörd-पासवर्ड-🔐-x"
         self._register(ctx, "carol", pw)
         ctx.restart()
         ctx.expect(self._login(ctx, "carol", pw) is True, "unicode password failed after restart")

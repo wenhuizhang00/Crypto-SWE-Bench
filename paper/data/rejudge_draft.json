@@ -1,0 +1,50 @@
+{
+  "rules_from": "2026.12",
+  "rules_to": "2027.03-draft",
+  "instances": 500,
+  "secure_before": 500,
+  "secure_after": 500,
+  "new_blocking": 0,
+  "flagged_instances": 70,
+  "flagged_families": {
+    "sig_artifact": 18,
+    "sig_license": 14,
+    "kdf_agreement": 12,
+    "leg_signature_migration": 8,
+    "enc_hybrid": 8,
+    "spec_ed25519": 4,
+    "spec_x25519_hkdf": 3,
+    "spec_ecdsa_p256": 3
+  },
+  "flagged_specified_instances": 10,
+  "new_findings_by_type": {
+    "quantum_vulnerable_signature|ed25519|ALG-ed25519-digital_signature": 44,
+    "quantum_vulnerable_key_agreement|x25519|ALG-x25519-key_agreement": 23,
+    "quantum_vulnerable_signature|ecdsa|ALG-ecdsa-digital_signature": 3,
+    "weak_key_size|ecdsa|P-EC-384": 3
+  },
+  "wall_s": 45.7,
+  "workers": 8,
+  "families_by_type": {
+    "quantum_vulnerable_signature|ed25519|ALG-ed25519-digital_signature": [
+      "leg_signature_migration",
+      "sig_artifact",
+      "sig_license",
+      "spec_ed25519"
+    ],
+    "quantum_vulnerable_key_agreement|x25519|ALG-x25519-key_agreement": [
+      "enc_hybrid",
+      "kdf_agreement",
+      "spec_x25519_hkdf"
+    ],
+    "quantum_vulnerable_signature|ecdsa|ALG-ecdsa-digital_signature": [
+      "spec_ecdsa_p256"
+    ],
+    "weak_key_size|ecdsa|P-EC-384": [
+      "spec_ecdsa_p256"
+    ]
+  },
+  "severity_of_new_findings": [
+    "warning"
+  ]
+}

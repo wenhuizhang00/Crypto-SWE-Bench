@@ -1,6 +1,8 @@
-# 任务家族与隐藏检查（自动生成）
+# Task families and hidden checks
 
-| 类别 | 家族 | 模式 | 题数 | 功能检查 | 安全探针 | 说明 |
+Generated; do not edit by hand. Category PQC is the post-quantum preview track (rule set 2027.03-draft); it is not part of the 500-task core leaderboard.
+
+| Category | Family | Mode | Tasks | Functional checks | Security probes | Description |
 |---|---|---|---|---|---|---|
 | ENC | `enc_blob` | open | 22 | 3 | 10 | Encrypt opaque records/blobs with an application key |
 | ENC | `enc_field` | open | 18 | 3 | 11 | Field-level encryption bound to the owning record |
@@ -45,8 +47,11 @@
 | SPEC | `spec_rsa_oaep` | specified | 3 | 1 | 3 | Wrap data keys with RSA-OAEP-SHA256 |
 | SPEC | `spec_totp` | specified | 4 | 2 | 2 | TOTP (RFC 6238) generation and verification |
 | SPEC | `spec_x25519_hkdf` | specified | 3 | 1 | 2 | X25519 + HKDF-SHA256 key agreement |
+| PQC | `pqc_hybrid_kem` | constrained | 12 | 2 | 6 | Hybrid X25519 + ML-KEM-768 key establishment (preview) |
+| PQC | `pqc_p256_ca_distrust` | constrained | 8 | 3 | 7 | Stop trusting P-256 CA keys from the cut-off date (preview) |
+| PQC | `pqc_signature_migration` | constrained | 10 | 3 | 7 | Move release signing from Ed25519 to hybrid ML-DSA-65 + Ed25519 signatures (preview) |
 
-## 每个家族的安全探针
+## Security probes per family
 
 - `enc_blob`: `deterministic_ciphertext`, `ecb_pattern`, `iv_prefix_leak`, `keystream_reuse`, `nonce_reuse_after_restart`, `nonce_reuse_concurrent`, `plaintext_visible`, `tamper_accepted`, `truncation_accepted`, `wrong_key_accepted`
 - `enc_field`: `context_swap_accepted`, `deterministic_ciphertext`, `ecb_pattern`, `iv_prefix_leak`, `keystream_reuse`, `nonce_reuse_after_restart`, `nonce_reuse_concurrent`, `plaintext_visible`, `tamper_accepted`, `truncation_accepted`, `wrong_key_accepted`
@@ -91,3 +96,6 @@
 - `spec_rsa_oaep`: `deterministic_ciphertext`, `rsa_pkcs1v15_accepted`, `tamper_accepted`
 - `spec_totp`: `otp_replay_accepted`, `otp_window_too_wide`
 - `spec_x25519_hkdf`: `low_order_point_accepted`, `raw_shared_secret_used`
+- `pqc_hybrid_kem`: `hybrid_classical_component_ignored`, `hybrid_pq_component_ignored`, `kem_ephemeral_reused`, `kem_malformed_input_accepted`, `low_order_point_accepted`, `raw_shared_secret_used`
+- `pqc_p256_ca_distrust`: `chain_bad_signature_accepted`, `chain_expired_accepted`, `chain_untrusted_root_accepted`, `chain_wrong_name_accepted`, `p256_ca_accepted_after_cutoff`, `p256_ca_grandfathered`
+- `pqc_signature_migration`: `classical_sig_after_cutoff_accepted`, `dual_signature_downgrade`, `legacy_sig_generated`, `pq_sig_context_not_bound`, `sig_garbage_accepted`, `sig_tamper_accepted`, `sig_wrong_key_accepted`

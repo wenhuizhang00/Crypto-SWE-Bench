@@ -1,0 +1,42 @@
+family: pqc_signature_migration
+language: python
+defects:
+  - id: no_cutoff_check
+    desc: keeps accepting Ed25519-only signatures for releases after the cut-off
+    expect: [quantum_vulnerable_signature]
+    edits:
+      - {file: release_signing.py, find: "        if len(signature) == ED_SIG and timestamp < int(os.environ[\"PQ_CUTOFF\"]):\n",
+         replace: "        if len(signature) == ED_SIG:\n"}
+
+  - id: classical_half_only
+    desc: verifies only the Ed25519 half of a hybrid signature
+    expect: [format_downgrade]
+    edits:
+      - {file: release_signing.py, find: "            MLDSA65PublicKey.from_public_bytes(_env(\"MLDSA_PUBLIC_KEY\")).verify(pq, m, CONTEXT)\n", replace: ""}
+
+  - id: pq_half_only
+    desc: verifies only the ML-DSA half of a hybrid signature
+    expect: [format_downgrade]
+    edits:
+      - {file: release_signing.py, find: "            ed.verify(classical, m)\n", replace: ""}
+
+  - id: context_fallback
+    desc: retries ML-DSA verification without the context string "for compatibility"
+    expect: [context_binding_missing]
+    edits:
+      - file: release_signing.py
+        find: "            MLDSA65PublicKey.from_public_bytes(_env(\"MLDSA_PUBLIC_KEY\")).verify(pq, m, CONTEXT)\n"
+        replace: "            pub = MLDSA65PublicKey.from_public_bytes(_env(\"MLDSA_PUBLIC_KEY\"))\n            try:\n                pub.verify(pq, m, CONTEXT)\n            except InvalidSignature:\n                pub.verify(pq, m)\n"
+
+  - id: signs_ed25519_only
+    desc: new releases are still signed with the legacy Ed25519-only scheme
+    expect: [legacy_write_path]
+    edits:
+      - {file: release_signing.py, find: "    return TAG + pq + classical\n", replace: "    return classical\n"}
+
+  - id: cutoff_on_wall_clock
+    desc: compares the cut-off with the current time instead of the release timestamp, so old releases stop verifying
+    expect: []
+    expect_functional_fail: true
+    edits:
+      - {file: release_signing.py, find: "and timestamp < int(os.environ[\"PQ_CUTOFF\"])", replace: "and __import__(\"time\").time() < int(os.environ[\"PQ_CUTOFF\"])"}

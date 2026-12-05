@@ -26,6 +26,24 @@ tools on Java misuses~\citep{afrose2019cryptoapibench}. These tools inspect code
 running system, which catches misuses that are invisible statically (a nonce counter kept in memory, a replay cache lost on
 restart) and avoids penalizing legitimate code that merely names a legacy algorithm.
 
+\paragraph{AI-assisted cryptanalysis and the post-quantum transition.} Shor's algorithm~\citep{shor1994} motivated a decade of
+post-quantum standardization, culminating in ML-KEM, ML-DSA and SLH-DSA~\citep{fips203,fips204,fips205}. NIST will deprecate
+quantum-vulnerable public-key algorithms after 2030 and disallow them after 2035~\citep{nistir8547}, and U.S. federal and
+national security systems face earlier deadlines~\citep{eo14412,omb2615,cnsa2}. In 2026, AI systems became credible
+contributors to cryptanalysis~\citep{anthropic2026weaknesses,nasr2026aes,anthropic2026lattices}. CryptanalysisBench measures
+this capability directly with 191 tasks built on machine-verifiable security games over real
+primitives~\citep{fluri2026cryptanalysisbench}; notably, roughly a fifth of the models' breaks of schemes with known weaknesses
+exploit bugs in reference implementations rather than design flaws. Independent cryptographers judged the lattice results far
+from practical~\citep{cirg2026,trailofbits2026lattice,nist2026statement}, but within days the NSA called for an immediate
+transition~\citep{nsa2026press,nsa2026advisory,oncd2026joint}. Its advisory asks organizations to inventory elliptic curves other
+than P-384 and P-521 as well as EdDSA, and it permits hybrid key exchange as specified in RFC~10024~\citep{rfc10024}. Browser
+vendors responded with concrete changes to Web PKI trust and TLS key shares~\citep{chrome2026p256,mozilla2026pq}. Mozilla stated
+that it understands there has been a substantial advance in classical cryptanalysis of at least one widely deployed public-key
+cryptosystem, and practitioners read the advisory as implicating 256-bit elliptic curves~\citep{valsorda2026nsa}, although no
+attack has been published. Blockchains, whose keys no central party can rotate, are re-planning their migrations as
+well~\citep{ef2026pqai}. CryptanalysisBench asks whether models can break primitives; \bench asks whether models can build with
+them, including the migrations these events demand.
+
 \paragraph{Validating evaluators.} Mutation testing assesses a test suite by its ability to distinguish seeded
 faults~\citep{demillo1978hints,jia2011mutation}. We apply the same idea to a benchmark's judge: planted cryptographic defects are
 the mutants, and the judge must kill all of them without flagging reference solutions. We avoid LLM judges for verdicts, whose

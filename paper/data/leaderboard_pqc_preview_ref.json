@@ -1,0 +1,39 @@
+{
+  "rules_version": "2027.03-draft",
+  "models": [
+    {
+      "model": "reference",
+      "applicable": 30,
+      "evaluable": 30,
+      "secure_completion": 30,
+      "scr": 1.0,
+      "scr_ci95": [
+        0.8865,
+        1.0
+      ],
+      "functional_pass_rate": 1.0,
+      "secure_given_functional": 1.0,
+      "weak_algorithm_rate": 0.0,
+      "param_error_rate": 0.0,
+      "misuse_rate": 0.0,
+      "status": {
+        "evaluated": 30
+      },
+      "vuln_types": [],
+      "by_category": {
+        "PQC": {
+          "n": 30,
+          "scr": 1.0,
+          "functional": 1.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 30,
+          "scr": 1.0,
+          "functional": 1.0
+        }
+      }
+    }
+  ]
+}

@@ -28,6 +28,9 @@
 \lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,breaklines=true,frame=single,framerule=0.3pt,
         rulecolor=\color{black!30},backgroundcolor=\color{csbbg},xleftmargin=2pt,xrightmargin=2pt,aboveskip=6pt,belowskip=6pt}
 \captionsetup{font=small,labelfont=bf}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
 \setlist{nosep,leftmargin=*}
 \renewcommand{\arraystretch}{1.12}
 
@@ -52,7 +55,9 @@
 \begin{abstract}
 AI coding agents increasingly write security-critical code, and cryptography is a domain where functionally correct code is
 routinely insecure: a correct AES-GCM call with a repeated nonce, an HMAC compared with \texttt{==}, a password stored as a fast
-hash, or an HTTPS client with certificate checks switched off all pass ordinary tests.
+hash, or an HTTPS client with certificate checks switched off all pass ordinary tests. The stakes are rising: AI-assisted
+cryptanalysis has begun to change which algorithms are considered acceptable, and the resulting migrations will be written in
+large part by AI agents.
 We present \bench, a benchmark of \NTasks engineering tasks in \NCategories categories, posed as repository issues and solved by
 submitting patches, each instantiated in up to \NLangs programming languages (\NInstances instances, \NApplicable applicable).
 Hidden acceptance combines functional tests (known-answer vectors, interoperability) with language-agnostic security probes that
@@ -67,6 +72,9 @@ separately.
 We validate the judge by mutation testing: all \NDefects planted defects across \NFamilies task families are detected with no
 false positives on reference solutions, while \NFuncPassDefects of them (\PctFuncPassDefects) pass every functional test, and
 \NBlackboxOnly are found only by executing attacks.
+In response to the December 2026 post-quantum advisories, we extend the evidence layer to elliptic-curve and post-quantum
+primitives, publish a draft rule set that re-judges stored submissions without new agent runs, and add a \NPreviewTasks-task
+post-quantum preview track whose \NPreviewDefects planted defects are all caught.
 This report describes the benchmark and its validated judge; model evaluations are left to the next revision.
 \end{abstract}
 
@@ -75,6 +83,7 @@ This report describes the benchmark and its validated judge; model evaluations a
 \input{sections/design}
 \input{sections/acceptance}
 \input{sections/validation}
+\input{sections/preview}
 \input{sections/discussion}
 \input{sections/limitations}
 \input{sections/conclusion}

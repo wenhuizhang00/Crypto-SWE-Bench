@@ -14,6 +14,24 @@ themselves~\citep{lazar2014crypto}. AI assistance does not remove the problem: a
 in security-relevant scenarios were vulnerable~\citep{pearce2022asleep}, and participants with an AI assistant wrote less secure
 code on tasks including symmetric encryption and signing while being more confident that it was secure~\citep{perry2023users}.
 
+\paragraph{Why now.} In 2026 the stakes rose on both sides. AI systems began to produce research-level cryptanalysis: Claude
+Mythos Preview improved the best known attacks on the HAWK signature candidate and on 7-round
+AES~\citep{anthropic2026weaknesses,nasr2026aes}, an internal Claude model found a quasi-polynomial quantum algorithm for module
+lattices~\citep{anthropic2026lattices,cirg2026}, and frontier models break most schemes with known weaknesses in
+CryptanalysisBench~\citep{fluri2026cryptanalysisbench}. On 2 December 2026 the NSA advised an immediate transition to
+post-quantum cryptography after AI companies disclosed ``recent discoveries that impact the security of some cryptographic
+systems currently in use''~\citep{nsa2026press,oncd2026joint}. Major technology companies, including Amazon, Apple, Google,
+Microsoft and OpenAI, endorsed the guidance~\citep{industry2026joint}, and Chrome announced that from 15 March 2027 it will stop
+trusting certificate authorities whose keys use P-256~\citep{chrome2026p256}. The disclosures themselves are not public, but
+their engineering consequences are clear: verdicts about algorithms can change within days, migrations must be completed within
+months, and much of the migration code will be written with AI coding agents. Meanwhile, the vulnerabilities that Anthropic's
+AI-assisted audits reported in production cryptographic libraries were, in Anthropic's words, due to incorrect implementation
+rather than flaws in the algorithms~\citep{anthropic2026weaknesses}. They include a universal ECDSA certificate forgery in
+wolfSSL caused by an unchecked algorithm identifier~\citep{anthropic2026wolfssl}, and, in OpenSSL, an AES-OCB IV that one
+interface silently ignored and CMS messages accepted with one-byte authentication tags~\citep{openssl2026advisory}. In the same
+way, nonce reuse, not the curve, exposed the PlayStation~3 signing key and many cryptocurrency
+keys~\citep{fail0verflow2010,breitner2019biased}. Section~\ref{sec:preview} describes how the benchmark follows such changes.
+
 Existing secure-coding benchmarks (\S\ref{sec:related}) mostly decide security with static rules or LLM judges. Such judges see
 \emph{which} algorithm appears, not \emph{how} it is used. A recommended primitive used unsafely --- AES-GCM with a counter that
 resets on restart --- looks clean; SHA-256 is either flagged everywhere or nowhere, although it is fine as a file digest and
@@ -41,12 +59,17 @@ the evidence into findings that are bound to purpose, rule version and normative
   \item \textbf{Purpose-aware, versioned judgments.} A rule set of \NAlgRules algorithm-by-purpose rules, \NParamRules parameter
         minima and \NProbeRules probe rules over \NVulnTypes CWE-mapped vulnerability types separates \lbl{known-broken},
         \lbl{deprecated}, \lbl{insufficient-parameters}, \lbl{misuse} and \lbl{not-applicable}; context exemptions cover
-        legacy reads and protocol-mandated primitives but never legacy writes.
+        legacy reads and protocol-mandated primitives but never legacy writes. Stored submissions can be re-judged under a
+        newer rule set without re-running agents.
   \item \textbf{Metrics.} The secure completion rate (\SCR) is the headline; weak-algorithm usage, parameter errors, misuse and
         vulnerability types are reported separately, with denominators chosen so that refusing to answer cannot look safe.
   \item \textbf{A validated judge.} Mutation testing with \NDefects planted defects finds \NCaught of them, with zero false
         positives on \NRefSecure reference solutions and on all \RefFullN catalog tasks. Validation also exposed and fixed
         several bugs in our own judge (\S\ref{sec:validation}).
+  \item \textbf{A response to changing guidance.} Evidence for elliptic-curve and post-quantum primitives in all \NLangs languages,
+        a draft rule set (\DraftVersion) that encodes the December 2026 positions and re-judges stored submissions without agent
+        runs, and a \NPreviewTasks-task post-quantum preview track whose \NPreviewDefects planted defects are all caught
+        (\S\ref{sec:preview}).
 \end{itemize}
 
 \paragraph{Scope of this report.} We describe the benchmark, its harness and the validation of its judge. We have not yet

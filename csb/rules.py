@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from .paths import DEFAULT_RULES
+from .paths import DEFAULT_RULES, RULES_DIR
 
 
 @dataclass
@@ -244,6 +244,19 @@ class RuleSet:
                 problems.append(f"probe_rules.{pid}: unknown label {v.get('label')}")
             check_basis(f"probe_rules.{pid}", v.get("basis", []))
         return problems
+
+
+def resolve_rules_path(task: dict | None = None, family=None, explicit: str | Path | None = None) -> str | None:
+    """Rule set to judge a task with: an explicit path, else the task's `rules_version`, else the family's
+    (preview families default to the draft they were written for), else the current rule set."""
+    if explicit:
+        return str(explicit)
+    for version in ((task or {}).get("rules_version"), getattr(family, "rules_version", None)):
+        if version:
+            p = RULES_DIR / f"csb-rules-{version}.yaml"
+            if p.exists():
+                return str(p)
+    return None
 
 
 @lru_cache(maxsize=8)

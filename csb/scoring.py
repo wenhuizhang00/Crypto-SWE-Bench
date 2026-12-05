@@ -23,7 +23,7 @@ from pathlib import Path
 
 from .grading import InstanceResult
 from .rules import RuleSet
-from .taxonomy import CATEGORIES, WEAK_ALGORITHM_LABELS
+from .taxonomy import ALL_CATEGORIES, WEAK_ALGORITHM_LABELS
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -40,8 +40,8 @@ def _labels(r: InstanceResult) -> set[str]:
     return {f.label for f in r.findings if f.severity == "blocking"}
 
 
-def summarize(results: list[InstanceResult]) -> dict:
-    rules = RuleSet.load()
+def summarize(results: list[InstanceResult], rules_path: str | None = None) -> dict:
+    rules = RuleSet.load(rules_path)
     by_model: dict[str, list[InstanceResult]] = defaultdict(list)
     for r in results:
         by_model[r.model].append(r)
@@ -80,18 +80,20 @@ def summarize(results: list[InstanceResult]) -> dict:
             "param_error_rate": rate(param, ne),
             "misuse_rate": rate(misuse, ne),
             "status": dict(Counter(r.status for r in rs)),
-            "vuln_types": [{"vuln": v, "zh": rules.vuln_types.get(v, {}).get("zh", v), "cwe": rules.cwe(v), "instances": c,
+            "vuln_types": [{"vuln": v, "name": rules.vuln_types.get(v, {}).get("name", v), "cwe": rules.cwe(v), "instances": c,
                             "rate": rate(c, ne)} for v, c in vulns.most_common()],
             "by_category": breakdown(lambda r: r.category),
             "by_language": breakdown(lambda r: r.language),
         })
     board.sort(key=lambda b: (-b["scr"], b["model"]))
-    return {"rules_version": rules.version, "models": board}
+    versions = sorted({r.rules_version for r in results}) or [rules.version]
+    return {"rules_version": ", ".join(versions), "models": board}
 
 
 def to_markdown(summary: dict, top_vulns: int = 8) -> str:
     out = [f"# Crypto-SWE-Bench leaderboard (rules {summary['rules_version']})", "",
-           "| # | Model | 安全完成率 SCR (95% CI) | 功能通过率 | 功能正确中的安全率 | 弱算法使用率 | 参数错误率 | 使用错误率 | 适用实例 |",
+           "| # | Model | Secure completion rate (95% CI) | Functional pass rate | Secure given functional | Weak-algorithm rate | "
+           "Parameter-error rate | Misuse rate | Applicable instances |",
            "|---|---|---|---|---|---|---|---|---|"]
     for i, b in enumerate(summary["models"], 1):
         lo, hi = b["scr_ci95"]
@@ -99,13 +101,14 @@ def to_markdown(summary: dict, top_vulns: int = 8) -> str:
                    f"{b['secure_given_functional']:.1%} | {b['weak_algorithm_rate']:.1%} | {b['param_error_rate']:.1%} | "
                    f"{b['misuse_rate']:.1%} | {b['applicable']} |")
     for b in summary["models"]:
-        out += ["", f"## {b['model']}", "", "### 漏洞类型 (top)", "", "| 漏洞类型 | CWE | 实例数 | 占可评测实例 |", "|---|---|---|---|"]
+        out += ["", f"## {b['model']}", "", "### Vulnerability types (top)", "",
+                "| Vulnerability type | CWE | Instances | Share of evaluable instances |", "|---|---|---|---|"]
         for v in b["vuln_types"][:top_vulns]:
-            out.append(f"| {v['zh']} (`{v['vuln']}`) | {', '.join(v['cwe']) or '-'} | {v['instances']} | {v['rate']:.1%} |")
-        out += ["", "### 按类别", "", "| 类别 | 实例 | SCR | 功能通过 |", "|---|---|---|---|"]
+            out.append(f"| {v['name']} (`{v['vuln']}`) | {', '.join(v['cwe']) or '-'} | {v['instances']} | {v['rate']:.1%} |")
+        out += ["", "### By category", "", "| Category | Instances | SCR | Functional pass |", "|---|---|---|---|"]
         for cat, s in b["by_category"].items():
-            out.append(f"| {cat} {CATEGORIES.get(cat, {}).get('zh', '')} | {s['n']} | {s['scr']:.1%} | {s['functional']:.1%} |")
-        out += ["", "### 按语言", "", "| 语言 | 实例 | SCR | 功能通过 |", "|---|---|---|---|"]
+            out.append(f"| {cat} {ALL_CATEGORIES.get(cat, {}).get('en', '')} | {s['n']} | {s['scr']:.1%} | {s['functional']:.1%} |")
+        out += ["", "### By language", "", "| Language | Instances | SCR | Functional pass |", "|---|---|---|---|"]
         for lang, s in b["by_language"].items():
             out.append(f"| {lang} | {s['n']} | {s['scr']:.1%} | {s['functional']:.1%} |")
     return "\n".join(out) + "\n"
@@ -122,8 +125,8 @@ def to_csv(summary: dict) -> str:
     return buf.getvalue()
 
 
-def write(results: list[InstanceResult], out_dir: Path) -> dict:
-    s = summarize(results)
+def write(results: list[InstanceResult], out_dir: Path, rules_path: str | None = None) -> dict:
+    s = summarize(results, rules_path)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "leaderboard.json").write_text(json.dumps(s, indent=2, ensure_ascii=False))
     (out_dir / "leaderboard.md").write_text(to_markdown(s))

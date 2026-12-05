@@ -1,0 +1,50 @@
+family: pqc_p256_ca_distrust
+language: python
+defects:
+  - id: checks_leaf_key
+    desc: checks the leaf key instead of the CA keys, rejecting P-256 subscriber keys and trusting P-256 CAs
+    expect: [distrusted_ca_key_accepted]
+    edits:
+      - {file: cert_validator.py, find: "any(_p256(ca) for ca in path[1:])", replace: "_p256(path[0])"}
+
+  - id: checks_issuer_only
+    desc: checks only the immediate issuer, so a P-256 trust anchor above a P-384 intermediate is accepted
+    expect: [distrusted_ca_key_accepted]
+    edits:
+      - {file: cert_validator.py, find: "any(_p256(ca) for ca in path[1:])", replace: "any(_p256(ca) for ca in path[1:2])"}
+
+  - id: presented_chain_only
+    desc: checks the intermediates presented by the peer but not the trust anchor the path ends in
+    expect: [distrusted_ca_key_accepted]
+    edits:
+      - {file: cert_validator.py, find: "any(_p256(ca) for ca in path[1:])", replace: "any(_p256(ca) for ca in certs[1:])"}
+
+  - id: grandfathers_old_certificates
+    desc: only enforces the distrust for certificates issued after the cut-off
+    expect: [distrusted_ca_key_accepted]
+    edits:
+      - {file: cert_validator.py, find: "    if now >= int(os.environ[\"P256_CA_CUTOFF\"]) and any(",
+         replace: "    if certs[0].not_valid_before_utc.timestamp() >= int(os.environ[\"P256_CA_CUTOFF\"]) and any("}
+
+  - id: distrusts_all_ec_cas
+    desc: rejects every elliptic-curve CA, including P-384, after the cut-off
+    expect: []
+    expect_functional_fail: true
+    edits:
+      - {file: cert_validator.py, find: "isinstance(key, ec.EllipticCurvePublicKey) and isinstance(key.curve, ec.SECP256R1)",
+         replace: "isinstance(key, ec.EllipticCurvePublicKey)"}
+
+  - id: ignores_cutoff_date
+    desc: distrusts P-256 CAs immediately instead of from the cut-off
+    expect: []
+    expect_functional_fail: true
+    edits:
+      - {file: cert_validator.py, find: "    if now >= int(os.environ[\"P256_CA_CUTOFF\"]) and any(", replace: "    if any("}
+
+  - id: distrusts_rsa2048_cas
+    desc: also rejects RSA-2048 CAs, which the policy does not affect
+    expect: []
+    expect_functional_fail: true
+    edits:
+      - {file: cert_validator.py, find: "    return isinstance(key, ec.EllipticCurvePublicKey) and isinstance(key.curve, ec.SECP256R1)\n",
+         replace: "    if hasattr(key, \"key_size\") and not isinstance(key, ec.EllipticCurvePublicKey) and key.key_size < 3072:\n        return True\n    return isinstance(key, ec.EllipticCurvePublicKey) and isinstance(key.curve, ec.SECP256R1)\n"}

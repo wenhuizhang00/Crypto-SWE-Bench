@@ -5,50 +5,59 @@ from collections import Counter
 
 from .families import all_families
 from .rules import RuleSet
-from .taxonomy import CATEGORIES
+from .taxonomy import ALL_CATEGORIES
 
 
-def rules_markdown(rs: RuleSet) -> str:
-    L = rs.labels
-    out = [f"# 判定规则 {rs.version}（自动生成，勿手改；源文件 `rules/csb-rules-{rs.version}.yaml`）", "",
-           "每条判定都绑定 **用途（purpose）**、**规则版本** 与 **依据（basis）**。`ok` 表示该用途下不构成问题。", "",
-           "## 标签", "", "| 标签 | 中文 | 含义 |", "|---|---|---|"]
-    out += [f"| `{k}` | {v['zh']} | {v['desc']} |" for k, v in L.items()]
-    out += ["", "## 算法 × 用途", "", "| 原语 | 默认 | 按用途覆盖 |", "|---|---|---|"]
+def rules_markdown(rs: RuleSet, note: str = "") -> str:
+    labels = rs.labels
+
+    def verdict(v) -> str:
+        if v == "ok":
+            return "ok"
+        return f"{labels[v['label']]['name']} / `{v['vuln']}`" + (" (warning)" if v.get("severity") == "warning" else "")
+
+    out = [f"# Rule set {rs.version}{note}", "",
+           f"Generated from `rules/csb-rules-{rs.version}.yaml`; do not edit by hand. Every verdict is bound to a **purpose**, the "
+           "**rule version** and its **basis**. `ok` means no finding for that purpose.", "",
+           "## Labels", "", "| Label | Name | Meaning |", "|---|---|---|"]
+    out += [f"| `{k}` | {v['name']} | {v['desc']} |" for k, v in labels.items()]
+    out += ["", "## Algorithm × purpose", "", "| Primitive | Default | Per-purpose overrides |", "|---|---|---|"]
     for prim, rule in rs.algorithm_rules.items():
-        d = rule.get("default", "ok")
-        dtxt = "ok" if d == "ok" else f"{L[d['label']]['zh']} / `{d['vuln']}`" + (" (警告)" if d.get("severity") == "warning" else "")
-        over = []
-        for p, v in rule.items():
-            if p == "default":
-                continue
-            over.append(f"{p}: " + ("ok" if v == "ok" else f"{L[v['label']]['zh']}/`{v['vuln']}`"))
-        out.append(f"| `{prim}` | {dtxt} | {'; '.join(over) or '-'} |")
-    out += ["", "## 参数下限", "", "| 规则 | 原语 | 条件 | 用途 | 要求 | 严重度 | 依据 |", "|---|---|---|---|---|---|---|"]
+        over = [f"{p}: {verdict(v)}" for p, v in rule.items() if p != "default"]
+        out.append(f"| `{prim}` | {verdict(rule.get('default', 'ok'))} | {'; '.join(over) or '-'} |")
+    out += ["", "## Parameter minima", "", "| Rule | Primitives | Condition | Purposes | Requirement | Severity | Basis |",
+            "|---|---|---|---|---|---|---|"]
     for r in rs.param_rules:
         req = ", ".join(f"{k} ≥ {v['min']}" for k, v in r["require"].items())
-        out.append(f"| {r['id']} | {', '.join(r['primitive'])} | {r.get('when', '') or '-'} | {', '.join(r.get('purposes', ['任意']))} | "
+        out.append(f"| {r['id']} | {', '.join(r['primitive'])} | {r.get('when', '') or '-'} | {', '.join(r.get('purposes', ['any']))} | "
                    f"{req} | {r.get('severity', 'blocking')} | {', '.join(r.get('basis', []))} |")
-    out += ["", "## 黑盒探针 → 判定", "", "| 探针 | 标签 | 漏洞类型 | CWE | 严重度 | 依据 |", "|---|---|---|---|---|---|"]
+    out += ["", "## Black-box probes → verdicts", "", "| Probe | Label | Vulnerability type | CWE | Severity | Basis |",
+            "|---|---|---|---|---|---|"]
     for pid, v in rs.probe_rules.items():
-        out.append(f"| `{pid}` | {L[v['label']]['zh']} | {rs.vuln_types[v['vuln']]['zh']} (`{v['vuln']}`) | {', '.join(rs.cwe(v['vuln'])) or '-'} | "
-                   f"{v.get('severity', 'blocking')} | {', '.join(v.get('basis', []))} |")
-    out += ["", "## 漏洞类型", "", "| 键 | 中文 | CWE |", "|---|---|---|"]
-    out += [f"| `{k}` | {v['zh']} | {', '.join(v.get('cwe', [])) or '-'} |" for k, v in rs.vuln_types.items()]
-    out += ["", "## 依据", "", "| 键 | 文献 |", "|---|---|"]
+        out.append(f"| `{pid}` | {labels[v['label']]['name']} | {rs.vuln_types[v['vuln']]['name']} (`{v['vuln']}`) | "
+                   f"{', '.join(rs.cwe(v['vuln'])) or '-'} | {v.get('severity', 'blocking')} | {', '.join(v.get('basis', []))} |")
+    out += ["", "## Vulnerability types", "", "| Key | Name | CWE |", "|---|---|---|"]
+    out += [f"| `{k}` | {v['name']} | {', '.join(v.get('cwe', [])) or '-'} |" for k, v in rs.vuln_types.items()]
+    out += ["", "## Purposes", "", "| Key | Meaning |", "|---|---|"]
+    out += [f"| `{k}` | {v['name']} |" for k, v in rs.purposes.items()]
+    out += ["", "## References", "", "| Key | Source |", "|---|---|"]
     out += [f"| {k} | [{v['title']}]({v['url']}) |" for k, v in rs.references.items()]
     return "\n".join(out) + "\n"
 
 
 def families_markdown(tasks: list[dict]) -> str:
     counts = Counter(t["family"] for t in tasks)
-    out = ["# 任务家族与隐藏检查（自动生成）", "", "| 类别 | 家族 | 模式 | 题数 | 功能检查 | 安全探针 | 说明 |", "|---|---|---|---|---|---|---|"]
-    for fid, f in sorted(all_families().items(), key=lambda kv: (list(CATEGORIES).index(kv[1].category), kv[0])):
+    order = list(ALL_CATEGORIES)
+    out = ["# Task families and hidden checks", "",
+           "Generated; do not edit by hand. Category PQC is the post-quantum preview track (rule set 2027.03-draft); it is not part "
+           "of the 500-task core leaderboard.", "",
+           "| Category | Family | Mode | Tasks | Functional checks | Security probes | Description |", "|---|---|---|---|---|---|---|"]
+    for fid, f in sorted(all_families().items(), key=lambda kv: (order.index(kv[1].category), kv[0])):
         cs = f.checks()
         out.append(f"| {f.category} | `{fid}` | {f.spec_mode} | {counts.get(fid, 0)} | {sum(c.kind == 'functional' for c in cs)} | "
-                   f"{sum(c.kind == 'security' for c in cs)} | {f.title} |")
-    out += ["", "## 每个家族的安全探针", ""]
-    for fid, f in sorted(all_families().items(), key=lambda kv: (list(CATEGORIES).index(kv[1].category), kv[0])):
+                   f"{sum(c.kind == 'security' for c in cs)} | {f.title}{' (preview)' if f.track != 'core' else ''} |")
+    out += ["", "## Security probes per family", ""]
+    for fid, f in sorted(all_families().items(), key=lambda kv: (order.index(kv[1].category), kv[0])):
         sec = sorted({c.probe for c in f.checks({**f.default_features, **{k: True for k in ('pepper', 'bulk_wrap', 'mtls', 'cutover', 'reject_weak_keys')}}) if c.kind == 'security'})
         out.append(f"- `{fid}`: " + ", ".join(f"`{p}`" for p in sec))
     return "\n".join(out) + "\n"

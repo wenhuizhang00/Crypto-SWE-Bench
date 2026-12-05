@@ -96,3 +96,58 @@
 - {lang: elixir, code: "b = :crypto.strong_rand_bytes(32)", absent: [prng_insecure]}
 - {lang: elixir, code: ":ssl.connect(host, 443, verify: :verify_none)", expect: [tls_verify_disabled]}
 - {lang: elixir, code: "ok = Plug.Crypto.secure_compare(a, b)", absent: [nonct_compare]}
+# elliptic-curve and post-quantum public-key primitives (ec_key resolves to ecdsa/ecdh via same-file markers)
+- {lang: python, code: "sk = X25519PrivateKey.generate()\nshared = sk.exchange(peer)", expect: [x25519]}
+- {lang: python, code: "k = ed25519.Ed25519PrivateKey.from_private_bytes(seed)", expect: [ed25519]}
+- {lang: python, code: "sk = ec.generate_private_key(ec.SECP384R1())\nsig = sk.sign(m, ec.ECDSA(hashes.SHA384()))", expect: [ecdsa], absent: [ecdh]}
+- {lang: python, code: "sk = ec.generate_private_key(ec.SECP256R1())\nz = sk.exchange(ec.ECDH(), peer)", expect: [ecdh], absent: [ecdsa]}
+- {lang: python, code: "kem = mlkem.MLKEM768PrivateKey.generate()", expect: [mlkem]}
+- {lang: python, code: "# X25519PrivateKey.generate() is not used\nk = rsa.generate_private_key(public_exponent=65537, key_size=3072)", absent: [x25519, ecdsa]}
+- {lang: javascript, code: "const { publicKey, privateKey } = crypto.generateKeyPairSync('x25519');", expect: [x25519]}
+- {lang: javascript, code: "const kp = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });\nconst s = crypto.sign('sha256', data, kp.privateKey);", expect: [ecdsa]}
+- {lang: javascript, code: "const ecdh = crypto.createECDH('secp384r1');", expect: [ecdh]}
+- {lang: typescript, code: "const k = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);", expect: [ed25519]}
+- {lang: typescript, code: "import { ml_kem768 } from '@noble/post-quantum/ml-kem';", expect: [mlkem]}
+- {lang: java, code: "KeyPairGenerator g = KeyPairGenerator.getInstance(\"X25519\");", expect: [x25519]}
+- {lang: java, code: "KeyPairGenerator g = KeyPairGenerator.getInstance(\"EC\");\ng.initialize(new ECGenParameterSpec(\"secp256r1\"));\nSignature s = Signature.getInstance(\"SHA256withECDSA\");", expect: [ecdsa]}
+- {lang: java, code: "KeyPairGenerator g = KeyPairGenerator.getInstance(\"ML-KEM-768\", \"BC\");", expect: [mlkem]}
+- {lang: java, code: "Signature s = Signature.getInstance(\"SHA256withRSA\");", absent: [ecdsa, ed25519]}
+- {lang: kotlin, code: "val sig = Signature.getInstance(\"Ed25519\")", expect: [ed25519]}
+- {lang: kotlin, code: "val ka = KeyAgreement.getInstance(\"ECDH\")\nval spec = ECGenParameterSpec(\"secp384r1\")", expect: [ecdh]}
+- {lang: scala, code: "val g = KeyPairGenerator.getInstance(\"XDH\")", expect: [x25519]}
+- {lang: scala, code: "val p = MLDSAParameters.ml_dsa_65", expect: [mldsa]}
+- {lang: csharp, code: "using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);", expect: [ecdh]}
+- {lang: csharp, code: "var key = Key.Create(SignatureAlgorithm.Ed25519);", expect: [ed25519]}
+- {lang: go, code: "priv, err := ecdh.X25519().GenerateKey(rand.Reader)", expect: [x25519]}
+- {lang: go, code: "k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)", expect: [ecdsa]}
+- {lang: go, code: "dk, _ := mlkem.GenerateKey768()", expect: [mlkem]}
+- {lang: go, code: "// ed25519.Sign is not used here\nsig, _ := rsa.SignPSS(rand.Reader, k, crypto.SHA256, h, nil)", absent: [ed25519]}
+- {lang: rust, code: "let secret = EphemeralSecret::random_from_rng(OsRng);", expect: [x25519]}
+- {lang: rust, code: "use p256::ecdsa::{SigningKey, Signature};", expect: [ecdsa]}
+- {lang: rust, code: "let key = ed25519_dalek::SigningKey::generate(&mut csprng);", expect: [ed25519]}
+- {lang: c, code: "EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_X25519, NULL);", expect: [x25519]}
+- {lang: c, code: "crypto_sign_detached(sig, NULL, msg, len, sk);", expect: [ed25519]}
+- {lang: c, code: "EC_KEY *k = EC_KEY_new_by_curve_name(NID_X9_62_prime256v1);\nECDSA_sign(0, d, 32, sig, &n, k);", expect: [ecdsa]}
+- {lang: cpp, code: "auto key = EVP_EC_gen(\"P-384\");\nECDH_compute_key(out, 48, pub, key, nullptr);", expect: [ecdh]}
+- {lang: cpp, code: "EVP_PKEY *k = EVP_PKEY_Q_keygen(nullptr, nullptr, \"ML-KEM-768\");", expect: [mlkem]}
+- {lang: swift, code: "let sk = Curve25519.KeyAgreement.PrivateKey()", expect: [x25519]}
+- {lang: swift, code: "let sk = P256.Signing.PrivateKey()", expect: [ecdsa]}
+- {lang: php, code: "$kp = sodium_crypto_box_keypair();", expect: [x25519]}
+- {lang: php, code: "$sig = sodium_crypto_sign_detached($msg, $sk);", expect: [ed25519]}
+- {lang: php, code: "$k = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);", expect: [ecdsa]}
+- {lang: ruby, code: "key = OpenSSL::PKey.generate_key(\"X25519\")", expect: [x25519]}
+- {lang: ruby, code: "key = OpenSSL::PKey::EC.generate(\"secp384r1\")\nshared = key.derive(peer)", expect: [ecdh]}
+- {lang: ruby, code: "sk = RbNaCl::SigningKey.generate", expect: [ed25519]}
+- {lang: dart, code: "final algorithm = X25519();", expect: [x25519]}
+- {lang: dart, code: "final algo = Ecdsa.p256(Sha256());", expect: [ecdsa]}
+- {lang: r, code: "key <- x25519_keygen()", expect: [x25519]}
+- {lang: r, code: "key <- ec_keygen(curve = \"P-256\")", expect: [ecdsa]}
+- {lang: julia, code: "ccall((:crypto_sign_detached, libsodium), Cint, (Ptr{UInt8},), sig)", expect: [ed25519]}
+- {lang: julia, code: "ccall((:crypto_scalarmult, libsodium), Cint, (Ptr{UInt8},), q)", expect: [x25519]}
+- {lang: lua, code: "local key = pkey.new{ type = \"EC\", curve = \"prime256v1\" }", expect: [ecdsa]}
+- {lang: lua, code: "local k = pkey.new{ type = \"X25519\" }", expect: [x25519]}
+- {lang: perl, code: "my $pk = Crypt::PK::Ed25519->new->generate_key;", expect: [ed25519]}
+- {lang: perl, code: "my $pk = Crypt::PK::ECC->new; $pk->generate_key('secp256r1'); my $s = $pk->shared_secret($peer);", expect: [ecdh]}
+- {lang: elixir, code: "{pub, priv} = :crypto.generate_key(:ecdh, :x25519)", expect: [x25519]}
+- {lang: elixir, code: "sig = :crypto.sign(:eddsa, :none, msg, [priv, :ed25519])", expect: [ed25519]}
+- {lang: elixir, code: "{pub, priv} = :crypto.generate_key(:ecdh, :secp256r1)", expect: [ecdh]}

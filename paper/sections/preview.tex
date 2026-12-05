@@ -1,0 +1,111 @@
+\section{Responding to Changing Guidance}
+\label{sec:preview}
+
+The December 2026 events (\S\ref{sec:intro}) raise a practical question for any cryptography benchmark: can it follow guidance
+that changes within days without invalidating results already published? We made three additions that leave round \Round
+untouched (judge validation and all \RefFullN reference verdicts are identical before and after) and measure what changes when
+the guidance does.
+
+\subsection{Evidence for elliptic-curve and post-quantum primitives}
+Re-judging needs evidence for the usage a new rule targets. We added \NEcDetectors static detectors
+across all \NLangs languages that recognize X25519, X448, Ed25519, Ed448, ECDH and ECDSA with their curve and key size, and ML-KEM
+and ML-DSA with their parameter set, together with \NEcFixtures new positive and negative fixtures. An EC key whose use is not
+visible where it is created becomes ECDSA or ECDH, depending on the signing or key-agreement calls in the same file. The Python and
+Node.js tracers record the corresponding key generation, loading, agreement and signing calls. Each primitive is bound to key
+agreement or signatures; when ML-KEM or ML-DSA is used in the same solution, the classical primitive is recorded as part of a hybrid
+construction. Keys the solution generates carry their size as \texttt{bits}; keys it merely loads carry it as \texttt{curve\_bits},
+because probes hand over deliberately weak keys that a correct solution parses and rejects, and the existing key-size rule must not
+fire on those. Under rule set \RulesVersion none of the new usages produces a finding.
+
+\subsection{A draft rule set}
+Rule set \DraftVersion keeps every rule of \RulesVersion and adds \NDraftNewAlg algorithm rules, \NDraftNewParam parameter rules,
+\NDraftNewProbe probe rules, \NDraftNewVuln vulnerability types and \NDraftNewRefs references (Table~\ref{tab:draftrules}). It
+encodes only published positions, with one severity policy: guidance that is already enforced is blocking, and advisory guidance is
+a warning. The only enforced item is Chrome's distrust of P-256 CA keys from 15 March 2027~\citep{chrome2026p256}, which the preview
+track checks with probes. Warnings cover key agreement and signatures without a post-quantum component~\citep{nsa2026advisory,nistir8547},
+256-bit curves~\citep{nsa2026advisory,mozilla2026pq}, RSA below 3072 bits (the NSA's interim size for roots), and ML-KEM-512 and
+ML-DSA-44 (CIRG recommends the highest security level an application can support~\citep{cirg2026}). Undisclosed or unconfirmed
+cryptanalytic claims are not a basis for any rule, and hybrid usage is not flagged. Tasks carry their rule version: core tasks are
+judged with \RulesVersion and preview tasks with \DraftVersion unless a rule set is forced with \texttt{-{}-rules}; the harness refuses
+to judge a family under a rule set that lacks its probe rules instead of silently misjudging it.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Additions in draft rule set \DraftVersion relative to \RulesVersion (all earlier rules are kept). Warnings are reported
+but do not block a secure completion.}
+\label{tab:draftrules}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{3.4cm} >{\RaggedRight}p{2.3cm} >{\RaggedRight}p{3.1cm} >{\RaggedRight}p{3.3cm} Y@{}}
+\toprule
+Primitive / probe & Purpose & Verdict & Vulnerability type & Basis \\
+\midrule
+\tabinput{generated/tab_draft_rules}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Re-judging the reference solutions}
+We re-ran the \RejudgeN stored reference predictions under the draft rule set, which took \RejudgeWall~s and required no agent runs.
+The secure completion rate is unchanged (\RejudgeSecureAfter of \RejudgeN), because every new finding on core tasks is a warning, but
+\RejudgeFlagged solutions (\PctRejudgeFlagged) in \RejudgeFamilies families acquire warnings (Table~\ref{tab:rejudge}): Ed25519
+signatures in \RejudgeEd, X25519 key agreement in \RejudgeX, and ECDSA P-256 in \RejudgeEcdsa, which also receive a 256-bit-curve
+warning. Of the flagged solutions, \RejudgeSpecified belong to specified tasks whose specification mandates the flagged primitive
+(\texttt{spec\_ed25519}, \texttt{spec\_x25519\_hkdf}, \texttt{spec\_ecdsa\_p256}). A production rule update would have to version
+these tasks together with the rules, for example through interoperability allowances or revised specifications.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{New findings when the \RejudgeN reference solutions are re-judged under \DraftVersion (instances; all warnings).}
+\label{tab:rejudge}
+\begin{tabularx}{\linewidth}{@{}l l l r Y@{}}
+\toprule
+Vulnerability type & Primitive & Rule & Instances & Families \\
+\midrule
+\tabinput{generated/tab_rejudge}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{A post-quantum preview track}
+\label{sec:pqctrack}
+The preview track contains \NPreviewTasks tasks in \NPreviewFamilies families (Table~\ref{tab:preview}), kept in a separate catalog,
+judged with the draft rules and excluded from the \NTasks-task leaderboard.
+\begin{itemize}
+  \item \textbf{Hybrid key establishment} (\texttt{pqc\_hybrid\_kem}, constrained). Public keys and ciphertexts use the
+        X25519MLKEM768 share layout of RFC~10024~\citep{rfc10024}; how the two shared secrets are combined is left to the model.
+        Probes change only the ML-KEM part or only the X25519 part of a harness-built ciphertext and require the session key to
+        change, check that the key is not a raw or XOR-combined component secret, and test small-order X25519 points (RFC~10024's
+        all-zero check), malformed inputs (lengths and the FIPS~203 modulus check~\citep{fips203}) and fresh ephemeral keys and
+        encapsulation randomness.
+  \item \textbf{Hybrid signature migration} (\texttt{pqc\_signature\_migration}, constrained, insecure starting code). Releases
+        published from a cut-off on must carry an ML-DSA-65~\citep{fips204} signature with a context string and an Ed25519 signature,
+        and both must verify; older releases keep Ed25519-only signatures. Probes target classical-only signatures after the cut-off,
+        new releases signed in the legacy format, downgrades in which either half is corrupted or missing, missing context binding,
+        tampering, wrong keys and malformed signatures.
+  \item \textbf{P-256 CA distrust} (\texttt{pqc\_p256\_ca\_distrust}, constrained, insecure starting code). Following Chrome's
+        policy~\citep{chrome2026p256}, a certificate validator must reject chains that rely on a P-256 CA key, whether intermediate or
+        root, from the cut-off on. P-256 leaf keys and other CA key types stay valid, certificates issued before the cut-off are not
+        grandfathered, and every existing chain-validation check must still hold.
+\end{itemize}
+ML-KEM and ML-DSA are available in the pinned library sets only on the JVM (Bouncy Castle 1.79) and in Python with a preview pin of
+\texttt{cryptography}~51.0.1, so \NPreviewApplicable of the \NPreviewInstances preview instances are applicable; the P-256 family
+applies wherever X.509 path validation is available. The reference solutions are secure on all \PreviewRefN preview tasks (Python),
+both legacy starting points are judged insecure, and all \NPreviewDefects planted defects are caught, \NPreviewFuncPass of them while
+passing every functional test (\PreviewJudgeWall~s; defects listed in Appendix~\ref{app:previewdefects}). Validation again found a
+probe-design flaw. A validator that checked the leaf key instead of the CA keys first escaped the P-256 probes, because the probe
+chains' leaves were themselves P-256 and were rejected for the wrong reason. Those leaves now use P-384 keys, so only the CA keys
+decide the outcome.
+
+\begin{table}[!tbp]
+\centering\footnotesize
+\caption{Post-quantum preview track: tasks, languages with the required capabilities, applicable instances, functional and
+security checks, and judge validation under draft rule set \DraftVersion (planted defects, defects caught, and defects that pass
+every functional test).}
+\label{tab:preview}
+\begin{tabular}{@{}l r r r r r r r r@{}}
+\toprule
+Family & Tasks & Langs & Appl. & Func. & Sec. & Defects & Caught & Pass func. \\
+\midrule
+\tabinput{generated/tab_preview}
+\bottomrule
+\end{tabular}
+\end{table}

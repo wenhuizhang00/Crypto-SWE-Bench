@@ -117,11 +117,14 @@ def solve(task: dict, language: str, model: str, budget: Budget) -> tuple[str, d
         return diff, info
 
 
-def run(model: str, out: Path, languages: list[str], task_ids: list[str] | None = None, budget: Budget | None = None) -> Path:
+def run(model: str, out: Path, languages: list[str], task_ids: list[str] | None = None, budget: Budget | None = None,
+        track: str = "core") -> Path:
     budget = budget or Budget()
-    tasks = catalog.load()
     if task_ids:
-        tasks = [t for t in tasks if t["id"] in set(task_ids)]
+        wanted = set(task_ids)
+        tasks = [t for t in catalog.by_id().values() if t["id"] in wanted]
+    else:
+        tasks = catalog.load_track(track)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists():

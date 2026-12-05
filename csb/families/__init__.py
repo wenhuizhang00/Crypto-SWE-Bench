@@ -6,7 +6,7 @@ from importlib import import_module
 
 from .base import Family
 
-_MODULES = ["enc", "pwd", "mac", "sig", "kdf", "rnd", "kms", "tls", "leg", "spec"]
+_MODULES = ["enc", "pwd", "mac", "sig", "kdf", "rnd", "kms", "tls", "leg", "spec", "pqc"]
 _REGISTRY: dict[str, Family] = {}
 _LOCK = threading.Lock()
 
@@ -33,6 +33,7 @@ def get(family_id: str) -> Family:
     return _REGISTRY[family_id]
 
 
-def all_families() -> dict[str, Family]:
+def all_families(track: str | None = None) -> dict[str, Family]:
+    """All registered families, or only those of one track ("core", "pqc-preview")."""
     _load()
-    return dict(_REGISTRY)
+    return {k: v for k, v in _REGISTRY.items() if track is None or v.track == track}

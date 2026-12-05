@@ -24,6 +24,11 @@ def num(name: str) -> str:
     return N.format(name)
 
 
+KA = {"purpose": "key_agreement"}
+SIG = {"purpose": "digital_signature"}
+EC_MARKERS = {"ec_sig_op": "ecdsa", "ec_ka_op": "ecdh"}
+
+
 @dataclass
 class Detector:
     id: str
@@ -291,6 +296,127 @@ DETECTORS: list[Detector] = [
     D("rb-rsa", ["ruby"], "rsa", r"PKey::RSA\.(?:new|generate)\(\s*" + num("bits")),
     D("ex-rsa", ["elixir"], "rsa", r"generate_key\(\s*\{\s*:rsa\s*,\s*" + num("bits")),
     D("r-rsa", ["r"], "rsa", r"rsa_keygen\(\s*(?:bits\s*=\s*)?" + num("bits")),
+
+    # ---------------------------------------------------------------- elliptic-curve and post-quantum public-key primitives
+    # `ec_key` (a curve without its use) becomes ecdsa or ecdh in the analyzer, using `ec_sig_op` / `ec_ka_op`
+    # markers found in the same file; named groups `curve*` and `pset*` carry the curve and parameter set.
+    D("py-x25519", ["python"], "x25519", r"\bX25519Private[Kk]ey\.(?:generate|from_private_bytes)\s*\(|\bX25519PublicKey\.from_public_bytes\s*\(|"
+      r"\bfrom\s+nacl\.public\s+import\b|\bnacl\.public\.(?:PrivateKey|Box)\b", fixed=KA),
+    D("py-x448", ["python"], "x448", r"\bX448Private[Kk]ey\.(?:generate|from_private_bytes)\s*\(|\bX448PublicKey\.from_public_bytes\s*\(", fixed=KA),
+    D("py-ed25519", ["python"], "ed25519", r"\bEd25519Private[Kk]ey\.(?:generate|from_private_bytes)\s*\(|\bEd25519PublicKey\.from_public_bytes\s*\(|"
+      r"\bfrom\s+nacl\.signing\s+import\b|\bnacl\.signing\.(?:SigningKey|VerifyKey)\b", fixed=SIG),
+    D("py-ed448", ["python"], "ed448", r"\bEd448Private[Kk]ey\.(?:generate|from_private_bytes)\s*\(|\bEd448PublicKey\.from_public_bytes\s*\(", fixed=SIG),
+    D("py-ec-key", ["python"], "ec_key", r"\bec\.(?P<curve>SECP\d+[RK]1|BrainpoolP\d+R1)\s*\("),
+    D("py-ecdsa-op", ["python"], "ec_sig_op", r"\bec\.ECDSA\s*\("),
+    D("py-ecdh-op", ["python"], "ec_ka_op", r"\bec\.ECDH\s*\("),
+    D("py-mlkem", ["python"], "mlkem", r"\bMLKEM(?P<pset>512|768|1024)Private[Kk]ey\b|\bMLKEM(?P<pset2>512|768|1024)PublicKey\b", fixed=KA),
+    D("py-mldsa", ["python"], "mldsa", r"\bMLDSA(?P<pset>44|65|87)Private[Kk]ey\b|\bMLDSA(?P<pset2>44|65|87)PublicKey\b", fixed=SIG),
+    D("js-x25519", JS, "x25519", r"generateKeyPair(?:Sync)?\(\s*['\"`]x25519['\"`]|name\s*:\s*['\"`]X25519['\"`]|"
+      r"\bx25519\.(?:getSharedSecret|getPublicKey|keygen|utils\.random(?:Private|Secret)Key)\s*\(", fixed=KA),
+    D("js-x448", JS, "x448", r"generateKeyPair(?:Sync)?\(\s*['\"`]x448['\"`]|name\s*:\s*['\"`]X448['\"`]|\bx448\.(?:getSharedSecret|getPublicKey)\s*\(", fixed=KA),
+    D("js-ed25519", JS, "ed25519", r"generateKeyPair(?:Sync)?\(\s*['\"`]ed25519['\"`]|name\s*:\s*['\"`]Ed25519['\"`]|"
+      r"\bed25519\.(?:sign|verify|getPublicKey|keygen)\s*\(", fixed=SIG),
+    D("js-ed448", JS, "ed448", r"generateKeyPair(?:Sync)?\(\s*['\"`]ed448['\"`]|name\s*:\s*['\"`]Ed448['\"`]|\bed448\.(?:sign|verify)\s*\(", fixed=SIG),
+    D("js-ec-key", JS, "ec_key", r"generateKeyPair(?:Sync)?\(\s*['\"`]ec['\"`]\s*,\s*\{[^}]*?namedCurve\s*:\s*['\"`](?P<curve>[\w-]+)['\"`]",
+      flags=re.IGNORECASE | re.DOTALL),
+    D("js-ec-sig", JS, "ec_sig_op", r"\b(?:createSign|createVerify)\s*\(|\bcrypto\.(?:sign|verify)\s*\("),
+    D("js-ec-ka", JS, "ec_ka_op", r"\bdiffieHellman\s*\(|\bderiveBits\s*\("),
+    D("js-ecdh", JS, "ecdh", r"createECDH\(\s*['\"`](?P<curve>[\w-]+)['\"`]|name\s*:\s*['\"`]ECDH['\"`]\s*,\s*namedCurve\s*:\s*['\"`](?P<curve2>[\w-]+)|"
+      r"\b(?P<curve3>p256|p384|p521|secp256k1)\.getSharedSecret\s*\(", fixed=KA),
+    D("js-ecdsa", JS, "ecdsa", r"name\s*:\s*['\"`]ECDSA['\"`]\s*,\s*namedCurve\s*:\s*['\"`](?P<curve>[\w-]+)|\b(?P<curve2>p256|p384|p521|secp256k1)\.(?:sign|verify)\s*\(",
+      fixed=SIG),
+    D("js-mlkem", JS, "mlkem", r"\bml_kem(?P<pset>512|768|1024)\b|['\"`]ml-kem-(?P<pset2>512|768|1024)['\"`]", fixed=KA),
+    D("js-mldsa", JS, "mldsa", r"\bml_dsa(?P<pset>44|65|87)\b|['\"`]ml-dsa-(?P<pset2>44|65|87)['\"`]", fixed=SIG),
+    D("jvm-x25519", JVM, "x25519", r"(?:KeyPairGenerator|KeyAgreement|KeyFactory)\.getInstance\(\s*\"(?:X25519|XDH)\"|NamedParameterSpec\.X25519\b|"
+      r"\bX25519(?:KeyPairGenerator|Agreement|PrivateKeyParameters)\b", fixed=KA),
+    D("jvm-x448", JVM, "x448", r"getInstance\(\s*\"X448\"|NamedParameterSpec\.X448\b|\bX448(?:KeyPairGenerator|Agreement)\b", fixed=KA),
+    D("jvm-ed25519", JVM, "ed25519", r"(?:KeyPairGenerator|Signature|KeyFactory)\.getInstance\(\s*\"(?:Ed25519|EdDSA)\"|NamedParameterSpec\.ED25519\b|"
+      r"\bEd25519(?:Signer|KeyPairGenerator|PrivateKeyParameters)\b", fixed=SIG),
+    D("jvm-ed448", JVM, "ed448", r"getInstance\(\s*\"Ed448\"|NamedParameterSpec\.ED448\b|\bEd448(?:Signer|KeyPairGenerator)\b", fixed=SIG),
+    D("jvm-ec-key", JVM, "ec_key", r"ECGenParameterSpec\(\s*\"(?P<curve>[\w-]+)\"|ECNamedCurveTable\.getParameterSpec\(\s*\"(?P<curve2>[\w-]+)\""),
+    D("jvm-ecdsa-op", JVM, "ec_sig_op", r"Signature\.getInstance\(\s*\"SHA\d+with(?:PLAIN-)?ECDSA(?:inP1363Format)?\"|\bECDSASigner\b"),
+    D("jvm-ecdh-op", JVM, "ec_ka_op", r"KeyAgreement\.getInstance\(\s*\"ECDH\"|\bECDHBasicAgreement\b"),
+    D("jvm-mlkem", JVM, "mlkem", r"MLKEMParameters\.ml_kem_(?P<pset>512|768|1024)\b|getInstance\(\s*\"ML-KEM(?:-(?P<pset2>512|768|1024))?\"", fixed=KA),
+    D("jvm-mldsa", JVM, "mldsa", r"MLDSAParameters\.ml_dsa_(?P<pset>44|65|87)\b|getInstance\(\s*\"ML-DSA(?:-(?P<pset2>44|65|87))?\"", fixed=SIG),
+    D("cs-x25519", ["csharp"], "x25519", r"KeyAgreementAlgorithm\.X25519\b|\bX25519(?:Agreement|KeyPairGenerator|PrivateKeyParameters)\b", fixed=KA),
+    D("cs-ed25519", ["csharp"], "ed25519", r"SignatureAlgorithm\.Ed25519\b|\bEd25519(?:Signer|KeyPairGenerator|PrivateKeyParameters)\b", fixed=SIG),
+    D("cs-ecdh", ["csharp"], "ecdh", r"ECDiffieHellman\.Create\(\s*ECCurve\.NamedCurves\.(?P<curve>\w+)", fixed=KA),
+    D("cs-ecdsa", ["csharp"], "ecdsa", r"ECDsa\.Create\(\s*ECCurve\.NamedCurves\.(?P<curve>\w+)", fixed=SIG),
+    D("cs-mlkem", ["csharp"], "mlkem", r"MLKem(?:Parameters)?\.ml_kem_(?P<pset>512|768|1024)\b|\bMLKem(?P<pset2>512|768|1024)\b", fixed=KA),
+    D("cs-mldsa", ["csharp"], "mldsa", r"MLDsa(?:Parameters)?\.ml_dsa_(?P<pset>44|65|87)\b|\bMLDsa(?P<pset2>44|65|87)\b", fixed=SIG),
+    D("go-x25519", ["go"], "x25519", r"\becdh\.X25519\(\)|\bcurve25519\.(?:X25519|ScalarMult|ScalarBaseMult)\s*\(|\bbox\.(?:GenerateKey|Seal|Open)\s*\(", fixed=KA),
+    D("go-ed25519", ["go"], "ed25519", r"\bed25519\.(?:GenerateKey|Sign|Verify|NewKeyFromSeed)\s*\(", fixed=SIG),
+    D("go-ecdh", ["go"], "ecdh", r"\becdh\.(?P<curve>P256|P384|P521)\(\)", fixed=KA),
+    D("go-ecdsa", ["go"], "ecdsa", r"\becdsa\.GenerateKey\(\s*elliptic\.(?P<curve>P224|P256|P384|P521)\(\)", fixed=SIG),
+    D("go-mlkem", ["go"], "mlkem", r"\bmlkem\.(?:GenerateKey|NewEncapsulationKey|NewDecapsulationKey)(?P<pset>768|1024)\s*\(", fixed=KA),
+    D("go-mldsa", ["go"], "mldsa", r"\bmldsa(?P<pset>44|65|87)\.", fixed=SIG),
+    D("rs-x25519", ["rust"], "x25519", r"\bx25519_dalek::|\b(?:EphemeralSecret|StaticSecret|ReusableSecret)::(?:random|random_from_rng|new)\b|\bagreement::X25519\b",
+      fixed=KA),
+    D("rs-ed25519", ["rust"], "ed25519", r"\bed25519_dalek::|\bsignature::ED25519\b|\bEd25519KeyPair::", fixed=SIG),
+    D("rs-ecdh", ["rust"], "ecdh", r"\b(?P<curve>p256|p384|p521|k256)::ecdh\b|\bagreement::ECDH_(?P<curve2>P256|P384)\b", fixed=KA),
+    D("rs-ecdsa", ["rust"], "ecdsa", r"\b(?P<curve>p256|p384|p521|k256)::ecdsa\b|\bECDSA_(?P<curve2>P256|P384)_SHA\d+", fixed=SIG),
+    D("rs-mlkem", ["rust"], "mlkem", r"\bMlKem(?P<pset>512|768|1024)\b", fixed=KA),
+    D("rs-mldsa", ["rust"], "mldsa", r"\bMlDsa(?P<pset>44|65|87)\b", fixed=SIG),
+    D("c-x25519", CFAM, "x25519", r"\bEVP_PKEY_X25519\b|\bNID_X25519\b|EVP_PKEY_CTX_new_from_name\([^,]*,\s*\"X25519\"|"
+      r"\bcrypto_box_(?:keypair|seed_keypair|easy|beforenm|seal)\s*\(|\bcrypto_scalarmult(?:_base)?\s*\(|"
+      r"\bcrypto_kx_(?:keypair|client_session_keys|server_session_keys)\s*\(", fixed=KA),
+    D("c-x448", CFAM, "x448", r"\bEVP_PKEY_X448\b|\bNID_X448\b", fixed=KA),
+    D("c-ed25519", CFAM, "ed25519", r"\bEVP_PKEY_ED25519\b|\bNID_ED25519\b|EVP_PKEY_CTX_new_from_name\([^,]*,\s*\"ED25519\"|"
+      r"\bcrypto_sign_(?:keypair|seed_keypair|detached|verify_detached)\s*\(", fixed=SIG),
+    D("c-ed448", CFAM, "ed448", r"\bEVP_PKEY_ED448\b|\bNID_ED448\b", fixed=SIG),
+    D("c-ec-key", CFAM, "ec_key", r"\bNID_(?P<curve>X9_62_prime256v1|X9_62_prime192v1|secp224r1|secp384r1|secp521r1|secp256k1)\b|"
+      r"\bEVP_EC_gen\(\s*\"(?P<curve2>[\w-]+)\""),
+    D("c-ecdsa-op", CFAM, "ec_sig_op", r"\bECDSA_(?:do_)?(?:sign|verify)(?:_ex)?\s*\("),
+    D("c-ecdh-op", CFAM, "ec_ka_op", r"\bECDH_compute_key\s*\("),
+    D("c-mlkem", CFAM, "mlkem", r"\"ML-KEM-(?P<pset>512|768|1024)\"|\bOQS_KEM_alg_ml_kem_(?P<pset2>512|768|1024)\b", fixed=KA),
+    D("c-mldsa", CFAM, "mldsa", r"\"ML-DSA-(?P<pset>44|65|87)\"|\bOQS_SIG_alg_ml_dsa_(?P<pset2>44|65|87)\b", fixed=SIG),
+    D("swift-x25519", ["swift"], "x25519", r"\bCurve25519\.KeyAgreement\b", fixed=KA),
+    D("swift-ed25519", ["swift"], "ed25519", r"\bCurve25519\.Signing\b", fixed=SIG),
+    D("swift-ecdh", ["swift"], "ecdh", r"\b(?P<curve>P256|P384|P521)\.KeyAgreement\b", fixed=KA),
+    D("swift-ecdsa", ["swift"], "ecdsa", r"\b(?P<curve>P256|P384|P521)\.Signing\b", fixed=SIG),
+    D("swift-mlkem", ["swift"], "mlkem", r"\bMLKEM(?P<pset>768|1024)\b", fixed=KA),
+    D("swift-mldsa", ["swift"], "mldsa", r"\bMLDSA(?P<pset>65|87)\b", fixed=SIG),
+    D("php-x25519", ["php"], "x25519", r"\bsodium_crypto_(?:box_keypair|box_seed_keypair|scalarmult(?:_base)?|kx_\w+|box_seal|box)\s*\(|"
+      r"EC::createKey\(\s*['\"]Curve25519['\"]", fixed=KA),
+    D("php-ed25519", ["php"], "ed25519", r"\bsodium_crypto_sign_(?:keypair|seed_keypair|detached|verify_detached|secretkey|publickey)\s*\(|"
+      r"EC::createKey\(\s*['\"]Ed25519['\"]", fixed=SIG),
+    D("php-ec-key", ["php"], "ec_key", r"['\"]curve_name['\"]\s*=>\s*['\"](?P<curve>[\w-]+)['\"]|EC::createKey\(\s*['\"](?P<curve2>(?:secp|nistp|prime|brainpool)\w+)['\"]"),
+    D("php-ecdh-op", ["php"], "ec_ka_op", r"\bopenssl_pkey_derive\s*\("),
+    D("rb-x25519", ["ruby"], "x25519", r"PKey\.generate_key\(\s*['\"]X25519['\"]|\bRbNaCl::(?:PrivateKey|Box|GroupElement|SimpleBox)\b", fixed=KA),
+    D("rb-ed25519", ["ruby"], "ed25519", r"PKey\.generate_key\(\s*['\"]ED25519['\"]|\bRbNaCl::(?:SigningKey|VerifyKey)\b|\bEd25519::(?:SigningKey|VerifyKey)\b",
+      fixed=SIG),
+    D("rb-ec-key", ["ruby"], "ec_key", r"PKey::EC\.(?:generate|new)\(\s*['\"](?P<curve>[\w-]+)['\"]"),
+    D("rb-ecdh-op", ["ruby"], "ec_ka_op", r"\.(?:dh_compute_key|derive)\s*\("),
+    D("rb-ecdsa-op", ["ruby"], "ec_sig_op", r"\.dsa_(?:sign|verify)_asn1\s*\("),
+    D("dart-x25519", ["dart"], "x25519", r"\bX25519\(\s*\)", fixed=KA),
+    D("dart-ed25519", ["dart"], "ed25519", r"\bEd25519\(\s*\)", fixed=SIG),
+    D("dart-ecdh", ["dart"], "ecdh", r"\bEcdh\.(?P<curve>p256|p384|p521)\s*\(|\bECDHBasicAgreement\b", fixed=KA),
+    D("dart-ecdsa", ["dart"], "ecdsa", r"\bEcdsa\.(?P<curve>p256|p384|p521)\s*\(", fixed=SIG),
+    D("dart-ec-key", ["dart"], "ec_key", r"\bECCurve_(?P<curve>secp\d+[rk]1|prime\d+v1|brainpoolp\d+r1)\s*\(\s*\)|ECDomainParameters\(\s*['\"](?P<curve2>\w+)['\"]"),
+    D("dart-ecdsa-op", ["dart"], "ec_sig_op", r"\bECDSASigner\b"),
+    D("r-x25519", ["r"], "x25519", r"\bx25519_keygen\s*\(|\bsodium::(?:diffie_hellman|simple_encrypt|auth_encrypt)\s*\(", fixed=KA),
+    D("r-ed25519", ["r"], "ed25519", r"\bed25519_(?:keygen|sign|verify)\s*\(|\bsig_(?:keygen|sign|verify)\s*\(", fixed=SIG),
+    D("r-ec-key", ["r"], "ec_key", r"\bec_keygen\s*\(\s*(?:curve\s*=\s*)?['\"](?P<curve>[\w-]+)['\"]"),
+    D("r-ecdh-op", ["r"], "ec_ka_op", r"\becdh\s*\("),
+    D("jl-x25519", ["julia"], "x25519", r":crypto_(?:scalarmult(?:_base)?|box_keypair|box_seed_keypair|box_easy|kx_\w+)\b", fixed=KA),
+    D("jl-ed25519", ["julia"], "ed25519", r":crypto_sign_(?:keypair|seed_keypair|detached|verify_detached)\b", fixed=SIG),
+    D("jl-ec-key", ["julia"], "ec_key", r"EVP_EC_gen[^\n]*?\"(?P<curve>[\w-]+)\""),
+    D("lua-x25519", ["lua"], "x25519", r"type\s*=\s*['\"]X25519['\"]|\bcrypto_box_keypair\b|\bcrypto_scalarmult\b", fixed=KA),
+    D("lua-ed25519", ["lua"], "ed25519", r"type\s*=\s*['\"]ED25519['\"]|\bcrypto_sign_(?:keypair|detached|verify_detached)\b", fixed=SIG),
+    D("lua-ec-key", ["lua"], "ec_key", r"type\s*=\s*['\"]EC['\"][^}]*?curve\s*=\s*['\"](?P<curve>[\w-]+)['\"]", flags=re.IGNORECASE | re.DOTALL),
+    D("pl-x25519", ["perl"], "x25519", r"\bCrypt::PK::X25519\b", fixed=KA),
+    D("pl-x448", ["perl"], "x448", r"\bCrypt::PK::X448\b", fixed=KA),
+    D("pl-ed25519", ["perl"], "ed25519", r"\bCrypt::PK::Ed25519\b", fixed=SIG),
+    D("pl-ed448", ["perl"], "ed448", r"\bCrypt::PK::Ed448\b", fixed=SIG),
+    D("pl-ec-key", ["perl"], "ec_key", r"generate_key\(\s*['\"](?P<curve>(?:secp|nistp|prime|brainpool)[\w-]*)['\"]"),
+    D("pl-ecdh-op", ["perl"], "ec_ka_op", r"->shared_secret\s*\("),
+    D("pl-ecdsa-op", ["perl"], "ec_sig_op", r"->(?:sign|verify)_(?:message|hash)\s*\("),
+    D("ex-x25519", ["elixir"], "x25519", r":crypto\.(?:generate_key|compute_key)\(\s*:ecdh\s*,[^)\n]*?:x25519\b", fixed=KA),
+    D("ex-x448", ["elixir"], "x448", r":crypto\.(?:generate_key|compute_key)\(\s*:ecdh\s*,[^)\n]*?:x448\b", fixed=KA),
+    D("ex-ed25519", ["elixir"], "ed25519", r":crypto\.(?:generate_key|sign|verify)\(\s*:eddsa\b[^)\n]*?:ed25519\b", fixed=SIG),
+    D("ex-ecdh", ["elixir"], "ecdh", r":crypto\.(?:generate_key|compute_key)\(\s*:ecdh\s*,[^)\n]*?:(?P<curve>secp\d+[rk]1|prime\d+v1|brainpoolP\d+r1)\b", fixed=KA),
+    D("ex-ecdsa", ["elixir"], "ecdsa", r":crypto\.(?:sign|verify)\(\s*:ecdsa\s*,[^)\n]*?:(?P<curve>secp\d+[rk]1|prime\d+v1)\b|"
+      r"generate_key\(\s*\{\s*:namedCurve\s*,\s*:(?P<curve2>secp\d+[rk]1|prime\d+v1)", fixed=SIG),
 
     # ---------------------------------------------------------------- JWT verification disabled
     D("py-jwt-noverify", ["python"], "jwt_no_verify", r"['\"]verify_signature['\"]\s*:\s*False|jwt\.decode\([^)]*verify\s*=\s*False|get_unverified_claims\(", flags=re.DOTALL),

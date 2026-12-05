@@ -7,8 +7,9 @@ import operator
 import re
 from pathlib import Path
 
+from ..curves import KEY_AGREEMENT, SIGNATURE, ec_params, purpose_for
 from ..rules import Usage
-from .detectors import (BUILTIN_CONSTANTS, BYTE_ARRAY_ASSIGN, CALL_COMPARES, COMPARE_OPS, CT_FUNCS, DETECTORS,
+from .detectors import (BUILTIN_CONSTANTS, BYTE_ARRAY_ASSIGN, CALL_COMPARES, COMPARE_OPS, CT_FUNCS, DETECTORS, EC_MARKERS,
                         HARDCODED_ASSIGN, HARDCODED_NAME, MAC_NAME, SODIUM_LIMITS)
 
 HASH_COMMENT = {"python", "ruby", "perl", "r", "julia", "elixir"}
@@ -199,7 +200,31 @@ def _params_for(det, m, consts) -> dict:
     if "ops" in gd and "mem" in gd:
         params["time_cost"] = SODIUM_LIMITS["ops"].get(gd["ops"].upper(), 2)
         params["memory_kib"] = SODIUM_LIMITS["mem"].get(gd["mem"].upper(), 65536)
+    for key, value in gd.items():
+        if key.startswith("curve"):
+            params.update(ec_params(value))
+        elif key.startswith("pset"):
+            params["param_set"] = int(value)
     return params
+
+
+def _resolve_ec(hits: list[tuple], file_of) -> list[tuple]:
+    """Turn `ec_key` hits (a curve whose use is not visible at the call site) into ecdsa and/or ecdh usages,
+    using the signature / key-agreement markers found in the same file; markers themselves are dropped."""
+    kinds_by_file: dict[str, set[str]] = {}
+    for h in hits:
+        if h[0] in EC_MARKERS:
+            kinds_by_file.setdefault(file_of(h), set()).add(EC_MARKERS[h[0]])
+    out = []
+    for h in hits:
+        if h[0] in EC_MARKERS:
+            continue
+        if h[0] == "ec_key":
+            for kind in sorted(kinds_by_file.get(file_of(h)) or {"ecdsa"}):
+                out.append((kind, h[1], dict(h[2])) + tuple(h[3:]))
+        else:
+            out.append(h)
+    return out
 
 
 def _nonct_hits(text: str, lang: str):
@@ -249,6 +274,7 @@ def scan_text(src: str, language: str) -> list[tuple[str, str, dict]]:
             for m in det.rx.finditer(text):
                 if det.primitive != "pbkdf2_prf":
                     out.append((det.primitive, det.confidence, _params_for(det, m, consts)))
+    out = _resolve_ec(out, lambda h: "")
     out += [("nonct_compare", "medium", {}) for _ in _nonct_hits(text, language)]
     out += [(prim, "medium", {}) for _, _, prim in _hardcoded_hits(text)]
     return out
@@ -282,13 +308,18 @@ def analyze(repo: Path, language: str, scaffold, family, task: dict) -> list[Usa
         for line, snippet, prim in _hardcoded_hits(text):
             raw.append((prim, "medium", {}, f"{rel}:{line}", f"static:literal: {snippet}", ""))
 
+    raw = _resolve_ec(raw, lambda h: h[3].rsplit(":", 1)[0])
     has_password_kdf = any(r[0] in PASSWORD_KDFS for r in raw)
+    has_pq_kem = any(r[0] == "mlkem" for r in raw)
+    has_pq_sig = any(r[0] in ("mldsa", "slhdsa") for r in raw)
     usages: list[Usage] = []
     for prim, conf, params, loc, evidence, p_override in raw:
         if prim == "pbkdf2" and "prf" not in params and pbkdf2_prf:
             params["prf"] = pbkdf2_prf
         p = p_override or purpose
-        if prim in PASSWORD_KDFS:
+        if prim in KEY_AGREEMENT or prim in SIGNATURE:
+            p = purpose_for(prim, has_pq_kem if prim in KEY_AGREEMENT else has_pq_sig)
+        elif prim in PASSWORD_KDFS:
             p = "password_storage" if purpose == "password_storage" else ("password_kdf" if password_family else "key_derivation")
         elif prim in FAST_HASHES and password_family:
             p = "non_security" if has_password_kdf else ("password_storage" if purpose == "password_storage" else "password_kdf")

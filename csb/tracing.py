@@ -6,6 +6,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from .curves import KEY_AGREEMENT, SIGNATURE, normalize_curve, purpose_for
 from .paths import ROOT
 from .rules import Usage
 
@@ -16,6 +17,10 @@ PASSWORD_KDFS = {"bcrypt", "argon2id", "argon2i", "argon2d", "scrypt", "pbkdf2"}
 FAST_HASHES = {"md5", "md4", "sha1", "sha224", "sha256", "sha384", "sha512", "sha3", "blake2", "ripemd160"}
 KEYSTREAM_MODES = {"mode_gcm", "chacha20poly1305", "mode_ccm", "mode_ocb", "ctr", "gcm", "ofb", "cfb", "cfb8", "chacha20"}
 INFO_ONLY = {"ct_compare", "aes", "hkdf", "mode_gcm_siv"}
+EC_MARKERS = {"ec_ka_op", "ec_sig_op"}
+# EC key events that do not show whether the key is used for ECDSA or ECDH
+GENERIC_EC_APIS = ("ec.generate_private_key", "crypto.generateKeyPair", "crypto.createPrivateKey", "crypto.createPublicKey",
+                   "serialization.")
 
 
 def env_for(language: str, trace_file: Path, repo: Path) -> dict[str, str]:
@@ -51,15 +56,26 @@ def collect(trace_file: Path, family, task: dict, ctx) -> tuple[list[Usage], lis
     usages: list[Usage] = []
     failures: list[tuple[str, str, str | None]] = []
     nonce_seen: dict[tuple, int] = defaultdict(int)
+    prims = {e.get("prim") for e in events}
+    ec_kinds = (["ecdh"] if "ec_ka_op" in prims else []) + (["ecdsa"] if "ec_sig_op" in prims or "ec_ka_op" not in prims else [])
+    has_pq_kem, has_pq_sig = "mlkem" in prims, bool(prims & {"mldsa", "slhdsa"})
     for e in events:
         prim = e.get("prim")
-        if not prim or prim in INFO_ONLY:
+        if not prim or prim in INFO_ONLY or prim in EC_MARKERS:
             continue
         op = e.get("op")
         site = e.get("site")
         evidence = f"runtime trace: {e.get('api')} in op {op} at {site}"
         p = op_purposes.get(op, purpose)
         params = dict(e.get("params") or {})
+        if prim in KEY_AGREEMENT or prim in SIGNATURE:
+            if params.get("curve"):
+                params["curve"] = normalize_curve(params["curve"])[0]
+            generic = prim == "ecdsa" and str(e.get("api", "")).startswith(GENERIC_EC_APIS)
+            for kind in (ec_kinds if generic else [prim]):
+                usages.append(Usage(kind, purpose_for(kind, has_pq_kem if kind in KEY_AGREEMENT else has_pq_sig), "runtime:trace",
+                                    evidence, dict(params), "high", site, write_path=(op in write_ops) if write_ops else None))
+            continue
         if e.get("direction") == "encrypt" and e.get("nonce_fp") and e.get("key_fp"):
             nonce_seen[(prim, params.get("mode"), e["key_fp"], e["nonce_fp"])] += 1
             continue
