@@ -5,15 +5,6 @@
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
 
-\bibitem[{Anonymous Authors}(2026)]{csb2026report}
-{Anonymous Authors}.
-\newblock {Crypto-SWE-Bench}: Do {AI} coding agents ship cryptography that is
-  correct, well-chosen, and safely used?
-\newblock Technical report, Crypto-SWE-Bench project, December 2026.
-\newblock Benchmark design, judge validation and the lite-split agent
-  evaluation (round 2026.12); \texttt{paper-bench/} in the benchmark
-  repository.
-
 \bibitem[Bhatt et~al.(2023)Bhatt, Chennabasappa, Nikolaidis, Wan, Evtimov,
   Gabi, Song, et~al.]{bhatt2023cyberseceval}
 Manish Bhatt, Sahana Chennabasappa, Cyrus Nikolaidis, Shengye Wan, Ivan
@@ -87,5 +78,14 @@ Yu~Yang, Yuzhou Nie, Zhun Wang, Yuheng Tang, Wenbo Guo, Bo~Li, and Dawn Song.
 \newblock {SecCodePLT}: A unified platform for evaluating the security of code
   {GenAI}.
 \newblock \emph{arXiv preprint arXiv:2410.11096}, 2024{\natexlab{b}}.
+
+\bibitem[Zhang and Grinstead(2026)]{csb2026report}
+Wenhui Zhang and Nicole Grinstead.
+\newblock {Crypto-SWE-Bench}: Do {AI} coding agents ship cryptography that is
+  correct, well-chosen, and safely used?
+\newblock Technical report, Crypto-SWE-Bench project, December 2026.
+\newblock Benchmark design, judge validation and the lite-split agent
+  evaluation (round 2026.12); \texttt{paper-bench/} in the benchmark
+  repository.
 
 \end{thebibliography}

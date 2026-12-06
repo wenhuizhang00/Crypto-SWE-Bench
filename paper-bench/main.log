@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.15)  6 DEC 2026 04:48
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.11.15)  6 DEC 2026 09:40
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -833,7 +833,7 @@ Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
 )
 \Hy@SectionHShift=\skip79
 ) (./generated/macros.tex)
-LaTeX Font Info:    Trying to load font information for T1+lmr on input line 52
+LaTeX Font Info:    Trying to load font information for T1+lmr on input line 58
 .
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/t1lmr.fd
@@ -846,31 +846,31 @@ File: l3backend-pdftex.def 2026-09-09 L3 backend support: PDF output (pdfTeX)
 (./main.aux)
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 52.
-LaTeX Font Info:    ... okay on input line 52.
-LaTeX Info: Redefining \microtypecontext on input line 52.
-Package microtype Info: Applying patch `item' on input line 52.
-Package microtype Info: Applying patch `toc' on input line 52.
-Package microtype Info: Applying patch `eqnum' on input line 52.
-Package microtype Info: Applying patch `footnote' on input line 52.
-Package microtype Info: Applying patch `verbatim' on input line 52.
-LaTeX Info: Redefining \microtypesetup on input line 52.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 58.
+LaTeX Font Info:    ... okay on input line 58.
+LaTeX Info: Redefining \microtypecontext on input line 58.
+Package microtype Info: Applying patch `item' on input line 58.
+Package microtype Info: Applying patch `toc' on input line 58.
+Package microtype Info: Applying patch `eqnum' on input line 58.
+Package microtype Info: Applying patch `footnote' on input line 58.
+Package microtype Info: Applying patch `verbatim' on input line 58.
+LaTeX Info: Redefining \microtypesetup on input line 58.
 Package microtype Info: Generating PDF output.
 Package microtype Info: Character protrusion enabled (level 2).
 Package microtype Info: Using default protrusion set `alltext'.
@@ -945,14 +945,62 @@ e
 Package caption Info: Begin \AtBeginDocument code.
 Package caption Info: hyperref package is loaded.
 Package caption Info: End \AtBeginDocument code.
-Package hyperref Info: Link coloring ON on input line 52.
+Package hyperref Info: Link coloring ON on input line 58.
 
 (./main.out) (./main.out)
 \@outlinefile=\write4
 \openout4 = `main.out'.
 
-LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 5
-7.
+LaTeX Font Info:    Trying to load font information for OT1+lmr on input line 6
+0.
+
+(/usr/local/texlive/2026/texmf-dist/tex/latex/lm/ot1lmr.fd
+File: ot1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+)
+LaTeX Font Info:    Trying to load font information for OML+lmm on input line 6
+0.
+
+(/usr/local/texlive/2026/texmf-dist/tex/latex/lm/omllmm.fd
+File: omllmm.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+)
+LaTeX Font Info:    Trying to load font information for OMS+lmsy on input line 
+60.
+
+(/usr/local/texlive/2026/texmf-dist/tex/latex/lm/omslmsy.fd
+File: omslmsy.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+)
+LaTeX Font Info:    Trying to load font information for OMX+lmex on input line 
+60.
+
+(/usr/local/texlive/2026/texmf-dist/tex/latex/lm/omxlmex.fd
+File: omxlmex.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+)
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <12> on input line 60.
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <8> on input line 60.
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <6> on input line 60.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 60.
+
+
+(/usr/local/texlive/2026/texmf-dist/tex/latex/amsfonts/umsa.fd
+File: umsa.fd 2013/01/14 v3.01 AMS symbols A
+)
+(/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg
+File: mt-msa.cfg 2006/02/04 v1.1 microtype config. file: AMS symbols (a) (RS)
+)
+LaTeX Font Info:    Trying to load font information for U+msb on input line 60.
+
+
+(/usr/local/texlive/2026/texmf-dist/tex/latex/amsfonts/umsb.fd
+File: umsb.fd 2013/01/14 v3.01 AMS symbols B
+)
+(/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg
+File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
+)
+LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 6
+0.
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
@@ -961,8 +1009,8 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `lmtt' (encoding: T1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
-LaTeX Font Info:    Trying to load font information for T1+lmss on input line 6
-7.
+LaTeX Font Info:    Trying to load font information for T1+lmss on input line 7
+3.
 
 (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/t1lmss.fd
 File: t1lmss.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
@@ -975,24 +1023,15 @@ Package microtype Info: Loading generic protrusion settings for font family
 (./sections/introduction.tex [1
 
 {/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/loc
-al/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}]
+al/texlive/2026/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}] [2]
 LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 5
 1.
  (/usr/local/texlive/2026/texmf-dist/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
-) [2])
+))
 (./sections/related.tex [3{/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/l
-m/lm-ts1.enc}]) (./sections/design.tex [4]
-(/usr/local/texlive/2026/texmf-dist/tex/latex/lm/ot1lmr.fd)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/lm/omllmm.fd)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/lm/omslmsy.fd)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/lm/omxlmex.fd)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/amsfonts/umsa.fd)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/amsfonts/umsb.fd)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
-(./generated/tab_categories.tex) (./generated/tab_categories.tex)
-(./generated/tab_categories.tex
+m/lm-ts1.enc}]) (./sections/design.tex [4] (./generated/tab_categories.tex)
+(./generated/tab_categories.tex) (./generated/tab_categories.tex
 Underfull \hbox (badness 3657) in paragraph at lines 1--2
 \T1/lmtt/m/n/8 enc_stream \T1/lmr/m/n/8 (+20) (12), 
  []
@@ -1057,20 +1096,16 @@ Underfull \hbox (badness 1297) in paragraph at lines 10--34
 \T1/lmtt/m/n/8 spec_x25519_hkdf \T1/lmr/m/n/8 (+20) (3), 
  []
 
-[5] (./generated/tab_na.tex) (./generated/tab_na.tex) (./generated/tab_na.tex
+(./generated/tab_na.tex) (./generated/tab_na.tex) (./generated/tab_na.tex
 Underfull \hbox (badness 3058) in paragraph at lines 1--1
 \T1/lmtt/m/n/10 aes_kw\T1/lmr/m/n/10 (+20) , \T1/lmtt/m/n/10 rsa_oaep_sha256\T1
 /lmr/m/n/10 (+20) , 
  []
 
-) [6]
+) [5]
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <10.95> on input line 114.
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <8> on input line 114.
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 114.
- (./figures/pipeline.tex)) (./sections/acceptance.tex [7]
+ (./figures/pipeline.tex)) (./sections/acceptance.tex [6] [7]
 Underfull \hbox (badness 1337) in paragraph at lines 46--47
 []|\T1/lmtt/m/n/8 missing_integrity\T1/lmr/m/n/8 (+20) , 
  []
@@ -1350,13 +1385,13 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: 8E6FD646D19E65820CF0DD1DAE5E399D;6607.
  ) 
 Here is how much of TeX's memory you used:
- 29708 strings out of 468449
- 541592 string characters out of 5440368
- 1500995 words of memory out of 5000000
- 57632 multiletter control sequences out of 15000+600000
- 734877 words of font info for 280 fonts, out of 8000000 for 9000
+ 29726 strings out of 468449
+ 541870 string characters out of 5440368
+ 1502128 words of memory out of 5000000
+ 57644 multiletter control sequences out of 15000+600000
+ 739068 words of font info for 287 fonts, out of 8000000 for 9000
  319 hyphenation exceptions out of 8191
- 92i,12n,94p,1001b,2015s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 92i,13n,94p,1001b,2015s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/lo
 cal/texlive/2026/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/local/texliv
 e/2026/texmf-dist/fonts/type1/public/lm/lmbx8.pfb></usr/local/texlive/2026/texm
@@ -1377,10 +1412,10 @@ dist/fonts/type1/public/lm/lmsy7.pfb></usr/local/texlive/2026/texmf-dist/fonts/
 type1/public/lm/lmsy8.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/publi
 c/lm/lmtt10.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/lmtt8
 .pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/lm/lmtt9.pfb>
-Output written on main.pdf (42 pages, 669145 bytes).
+Output written on main.pdf (42 pages, 670476 bytes).
 PDF statistics:
  1007 PDF objects out of 1200 (max. 8388607)
  904 compressed objects within 10 object streams
  337 named destinations out of 1000 (max. 500000)
- 57669 words of extra memory for PDF output out of 61914 (max. 10000000)
+ 59717 words of extra memory for PDF output out of 61914 (max. 10000000)
 
