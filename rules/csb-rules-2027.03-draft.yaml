@@ -338,6 +338,9 @@ algorithm_rules:
     default: {label: known_broken, vuln: weak_cipher_suite, basis: [RFC7465, RFC9325, OWASP-TLS]}
   nonct_compare:
     default: {label: misuse, vuln: nonconstant_time_compare, basis: [OWASP-CSCS, OWASP-ASVS5]}
+    transport_security: ok
+    cert_validation: ok
+    content_integrity: ok
   hardcoded_secret:
     default: {label: misuse, vuln: hardcoded_key, basis: [OWASP-CSCS, OWASP-KMCS, OWASP-SECRETS]}
   static_iv:

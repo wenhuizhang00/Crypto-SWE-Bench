@@ -191,6 +191,39 @@ def cmd_agent(a):
     return 0
 
 
+def cmd_workspaces(a):
+    from . import workspaces as w
+    if a.action == "subset":
+        print("\n".join(w.subset(a.subset)))
+        return 0
+    if a.action == "prepare":
+        models = w.read_models(a.models or [])
+        if not models:
+            print("--models is required")
+            return 2
+        m = w.prepare(models, w.subset(a.subset), a.lang, Path(a.root), a.batch_size, a.mode)
+        n = sum(len(v["instances"]) for v in m["models"].values())
+        print(f"prepared {n} workspaces for {len(models)} models under {a.root} (manifest.json, batch-*.md per model)")
+        return 0
+    if a.action == "collect":
+        n = w.collect(Path(a.root), Path(a.out), w.read_models(a.models) if a.models else None)
+        print(f"collected {n} predictions into {a.out}")
+        return 0
+    if a.action == "retry":
+        for model in w.read_models(a.models or []):
+            bf = w.write_retry(Path(a.root), model, [Path(b) for b in a.batch])
+            print(f"{model}: {bf or 'nothing to retry'}")
+        return 0
+    rep = w.audit(Path(a.predictions))
+    print(f"{rep['patches']} patches; verbatim overlap with the reference solutions: median {rep['overlap_median']:.2f}, "
+          f"p95 {rep['overlap_p95']:.2f}, max {rep['overlap_max']:.2f}; flagged {len(rep['flagged'])}")
+    for r in rep["flagged"]:
+        print(f"  {r['model']:28s} {r['instance_id']:28s} overlap={r['overlap']:.2f} added={r['added']} telltale={r['telltale']}")
+    if a.json:
+        Path(a.json).write_text(json.dumps(rep, indent=1) + "\n")
+    return 1 if rep["flagged"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="csb", description="Crypto-SWE-Bench harness")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -263,6 +296,21 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--max-tokens", type=int, default=8000)
     s.add_argument("--track", default="core", choices=["core", "pqc-preview"], help="task catalog to draw tasks from")
     s.set_defaults(fn=cmd_agent)
+
+    s = sub.add_parser("workspaces", help="bring-your-own-agent runs: prepare workspaces, collect patches, audit them")
+    s.add_argument("action", choices=["subset", "prepare", "collect", "retry", "audit"])
+    s.add_argument("--batch", action="append", default=[], help="retry: batch files whose untouched workspaces to retry")
+    s.add_argument("--models", action="append", help="model id, or a file with one id per line (repeatable)")
+    s.add_argument("--subset", default="lite", help="lite (one task per core family), lite-pqc (one per preview family), "
+                                                   "full, pqc-preview, a task-id file, or several joined with '+'")
+    s.add_argument("--lang", default="python")
+    s.add_argument("--root", default="/tmp/csb-ws")
+    s.add_argument("--batch-size", type=int, default=0, help="tasks per batch file (default: all tasks in one batch)")
+    s.add_argument("--mode", choices=["docker", "local"], default="local")
+    s.add_argument("--out", default="runs/preds-workspaces.jsonl")
+    s.add_argument("--predictions")
+    s.add_argument("--json", help="write the audit report here")
+    s.set_defaults(fn=cmd_workspaces)
 
     a = p.parse_args(argv)
     return a.fn(a)

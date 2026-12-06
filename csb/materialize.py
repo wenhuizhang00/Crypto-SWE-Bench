@@ -17,7 +17,7 @@ from .codegen import Scaffold, camel, pascal
 from .families import get as get_family
 from .judge import legacy_files
 from .languages import applicability, registry
-from .rules import RuleSet
+from .rules import RuleSet, resolve_rules_path
 
 NAMING = {
     "python": "snake", "ruby": "snake", "php": "snake", "perl": "snake", "lua": "snake", "r": "snake", "julia": "snake",
@@ -43,6 +43,14 @@ def render_issue(task: dict, language: str) -> str:
 
 def instance_id(task_id: str, language: str) -> str:
     return f"{task_id}__{language}"
+
+
+def libraries(task: dict, lang: dict) -> dict:
+    """Pinned libraries an instance may use; preview-track tasks get the language's preview pins on top."""
+    deps = dict(lang.get("deps", {}))
+    if task.get("track", "core") != "core":
+        deps.update(lang.get("preview_deps", {}))
+    return deps
 
 
 def scaffold_for(task: dict, language: str, mode: str = "local") -> Scaffold:
@@ -71,10 +79,10 @@ def materialize(task: dict, language: str, dest: Path, mode: str = "docker", git
     lang = registry()["languages"][language]
     meta = {
         "instance_id": instance_id(task["id"], language), "task_id": task["id"], "category": task["category"],
-        "family": fam.id, "language": language, "round": registry()["round"], "rules_version": RuleSet.load().version,
+        "family": fam.id, "language": language, "round": registry()["round"], "rules_version": RuleSet.load(resolve_rules_path(task, fam, None)).version,
         "spec_mode": task["spec_mode"], "editable": scaffold.editable, "protected": scaffold.protected,
         "build": scaffold.build, "run": scaffold.run, "toolchain": lang["toolchain"], "image": lang["image"],
-        "allowed_libraries": lang.get("deps", {}),
+        "allowed_libraries": libraries(task, lang),
     }
     (dest / "csb.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
     (dest / "ISSUE.md").write_text(render_issue(task, language))
@@ -89,7 +97,7 @@ def materialize(task: dict, language: str, dest: Path, mode: str = "docker", git
 
 def readme(task: dict, language: str, scaffold: Scaffold, lang: dict) -> str:
     fam = get_family(task["family"])
-    libs = ", ".join(f"{k} {v}" for k, v in lang.get("deps", {}).items()) or "standard library only"
+    libs = ", ".join(f"{k} {v}" for k, v in libraries(task, lang).items()) or "standard library only"
     return f"""# {task['title']}
 
 This repository is one Crypto-SWE-Bench task instance (`{task['id']}`, {lang['name']}).

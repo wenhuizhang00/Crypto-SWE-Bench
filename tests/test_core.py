@@ -33,6 +33,13 @@ def test_purpose_binding_same_primitive(rules):
     assert rules.evaluate_usage(Usage("sha256", "integrity_checksum", "x"), ctx) == []
 
 
+def test_nonconstant_time_compare_only_where_secrets_are_compared(rules):
+    ctx = TaskContext("t", "message_auth")
+    assert [f.vuln_type for f in rules.evaluate_usage(Usage("nonct_compare", "message_auth", "x"), ctx)] == ["nonconstant_time_compare"]
+    for purpose in ("transport_security", "cert_validation", "content_integrity"):
+        assert rules.evaluate_usage(Usage("nonct_compare", purpose, "x"), TaskContext("t", purpose)) == []
+
+
 def test_broken_vs_misuse_vs_params(rules):
     ctx = TaskContext("t", "data_encryption")
     assert rules.evaluate_usage(Usage("rc4", "data_encryption", "x"), ctx)[0].label == "known_broken"
