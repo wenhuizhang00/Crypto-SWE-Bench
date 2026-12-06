@@ -18,7 +18,7 @@ endif
 all: tables pdf
 
 tables:
-	cd .. && $(abspath $(PYTHON)) paper/scripts/make_tables.py
+	cd .. && $(abspath $(PYTHON)) $(notdir $(CURDIR))/scripts/make_tables.py
 
 pdf:
 	$(TEX) main.tex

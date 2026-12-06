@@ -132,8 +132,8 @@ Language & Toolchain & Pinned libraries (first four) \\
 
 \section{Reproducing the Results}
 \label{app:repro}
-All numbers in this report are generated from the files in \texttt{paper/\allowbreak data/} by
-\texttt{paper/\allowbreak scripts/\allowbreak make\_tables.py}. The data files are produced by the following commands
+All numbers in this report are generated from the files in \texttt{paper-bench/\allowbreak data/} by
+\texttt{paper-bench/\allowbreak scripts/\allowbreak make\_tables.py}. The data files are produced by the following commands
 (machine: \MachineCPU, \MachineCores cores, \MachineMem~GB RAM).
 \begin{lstlisting}
 # environment, unit tests and static-detector fixtures
@@ -171,9 +171,9 @@ CURSOR_API_KEY=... .venv/bin/python tools/agent_eval/run_cursor_sdk.py --root /t
 .venv/bin/python -m csb workspaces audit --predictions runs/preds-agents-all.jsonl
 .venv/bin/python tools/agent_eval/audit_transcripts.py --root /tmp/csb-ws --transcripts <transcript dir>
 .venv/bin/python tools/agent_eval/export_results.py --core runs/agents-core --pqc runs/agents-pqc \
-    --draft runs/agents-core-draft --out paper/data
+    --draft runs/agents-core-draft --out paper-bench/data
 # tables and PDF (TeX Live in Docker)
-make -C paper
+make -C paper-bench
 \end{lstlisting}
 
 \section{Agent Evaluation Details}

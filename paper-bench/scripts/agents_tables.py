@@ -1,4 +1,4 @@
-"""Tables and macros for the agent evaluation (sections/agents.tex), from paper/data/agents_*.json.
+"""Tables and macros for the agent evaluation (sections/agents.tex), from paper-bench/data/agents_*.json.
 
 agents_instances.json comes from tools/agent_eval/export_results.py; agents_run.json records the run protocol and
 the audit results.

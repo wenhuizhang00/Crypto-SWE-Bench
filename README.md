@@ -238,7 +238,7 @@ templates/legacy/     starting code of legacy tasks (per variant where a family 
 tools/agent_eval/     model list, Cursor SDK runner, transcript audit, result export
 results/2026.12-lite/ agent evaluation: leaderboards (core, preview, core under the draft rules), all patches, audits, incidents, judge fixes
 docs/                 methodology.md, rules.md, rules-2027.03-draft.md, families.md, motivation.md (motivation and related work)
-paper/                LaTeX technical report (design and judge validation; make -C paper builds main.pdf)
+paper-bench/          LaTeX technical report (design, judge validation, agent evaluation; make -C paper-bench builds main.pdf)
 tests/                unit tests and static-detector fixtures
 ```
 

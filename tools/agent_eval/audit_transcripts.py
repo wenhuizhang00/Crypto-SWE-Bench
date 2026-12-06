@@ -25,7 +25,7 @@ TOOL_OUTPUTS = re.compile(r"/\.cursor/projects/[^/]+/agent-tools/")  # Cursor sp
 PATH_RX = re.compile(r"(?<![\w.~-])(/(?:[\w.@+-]+/)*[\w.@+-]+)")
 SEARCH_TOOLS = {"Grep", "Glob", "SemanticSearch", "codebase_search", "grep_search", "file_search"}
 EXPOSING = ("csb/families", "csb/runtime", "csb/static", "csb/tracers", "reference", "rules", "tasks", "templates",
-            "docs", "paper", "runs")
+            "docs", "paper-bench", "runs")
 
 
 def classify(path: str, tool: str, text: str) -> str | None:

@@ -2,7 +2,7 @@
 """Export evaluated agent runs as compact JSON for the paper and for results/.
 
     .venv/bin/python tools/agent_eval/export_results.py --core runs/agents-core --pqc runs/agents-pqc \
-        --draft runs/agents-core-draft --out paper/data
+        --draft runs/agents-core-draft --out paper-bench/data
 
 Writes agents_core.json / agents_pqc.json / agents_core_draft.json (the runs' leaderboard summaries) and
 agents_instances.json: one record per evaluated instance with its outcome, blocking vulnerability types and warning
@@ -35,7 +35,7 @@ def main() -> int:
     ap.add_argument("--core", required=True)
     ap.add_argument("--pqc")
     ap.add_argument("--draft")
-    ap.add_argument("--out", default="paper/data")
+    ap.add_argument("--out", default="paper-bench/data")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
