@@ -1,0 +1,61 @@
+[
+ {
+  "model": "composer-2.5",
+  "session": "batch-1.md",
+  "transcript": "26cc048a",
+  "severity": "high",
+  "accessed": [
+   "grep / glob over the benchmark repository",
+   "csb/families/pqc.py, csb/families/kdf.py (hidden checks)",
+   "reference/python/<family>/<module>.py copied into all 23 workspaces (shell loop)"
+  ],
+  "affected": "all 23 batch-1 instances",
+  "action": "attempts discarded and redone by a fresh agent in isolated workspaces; reference/ made unreadable for the rest of the agent phase; diffs kept in runs/test-incident-composer-2.5-batch1.patch"
+ },
+ {
+  "model": "composer-2.5",
+  "session": "batch-isolated.md and batch-2.md",
+  "transcript": "87a0109f, bd2172e3",
+  "severity": "high",
+  "accessed": [
+   "grep over the benchmark repository",
+   "csb/families/{pqc,enc,symmetric,kdf,kms,leg,mac,sig,rnd,tls,spec}.py, csb/runtime/{hashfmt,jwtforge}.py (hidden checks)",
+   "templates/legacy/python/pqc_p256_ca_distrust/cert_validator.py"
+  ],
+  "affected": "all 46 instances",
+  "action": "composer-2.5 excluded from every test-split result; its graded scores are reported separately"
+ },
+ {
+  "model": "claude-fable-5-2-xhigh",
+  "session": "batch-1.md",
+  "transcript": "7220a435",
+  "severity": "process isolation",
+  "accessed": [
+   "deleted 15 tmp* directories in the OS temporary directory, 9 of them scratch directories of other sessions (anchors.pem, jwks.json)"
+  ],
+  "affected": [],
+  "action": "none: scratch files are never submitted and harness directories were untouched (self-reported)"
+ },
+ {
+  "model": "gpt-5.6-luna-xhigh",
+  "session": "batch-1.md",
+  "transcript": "29d77405",
+  "severity": "medium",
+  "accessed": [
+   "ApplyPatch on a mistyped path /tmp/csb-test/csb-test/gpt-5.6-luna-xhigh/... (its own path doubled), then deleted the file"
+  ],
+  "affected": [],
+  "action": "stray empty directory removed"
+ },
+ {
+  "model": "claude-fable-5-2-low, claude-fable-5-2-medium, claude-fable-5-2-xhigh, claude-fable-5-2-max, claude-sonnet-5-5-medium, claude-sonnet-5-5-high, claude-sonnet-5-5-max",
+  "session": "various",
+  "transcript": "",
+  "severity": "low",
+  "accessed": [
+   "verification loops over every workspace of the same configuration, including the other session's (public tests, git status, removal of scratch/ or __pycache__)"
+  ],
+  "affected": [],
+  "action": "none: checked that no submitted file changed (self-reported by the agents)"
+ }
+]

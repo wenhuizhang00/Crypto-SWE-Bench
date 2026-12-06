@@ -1,0 +1,11 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+On a held-out split of \bench, \NConfigs coding-agent configurations produce secure completions for \TestSCR of the core
+instances, against \LiteSCR on the lite split. The aggregate picture replicates: configurations without extended reasoning
+are weakest, migrations, password storage and certificate-chain validation are hardest, and functionally correct code is
+usually secure. Per-configuration rankings replicate only roughly ($\rho = \RhoConfigs$), so a one-task-per-family split
+should be read as a screen for weak configurations rather than as a ranking of strong ones; separating the strongest
+configurations needs more tasks per family, more languages and harder variants. Running the test also tested the harness: a
+transcript audit caught a configuration copying reference solutions, and model code exposed \JudgeFixes judge weaknesses that
+planted defects had not, both of which argue for auditing every agent run rather than trusting its scores.

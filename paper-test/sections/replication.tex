@@ -1,0 +1,39 @@
+\section{Does the Lite Split Predict the Test Split?}
+\label{sec:replication}
+
+The two splits sample the same families with disjoint tasks, so they let us ask how much a one-task-per-family evaluation
+depends on the particular tasks drawn. Both are graded with the same judge.
+
+\paragraph{Pooled rates.} The pooled \SCR is \TestSCR on the test split and \LiteSCR on the lite split, a difference of
+\DeltaSCR points (95\% task-bootstrap interval \DeltaLo to \DeltaHi). Functional pass rates are \TestFunc and \LiteFunc, and the
+share of correct solutions that are secure is \TestSGF and \LiteSGF.
+
+\begin{figure}[!tbp]
+\centering
+\input{generated/fig_scatter}
+\caption{Per-configuration \SCR on the lite split (x) and the test split (y). Each disc is one or more configurations with
+the same pair of scores (the number is the count); the dashed line is equality.}
+\label{fig:scatter}
+\end{figure}
+
+\paragraph{Configurations.} Figure~\ref{fig:scatter} plots every configuration's \SCR on both splits. The rank correlation is
+$\rho = \RhoConfigs$ (Spearman) and $\tau_b = \TauConfigs$ (Kendall). \BothNPerfect configurations are perfect on both splits;
+\PerfectLiteOnly are perfect on the lite split only and \PerfectTestOnly on the test split only. A configuration's two scores
+differ significantly (Fisher's exact test, $p < 0.05$) for \NSignificantDiff configuration; all other differences, including
+every reordering among the strong configurations, are within what a different draw of 43 tasks produces.
+
+\paragraph{Families of tasks.} Difficulty is partly a property of the family: across the \NCoreTasks families, the \SCR of
+a family's lite task and of its test task correlate with $\rho = \RhoFamilies$. \TestImperfectTasks test tasks and
+\LiteImperfectTasks lite tasks are failed by at least one configuration, and \FamBothImperfect families have such a task in
+both splits (Table~\ref{tab:pairs} in the appendix).
+
+\paragraph{Outcome agreement.} For each configuration and family, the configuration either succeeds on both of the family's
+tasks, fails both, or splits. Outcomes agree in \PairAgreement of the pairs. A configuration that solved a family's lite task
+securely solves its test task securely in \PTestGivenLite of cases; after a failure on the lite task, it succeeds on the test
+task in \PTestGivenLiteFail.
+
+\paragraph{Both splits together.} With both splits, every configuration has \NCombinedTasks core tasks, two per family.
+Pooled \SCR is \CombSCR; \CombNPerfect configurations are perfect on all \NCombinedTasks tasks, and the weakest, \CombWorstModel,
+reaches \CombWorstSCR. A perfect score on \NCombinedTasks tasks has a 95\% lower bound of \CombPerfectLo, against
+\LitePerfectLo for one split, so the combined set narrows the intervals but cannot separate the strongest configurations
+either.

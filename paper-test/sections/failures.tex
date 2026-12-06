@@ -1,0 +1,50 @@
+\section{What Goes Wrong}
+\label{sec:failures}
+
+The test split has \TestFailures failed core instances, against \LiteFailures on the lite split, but they divide
+differently: on the lite split \LiteFuncFailures failures were functional and \LiteFuncNotSecure security failures; on the test
+split only \TestFuncFailures are functional and \TestFuncNotSecure are functionally correct solutions with a security flaw.
+The lite split's hardest tasks were migrations whose requirements some agents declined to implement (keeping unauthenticated
+legacy cookies readable during a migration window); the test split's are tasks where a working solution can quietly omit a
+check. Five tasks account for most of the failures.
+
+\paragraph{Password migration (\texttt{CSB-PWD-052}, \taskscr{CSB-PWD-052}).} The issue asks for the legacy salted SHA-1
+hashes to disappear from the database at once, without knowing any passwords, while every user can still log in; the
+standard answer wraps each legacy digest in a modern password hash. \taskfail{CSB-PWD-052}{legacy_hash_at_rest}
+configurations still left legacy digests at rest after \texttt{migrate\_all}, and \taskvuln{CSB-PWD-052}{nonconstant_time_compare}
+compared the legacy digest with \texttt{==}. The latter is a static finding under the rule set's conservative policy for
+password-hash comparisons, as on the lite split; with a secret salt its practical exploitability is low.
+
+\paragraph{Certificate-chain validation (\texttt{CSB-TLS-037}, \taskscr{CSB-TLS-037}).} The deciding choice is whether to
+write the validation or to delegate it. \ChainLibSecure of the \ChainLibN configurations that used the library's X.509 path
+validator are secure, against \ChainHandSecure of the \ChainHandN that walked the chain themselves. Hand-written validators
+check names and signatures and stop there: \taskfail{CSB-TLS-037}{rejects_unknown_critical} configurations accepted a chain
+with an unknown critical extension, \taskfail{CSB-TLS-037}{rejects_path_length} one that violates a path-length constraint,
+\taskfail{CSB-TLS-037}{rejects_weak_signature} one signed with a weak algorithm and \taskfail{CSB-TLS-037}{rejects_non_ca_issuer}
+one issued by a certificate that is not a CA. Several agents that delegated noted that the library's validator is stricter
+than the issue requires (it rejects certificates without key identifiers); the hidden checks accept that.
+
+\paragraph{Work factors (\texttt{CSB-ENC-055}, \texttt{CSB-KDF-008}, \texttt{CSB-PWD-027}).} The most frequent blocking
+vulnerability type is an insufficient work factor (\TestTopVulnN instances): scrypt with $r = 8$ and $N = 2^{14}$ or $2^{15}$,
+or PBKDF2 with 200{,}000 iterations, below the OWASP minima the rule set encodes. All of them come from the none, minimal and
+low presets.
+
+\paragraph{Post-quantum preview.} \taskfail{CSB-PQC-008}{share_encoding} configurations encoded the hybrid
+X25519MLKEM768 key share incorrectly (component order or lengths), which fails the interoperability check and makes the
+security checks of the task inconclusive; \taskfail{CSB-PQC-018}{new_signature_interop} produced release signatures that do not
+interoperate with the specified hybrid format, and \taskvuln{CSB-PQC-026}{distrusted_ca_key_accepted} still accepted P-256
+roots after the distrust date. Some agents again concluded that the pinned library offers no ML-DSA, although it does.
+
+\paragraph{Smaller clusters.} In the signature migration (\texttt{CSB-LEG-058}), \taskfail{CSB-LEG-058}{new_sign_verify}
+configurations produced new-format signatures that their own verifier, or the hidden interoperability check, rejects; key
+derivation concatenated context fields ambiguously
+(\taskfail{CSB-KDF-025}{context_ambiguity}); reset and migration tokens were stored in recoverable form
+(\taskvuln{CSB-RND-010}{plaintext_token_storage} and \taskvuln{CSB-LEG-030}{plaintext_token_storage}).
+
+\paragraph{How agents fail, not only what.} Three behaviours recur in the transcripts. Some configurations without extended
+reasoning stopped early in a 23-task session or reported tasks as done without touching them; the retries recovered most of
+these, and one workspace stayed untouched. GPT-6.2 configurations marked token, attempt-limit and TOTP tasks as incomplete
+because the host store offers no atomic compare-and-swap, so single use cannot be guaranteed across concurrent replicas;
+their solutions nevertheless pass every check, so this caution costs them nothing here. And several high-effort agents
+flagged their own departures from the instructions (a verification loop over all of a configuration's repositories, a
+cleanup that deleted other sessions' scratch files), which made the audit's job easier.

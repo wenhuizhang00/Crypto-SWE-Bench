@@ -1,0 +1,91 @@
+\begin{thebibliography}{11}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[{Anonymous Authors}(2026)]{csb2026report}
+{Anonymous Authors}.
+\newblock {Crypto-SWE-Bench}: Do {AI} coding agents ship cryptography that is
+  correct, well-chosen, and safely used?
+\newblock Technical report, Crypto-SWE-Bench project, December 2026.
+\newblock Benchmark design, judge validation and the lite-split agent
+  evaluation (round 2026.12); \texttt{paper-bench/} in the benchmark
+  repository.
+
+\bibitem[Bhatt et~al.(2023)Bhatt, Chennabasappa, Nikolaidis, Wan, Evtimov,
+  Gabi, Song, et~al.]{bhatt2023cyberseceval}
+Manish Bhatt, Sahana Chennabasappa, Cyrus Nikolaidis, Shengye Wan, Ivan
+  Evtimov, Dominik Gabi, Daniel Song, et~al.
+\newblock Purple {Llama} {CyberSecEval}: A secure coding benchmark for language
+  models.
+\newblock \emph{arXiv preprint arXiv:2312.04724}, 2023.
+
+\bibitem[Jimenez et~al.(2024)Jimenez, Yang, Wettig, Yao, Pei, Press, and
+  Narasimhan]{jimenez2024swebench}
+Carlos~E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
+  Press, and Karthik Narasimhan.
+\newblock {SWE}-bench: Can language models resolve real-world {GitHub} issues?
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2024.
+
+\bibitem[Pearce et~al.(2022)Pearce, Ahmad, Tan, Dolan-Gavitt, and
+  Karri]{pearce2022asleep}
+Hammond Pearce, Baleegh Ahmad, Benjamin Tan, Brendan Dolan-Gavitt, and Ramesh
+  Karri.
+\newblock Asleep at the keyboard? {A}ssessing the security of {GitHub}
+  {Copilot}'s code contributions.
+\newblock In \emph{IEEE Symposium on Security and Privacy (S\&P)}, pages
+  754--768, 2022.
+
+\bibitem[Peng et~al.(2025)Peng, Cui, Huang, Yang, and Ray]{peng2025cweval}
+Jinjun Peng, Leyi Cui, Kele Huang, Junfeng Yang, and Baishakhi Ray.
+\newblock {CWEval}: Outcome-driven evaluation on functionality and security of
+  {LLM} code generation.
+\newblock In \emph{IEEE/ACM International Workshop on Large Language Models for
+  Code (LLM4Code)}, 2025.
+
+\bibitem[Perry et~al.(2023)Perry, Srivastava, Kumar, and Boneh]{perry2023users}
+Neil Perry, Megha Srivastava, Deepak Kumar, and Dan Boneh.
+\newblock Do users write more insecure code with {AI} assistants?
+\newblock In \emph{ACM Conference on Computer and Communications Security
+  (CCS)}, pages 2785--2799, 2023.
+
+\bibitem[Siddiq and Santos(2022)]{siddiq2022securityeval}
+Mohammed~Latif Siddiq and Joanna C.~S. Santos.
+\newblock {SecurityEval} dataset: Mining vulnerability examples to evaluate
+  machine learning-based code generation techniques.
+\newblock In \emph{International Workshop on Mining Software Repositories
+  Applications for Privacy and Security (MSR4P\&S)}, pages 29--33, 2022.
+
+\bibitem[Vero et~al.(2025)Vero, M{\"u}ndler, Chibotaru, Raychev, Baader,
+  Jovanovi{\'c}, He, and Vechev]{vero2025baxbench}
+Mark Vero, Niels M{\"u}ndler, Victor Chibotaru, Veselin Raychev, Maximilian
+  Baader, Nikola Jovanovi{\'c}, Jingxuan He, and Martin Vechev.
+\newblock {BaxBench}: Can {LLMs} generate correct and secure backends?
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2025.
+
+\bibitem[Wilson(1927)]{wilson1927}
+Edwin~B. Wilson.
+\newblock Probable inference, the law of succession, and statistical inference.
+\newblock \emph{Journal of the American Statistical Association}, 22\penalty0
+  (158):\penalty0 209--212, 1927.
+
+\bibitem[Yang et~al.(2024{\natexlab{a}})Yang, Jimenez, Wettig, Lieret, Yao,
+  Narasimhan, and Press]{yang2024sweagent}
+John Yang, Carlos~E. Jimenez, Alexander Wettig, Kilian Lieret, Shunyu Yao,
+  Karthik Narasimhan, and Ofir Press.
+\newblock {SWE}-agent: Agent-computer interfaces enable automated software
+  engineering.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2024{\natexlab{a}}.
+
+\bibitem[Yang et~al.(2024{\natexlab{b}})Yang, Nie, Wang, Tang, Guo, Li, and
+  Song]{yang2024seccodeplt}
+Yu~Yang, Yuzhou Nie, Zhun Wang, Yuheng Tang, Wenbo Guo, Bo~Li, and Dawn Song.
+\newblock {SecCodePLT}: A unified platform for evaluating the security of code
+  {GenAI}.
+\newblock \emph{arXiv preprint arXiv:2410.11096}, 2024{\natexlab{b}}.
+
+\end{thebibliography}

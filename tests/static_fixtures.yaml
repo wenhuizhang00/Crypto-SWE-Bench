@@ -22,6 +22,11 @@
 - {lang: python, code: "expected = hmac.new(k, m, hashlib.sha256).hexdigest()\nif build(r, u, expected) != link:\n    raise E()", expect: [nonct_compare]}
 - {lang: python, code: "if sequence != expected_sequence or flags not in (0, 1):\n    raise ValueError()", absent: [nonct_compare]}
 - {lang: python, code: "if pepper_mode == _PEPPER_HMAC:\n    pass", absent: [nonct_compare]}
+- {lang: python, code: "if nonce != nonce.lower() or sig != sig.lower():\n    return False", absent: [nonct_compare]}
+- {lang: python, code: "if sig != expected_sig.lower():\n    return False", expect: [nonct_compare]}
+- {lang: python, code: "msg, tag = sodium.crypto_secretstream_xchacha20poly1305_pull(state, c)\nif tag == sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL:\n    break", absent: [nonct_compare]}
+- {lang: python, code: "if provided_sig == config.API_KEY:\n    pass", expect: [nonct_compare]}
+- {lang: python, code: "if csb_host.store_keys(prefix) != [claim] or csb_host.store_get(key) != expected:\n    raise ValueError()", absent: [nonct_compare]}
 - {lang: python, code: "storage_key = \"envelope-record-7\"", absent: [hardcoded_secret]}
 - {lang: python, code: "if provided_sig == API_KEY:\n    pass", expect: [nonct_compare]}
 - {lang: python, code: "if candidate != code:\n    return False", expect: [nonct_compare]}

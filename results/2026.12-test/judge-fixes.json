@@ -1,0 +1,26 @@
+[
+ {
+  "found_by": "Preliminary grading (31 configurations, first sessions)",
+  "component": "Static analysis",
+  "change": "comparison heuristic ignores a value compared with a normalized form of itself (a format check of the input)",
+  "example": "if nonce != nonce.lower() or sig != sig.lower(): return False"
+ },
+ {
+  "found_by": "Preliminary grading (31 configurations, first sessions)",
+  "component": "Hidden checks",
+  "change": "mac_request_signing: the clock-skew and replay checks sign requests of their own; they reused the request of the round-trip check, so a correct verifier without nonces, which rejects every repeated Authorization header, failed them",
+  "example": "HMAC over timestamp, method, path and body with a persistent replay cache keyed by the header"
+ },
+ {
+  "found_by": "Manual review of static-only verdicts (58 configurations)",
+  "component": "Static analysis",
+  "change": "comparison heuristic ignores library constants whose name has a lower-case prefix (secret-like names such as config.API_KEY still count) and comparisons with a value read from host storage (a re-read of server state; stored secrets are judged by the storage probes)",
+  "example": "tag == sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL; csb_host.store_get(key) != expected"
+ },
+ {
+  "found_by": "Determinism check (every core patch graded twice)",
+  "component": "Hidden checks",
+  "change": "leg_cipher_migration: with a cut-over, the tamper probe attacks new-format records with legacy reads switched off; a corrupted binary header that fell through to the unauthenticated legacy decoder was flagged only when the random ciphertext happened to decode, while the reference's text prefix was never corrupted",
+  "example": "MAGIC || nonce || AES-GCM records, with any record lacking MAGIC read as a legacy RC4 record"
+ }
+]

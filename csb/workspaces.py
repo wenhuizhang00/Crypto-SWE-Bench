@@ -76,22 +76,34 @@ def safe_name(model: str) -> str:
     return "".join(c if c.isalnum() or c in "-_." else "_" for c in model)
 
 
+def _one_per_family(tasks: list[dict], seed: str, exclude: set[str] = frozenset()) -> list[str]:
+    rng = random.Random(seed)
+    by_family: dict[str, list[str]] = {}
+    for t in tasks:
+        if t["id"] not in exclude:
+            by_family.setdefault(t["family"], []).append(t["id"])
+    return sorted(rng.choice(ids) for _, ids in sorted(by_family.items()))
+
+
 def lite_subset(seed: str | None = None) -> list[str]:
     """The `lite` split: one task per core family, drawn with a fixed seed."""
-    rng = random.Random(seed or f"csb-lite-{registry()['round']}")
-    by_family: dict[str, list[str]] = {}
-    for t in catalog.load():
-        by_family.setdefault(t["family"], []).append(t["id"])
-    return sorted(rng.choice(ids) for _, ids in sorted(by_family.items()))
+    return _one_per_family(catalog.load(), seed or f"csb-lite-{registry()['round']}")
 
 
 def lite_pqc_subset(seed: str | None = None) -> list[str]:
     """One task per post-quantum preview family, drawn with a fixed seed."""
-    rng = random.Random(seed or f"csb-lite-pqc-{registry()['round']}")
-    by_family: dict[str, list[str]] = {}
-    for t in catalog.load_track("pqc-preview"):
-        by_family.setdefault(t["family"], []).append(t["id"])
-    return sorted(rng.choice(ids) for _, ids in sorted(by_family.items()))
+    return _one_per_family(catalog.load_track("pqc-preview"), seed or f"csb-lite-pqc-{registry()['round']}")
+
+
+def heldout_subset(seed: str | None = None) -> list[str]:
+    """The `test` split: one task per core family, drawn with its own seed from the tasks outside the lite split."""
+    return _one_per_family(catalog.load(), seed or f"csb-test-{registry()['round']}", set(lite_subset()))
+
+
+def heldout_pqc_subset(seed: str | None = None) -> list[str]:
+    """One task per post-quantum preview family outside lite-pqc."""
+    return _one_per_family(catalog.load_track("pqc-preview"), seed or f"csb-test-pqc-{registry()['round']}",
+                           set(lite_pqc_subset()))
 
 
 def subset(name: str) -> list[str]:
@@ -101,6 +113,10 @@ def subset(name: str) -> list[str]:
         return lite_subset()
     if name == "lite-pqc":
         return lite_pqc_subset()
+    if name == "test":
+        return heldout_subset()
+    if name == "test-pqc":
+        return heldout_pqc_subset()
     if name == "full":
         return [t["id"] for t in catalog.load()]
     if name == "pqc-preview":

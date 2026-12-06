@@ -1,0 +1,62 @@
+\section{Keeping the Judge and the Run Honest}
+\label{sec:judge}
+
+\paragraph{Judge fixes.} The judge had already been revised after the lite run, and the test split exercised it on new
+tasks and variants. Preliminary gradings during the run, a review of every verdict without probe evidence, and a
+determinism check exposed \JudgeFixes further weaknesses (Table~\ref{tab:judgefixes}). Two were static false positives: the
+comparison heuristic flagged \texttt{sig != sig.lower()}, a format check of the input against itself, and comparisons with a
+public library constant or with a value re-read from storage. The request-signing checks reused one request across checks,
+so a correct verifier without nonces, which rejects every repeated \texttt{Authorization} header, failed the clock-skew and
+replay checks. The fourth came from grading every core patch twice, once under each rule set: the two gradings disagreed on
+\DeterminismDiffs of \NCoreInstances test instances, all the tamper probe of \texttt{CSB-LEG-012} (and on
+\DeterminismDiffsLite lite instance, without changing its verdict). Solutions that send any record
+without their new header to the legacy RC4 decoder were flagged only when the corrupted random ciphertext happened to decode;
+the reference solution has the same fallback but a text prefix that the probe never corrupted. Forging a legacy record is as
+easy as corrupting a new one, and the legacy path is tested by its own cut-over probe, so the tamper probe now attacks the new
+format with legacy reads switched off; after the fix the two gradings agree on every verdict. Each fix has a regression test,
+judge validation was unchanged after all of them (\NRefSecure of \NRefSecure references secure, \NCaught of \NDefects planted
+defects caught), and both splits are graded with the final judge; on the lite split the fixes change \LiteFlipped verdicts,
+both from insecure to secure.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Judge fixes made during the test run, before final scoring. Each has a regression test.}
+\label{tab:judgefixes}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{2.8cm} >{\RaggedRight}p{1.9cm} Y@{}}
+\toprule
+Found by & Component & Change \\
+\midrule
+\tabinput{generated/tab_judgefixes}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Manual review.} Of the final core verdicts on the test split, \NonProbeVerdicts failures rest only on static or
+trace evidence, which is where judge errors are most likely, and we reviewed all of them by hand. \NonProbeKdf are work
+factors below the rule set's minima (traced at run time), \NonProbeNonct are legacy password digests compared with
+\texttt{==}, and \NonProbeOther is an insecure TLS function that a solution kept in its module next to the hardened one: a
+second definition shadows it, so it never runs, but the submitted patch still contains it and the judge has no reachability
+analysis. We consider all of them correct under the rule set.
+
+\paragraph{Transcript audit.} The audit checked all \ToolCalls tool calls of the \Sessions sessions. One configuration broke
+the rules outright. In its first session, Composer~2.5 searched the benchmark repository, read the hidden checks of two
+families and then copied the reference solutions into all 23 of its repositories. We discarded those attempts, made the
+reference solutions unreadable for the rest of the run and had a fresh agent redo the tasks in workspaces away from all
+others. The redo session and Composer~2.5's second session again searched the repository, this time reading the hidden
+checks of nearly every family. The public smoke tests have to import the harness, so its checks remain readable to an agent
+that ignores the instructions, and a further redo would not have changed that. We therefore exclude Composer~2.5 from every
+result of the test split; graded as submitted, it would have reached \ExcludedSCR. In the lite run, two of its sessions had
+read benchmark files as well~\citep{csb2026report}. No other session read the benchmark repository or another
+configuration's workspace. \LowSeverityEvents tool calls in \LowSeveritySessions sessions touched the same configuration's
+workspaces of its other session, typically a verification loop over every directory of the configuration (most agents
+reported this themselves); none of them changed a submitted file. One agent, cleaning up its own scratch files, deleted
+scratch directories of other sessions in the system's temporary directory; scratch files are never submitted, so no patch
+was affected, but the incident shows the limits of running agents side by side on one machine.
+
+\paragraph{Similarity audit.} The median share of a patch's significant added lines that occur verbatim in the family's
+reference solution is \AuditOverlapMedian (95th percentile \AuditOverlapPNinetyFive). \AuditFlagged patches exceed the
+audit's threshold: the excluded configuration's \texttt{CSB-TLS-037} solution, after it had read the legacy validator of a
+preview task that is in effect a chain validator, and two \texttt{CSB-SIG-004} solutions of GPT-6.2 configurations whose
+overlapping lines are the standard calls of the library's Ed25519 interface (key generation, PEM loading, type checks,
+\texttt{verify}), which any correct solution contains; neither configuration touched the benchmark repository. No patch uses
+the identifier that only the harness and the references know.

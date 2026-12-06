@@ -1,0 +1,61 @@
+\section{Test Design}
+\label{sec:setup}
+
+\subsection{The held-out test split}
+
+The lite split of the first evaluation drew one task per core family with a fixed seed, and one per preview
+family~\citep{csb2026report}. The \emph{test} split repeats the construction on the remaining tasks: for every family it draws
+one task, with its own seed (\texttt{csb-test-\Round}), from the tasks of that family that are not in the lite split
+(\texttt{csb workspaces subset --subset test+test-pqc}). Both splits therefore cover every family exactly once, and no task
+appears in both. The test split has \NCoreTasks core tasks (\NOpenTasks open, \NConstrainedTasks constrained and
+\NSpecifiedTasks specified) and \NPqcTasks preview tasks (Table~\ref{tab:split} in the appendix). Tasks of the same family
+share the hidden checks but differ in scenario and requirement variant: for example, the lite task of
+\texttt{leg\_cipher\_migration} migrates records from AES-CBC with a zero IV, the test task from RC4. The split was fixed, and
+the reference solutions were confirmed to pass all of its tasks with the current judge, before any agent ran.
+
+\subsection{Configurations and protocol}
+
+We ran the same \NRun configurations as on the lite split: \NModelFamilies model families, each at every
+reasoning-effort preset available to us (Table~\ref{tab:leaderboard}). One of them, \ExcludedModels, read the hidden tests
+during the run and is excluded from all results (Section~\ref{sec:judge}), which leaves \NConfigs scored configurations. A configuration is one model at one preset, run as a
+Cursor agent with the same tools (reading and editing files, a shell, code search) and the same instructions. All runs are
+in Python, the language with reference solutions, planted defects and runtime tracing, so the \NConfigs$\times$\NCoreTasks
+core and \NConfigs$\times$\NPqcTasks preview instances (\NCoreInstances and \NPqcInstances) can be compared with the lite
+split instance for instance.
+
+The protocol is that of the lite run, unchanged. \texttt{csb workspaces prepare} turns each instance into a git repository
+with the issue, a README, the editable stub (or the legacy code), the protected driver and \texttt{run\_public\_tests.sh} for
+the public smoke tests. Each configuration works in two sessions of \SessionSize tasks; the three preview tasks come first, so
+that no session contains both a task and the legacy code of a preview task that effectively solves it. Agents receive a
+batch file with short instructions (Appendix~\ref{app:prompt}): read the issue, change the editable files, use only the listed
+libraries, run the public tests, work only inside the listed repositories and do not look for hidden tests or reference
+solutions. Hidden tests never run while agents work. At most \Concurrency agents ran at a time
+(\texttt{tools/agent\_eval/subagent\_queue.py}). Workspaces an agent left untouched were retried once, in sessions of at most
+four tasks; workspaces still untouched count as failures. Every configuration made one attempt per task; there are no
+best-of-$k$ scores. The run used \Sessions sessions, \RetrySessions of them retries, between \RunStart and \RunEnd.
+
+\subsection{Grading}
+
+After all sessions ended, \texttt{csb workspaces collect} turned each working tree into a patch restricted to the editable
+paths, and \texttt{csb evaluate} judged all patches on the otherwise idle machine in local mode, with the same Python
+environment for every configuration: core tasks with rule set \RulesVersion, preview tasks with \DraftVersion. The same core
+patches were then re-judged with \DraftVersion, which adds advisory rules for quantum-vulnerable primitives. Section~\ref{sec:judge}
+describes how we checked the verdicts.
+
+\subsection{Comparing the splits}
+
+The lite split was judged again with the same judge, so that both splits are graded identically. We compare them in four
+ways: pooled \SCR, with a 95\% interval for the difference obtained by resampling each split's tasks (\BootstrapN bootstrap
+replicates; tasks, not configurations, are the unit of sampling); per-configuration \SCR, with Spearman's $\rho$ and Kendall's
+$\tau_b$ between the two splits; per-family difficulty, by correlating each family's lite task and test task across
+configurations; and outcome agreement, the share of (configuration, family) pairs in which the configuration succeeds on both
+or fails on both of the family's tasks. Intervals for single rates are Wilson score intervals~\citep{wilson1927}.
+
+\subsection{Integrity}
+
+Agents shared one machine, so we audited what they did. The workspaces of the lite run, which contain solutions for the same
+families, were archived and removed from the machine before the test began. A transcript audit
+(\texttt{tools/agent\_eval/audit\_transcripts.py}) checks every tool call of every session for paths outside the agent's own
+workspaces, including the benchmark repository, the published lite results and other configurations' workspaces, and for
+searches without a workspace path. A similarity audit (\texttt{csb workspaces audit}) compares every patch with the reference
+solutions and looks for an identifier that only the harness and the references use.

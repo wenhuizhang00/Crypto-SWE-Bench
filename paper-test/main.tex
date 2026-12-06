@@ -1,0 +1,75 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,longtable,array,colortbl}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{xspace}
+\xspaceaddexceptions{]}
+\usepackage{ragged2e}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!35!black,urlcolor=blue!60!black]{hyperref}
+
+\definecolor{csbblue}{HTML}{3B6EA8}
+\definecolor{csborange}{HTML}{D9822B}
+\definecolor{csbgray}{HTML}{9A9A9A}
+\definecolor{csbbg}{HTML}{F3F6FA}
+
+\lstset{basicstyle=\ttfamily\footnotesize,columns=fullflexible,breaklines=true,frame=single,framerule=0.3pt,
+        rulecolor=\color{black!30},backgroundcolor=\color{csbbg},xleftmargin=2pt,xrightmargin=2pt,aboveskip=6pt,belowskip=6pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setlist{nosep,leftmargin=*}
+\renewcommand{\arraystretch}{1.12}
+
+\input{generated/macros}
+% Table bodies use the primitive \input: the kernel's \input runs file hooks at end of file, which would start a new
+% alignment row and break a following \bottomrule.
+\makeatletter
+\newcommand{\tabinput}[1]{\@@input #1.tex }
+\makeatother
+\newcommand{\bench}{Crypto-SWE-Bench\xspace}
+\newcommand{\SCR}{SCR\xspace}
+\newcommand{\lbl}[1]{\textsf{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+
+\title{Testing Coding Agents on Held-Out Cryptographic Tasks:\\ \NRun Agent Configurations on the
+\bench Test Split}
+\author{Anonymous Authors\\[2pt]\small Evaluation report --- round \Round}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/benchmark}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/judge}
+\input{sections/replication}
+\input{sections/failures}
+\input{sections/validity}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

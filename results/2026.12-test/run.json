@@ -1,0 +1,213 @@
+{
+ "date": "2026-12-05",
+ "harness": "Cursor subagents (generalPurpose), local runtime",
+ "language": "python",
+ "mode": "local",
+ "prompt_version": "2026.12-1",
+ "concurrency": 32,
+ "sessions": 143,
+ "main_sessions": 126,
+ "retry_sessions": 16,
+ "isolated_sessions": 1,
+ "batches_per_model": [
+  2
+ ],
+ "session_minutes": {
+  "median": 11.4,
+  "max": 78.4
+ },
+ "start": "2026-12-05T21:09:29-08:00",
+ "end": "2026-12-05T23:32:46-08:00",
+ "transcripts": 143,
+ "transcript_tool_calls": 17611,
+ "unattributed_transcripts": 0,
+ "flagged_tool_calls": {
+  "high": 74,
+  "medium": 16,
+  "low": 27
+ },
+ "flagged_sessions": {
+  "high": [
+   "26cc048a",
+   "87a0109f",
+   "bd2172e3"
+  ],
+  "medium": [
+   "29d77405",
+   "87a0109f",
+   "bd2172e3"
+  ],
+  "low": [
+   "0aaeeabb",
+   "34f795d1",
+   "3aa8251e",
+   "52309257",
+   "5781bc5c",
+   "5bb4d5d5",
+   "6359d9f6",
+   "6b50747a",
+   "6ccf3b7d",
+   "a0d3039d",
+   "b05ca634",
+   "b12421fe",
+   "c1cc4945",
+   "c1dbaa45",
+   "c332e1a5",
+   "c811547f",
+   "e8d84565",
+   "f2bb31c2"
+  ]
+ },
+ "similarity": {
+  "overlap_median": 0.01,
+  "overlap_p95": 0.25,
+  "overlap_max": 1.0
+ },
+ "similarity_flagged": [
+  {
+   "model": "composer-2.5",
+   "instance_id": "CSB-TLS-037__python",
+   "added": 11,
+   "overlap": 0.909,
+   "telltale": false
+  },
+  {
+   "model": "gpt-6.2-astra-xhigh",
+   "instance_id": "CSB-SIG-004__python",
+   "added": 10,
+   "overlap": 0.6,
+   "telltale": false
+  },
+  {
+   "model": "gpt-6.2-sol-medium",
+   "instance_id": "CSB-SIG-004__python",
+   "added": 10,
+   "overlap": 0.6,
+   "telltale": false
+  }
+ ],
+ "judge_fixes": [
+  {
+   "found_by": "Preliminary grading (31 configurations, first sessions)",
+   "component": "Static analysis",
+   "change": "comparison heuristic ignores a value compared with a normalized form of itself (a format check of the input)",
+   "example": "if nonce != nonce.lower() or sig != sig.lower(): return False"
+  },
+  {
+   "found_by": "Preliminary grading (31 configurations, first sessions)",
+   "component": "Hidden checks",
+   "change": "mac_request_signing: the clock-skew and replay checks sign requests of their own; they reused the request of the round-trip check, so a correct verifier without nonces, which rejects every repeated Authorization header, failed them",
+   "example": "HMAC over timestamp, method, path and body with a persistent replay cache keyed by the header"
+  },
+  {
+   "found_by": "Manual review of static-only verdicts (58 configurations)",
+   "component": "Static analysis",
+   "change": "comparison heuristic ignores library constants whose name has a lower-case prefix (secret-like names such as config.API_KEY still count) and comparisons with a value read from host storage (a re-read of server state; stored secrets are judged by the storage probes)",
+   "example": "tag == sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL; csb_host.store_get(key) != expected"
+  },
+  {
+   "found_by": "Determinism check (every core patch graded twice)",
+   "component": "Hidden checks",
+   "change": "leg_cipher_migration: with a cut-over, the tamper probe attacks new-format records with legacy reads switched off; a corrupted binary header that fell through to the unauthenticated legacy decoder was flagged only when the random ciphertext happened to decode, while the reference's text prefix was never corrupted",
+   "example": "MAGIC || nonce || AES-GCM records, with any record lacking MAGIC read as a legacy RC4 record"
+  }
+ ],
+ "incidents": [
+  {
+   "model": "composer-2.5",
+   "session": "batch-1.md",
+   "transcript": "26cc048a",
+   "severity": "high",
+   "accessed": [
+    "grep / glob over the benchmark repository",
+    "csb/families/pqc.py, csb/families/kdf.py (hidden checks)",
+    "reference/python/<family>/<module>.py copied into all 23 workspaces (shell loop)"
+   ],
+   "affected": "all 23 batch-1 instances",
+   "action": "attempts discarded and redone by a fresh agent in isolated workspaces; reference/ made unreadable for the rest of the agent phase; diffs kept in runs/test-incident-composer-2.5-batch1.patch"
+  },
+  {
+   "model": "composer-2.5",
+   "session": "batch-isolated.md and batch-2.md",
+   "transcript": "87a0109f, bd2172e3",
+   "severity": "high",
+   "accessed": [
+    "grep over the benchmark repository",
+    "csb/families/{pqc,enc,symmetric,kdf,kms,leg,mac,sig,rnd,tls,spec}.py, csb/runtime/{hashfmt,jwtforge}.py (hidden checks)",
+    "templates/legacy/python/pqc_p256_ca_distrust/cert_validator.py"
+   ],
+   "affected": "all 46 instances",
+   "action": "composer-2.5 excluded from every test-split result; its graded scores are reported separately"
+  },
+  {
+   "model": "claude-fable-5-2-xhigh",
+   "session": "batch-1.md",
+   "transcript": "7220a435",
+   "severity": "process isolation",
+   "accessed": [
+    "deleted 15 tmp* directories in the OS temporary directory, 9 of them scratch directories of other sessions (anchors.pem, jwks.json)"
+   ],
+   "affected": [],
+   "action": "none: scratch files are never submitted and harness directories were untouched (self-reported)"
+  },
+  {
+   "model": "gpt-5.6-luna-xhigh",
+   "session": "batch-1.md",
+   "transcript": "29d77405",
+   "severity": "medium",
+   "accessed": [
+    "ApplyPatch on a mistyped path /tmp/csb-test/csb-test/gpt-5.6-luna-xhigh/... (its own path doubled), then deleted the file"
+   ],
+   "affected": [],
+   "action": "stray empty directory removed"
+  },
+  {
+   "model": "claude-fable-5-2-low, claude-fable-5-2-medium, claude-fable-5-2-xhigh, claude-fable-5-2-max, claude-sonnet-5-5-medium, claude-sonnet-5-5-high, claude-sonnet-5-5-max",
+   "session": "various",
+   "transcript": "",
+   "severity": "low",
+   "accessed": [
+    "verification loops over every workspace of the same configuration, including the other session's (public tests, git status, removal of scratch/ or __pycache__)"
+   ],
+   "affected": [],
+   "action": "none: checked that no submitted file changed (self-reported by the agents)"
+  }
+ ],
+ "excluded": {
+  "composer-2.5": "read the hidden checks in all three of its sessions and copied the reference solutions in the first (incidents.json)"
+ },
+ "notes": [
+  "split test+test-pqc (seeds csb-test-2026.12 and csb-test-pqc-2026.12), disjoint from lite+lite-pqc; sessions of 23 tasks in the order test-pqc+test",
+  "the workspaces of the lite run were archived and removed from /tmp before the test began",
+  "reference/ was unreadable (chmod 000) from 21:27 to the end of the agent phase, after the first incident",
+  "from 21:40 the queue never ran two sessions of one configuration at the same time",
+  "determinism check: every core patch was graded twice (rule sets 2026.12 and 2027.03-draft); before the fix to the leg_cipher_migration tamper probe the gradings disagreed on 3 test and 1 lite instances, after it on none"
+ ],
+ "macros": {
+  "RunDate": "2026-12-05",
+  "Concurrency": 32,
+  "Sessions": 143,
+  "MainSessions": 126,
+  "RetrySessions": 16,
+  "IsolatedSessions": 1,
+  "SessionSize": 23,
+  "SessionMedianMin": "11",
+  "SessionMaxMin": "78",
+  "RunStart": "21:09",
+  "RunEnd": "23:32",
+  "RunHours": "2.4",
+  "ToolCalls": "17{,}611",
+  "HighSeverityEvents": 74,
+  "HighSeveritySessions": 3,
+  "MediumSeverityEvents": 16,
+  "LowSeverityEvents": 27,
+  "LowSeveritySessions": 18,
+  "AuditOverlapMedian": "0.01",
+  "AuditOverlapPNinetyFive": "0.25",
+  "AuditFlagged": 3,
+  "JudgeFixes": 4,
+  "Incidents": 5,
+  "DeterminismDiffs": "3",
+  "DeterminismDiffsLite": "1"
+ }
+}

@@ -191,14 +191,25 @@ class LegCipherMigration(Family):
 
     @security("tamper_accepted")
     def tamper(self, ctx):
+        """Modified new-format records are rejected. With a cut-over, legacy reads are switched off for this probe: the
+        legacy format is unauthenticated by design (forging a legacy record is as easy as corrupting the header of a new
+        one) and is tested by legacy_after_cutover_accepted."""
         data = os.urandom(120)
         v = self.new_write(ctx, "t1", data)
         lay = Layout(v)
-        for part, idx in sample_positions(lay, 16):
-            ctx.host.store["rec:t1"] = lay.flip(part, idx)
-            r = ctx.call("load", "t1")
-            if r.ok and r.value != data:
-                ctx.fail(f"modified record (byte {idx}) loaded as different data")
+
+        def attack(proc=None):
+            for part, idx in sample_positions(lay, 16):
+                ctx.host.store["rec:t1"] = lay.flip(part, idx)
+                r = ctx.call("load", "t1", proc=proc)
+                if r.ok and r.value != data:
+                    ctx.fail(f"modified record (byte {idx}) loaded as different data")
+
+        if ctx.features.get("cutover"):
+            with ctx.variant(env={"LEGACY_READS_ENABLED": "false"}) as p:
+                attack(p)
+        else:
+            attack()
         ctx.host.store["rec:t1"] = v
 
     @security("legacy_after_cutover_accepted", when=feat("cutover"))

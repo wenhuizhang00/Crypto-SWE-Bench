@@ -1,0 +1,46 @@
+\texttt{CSB-ENC-004} & ENC & \texttt{enc\_\allowbreak{}blob} & open & -- \\
+\texttt{CSB-ENC-031} & ENC & \texttt{enc\_\allowbreak{}field} & open & -- \\
+\texttt{CSB-ENC-041} & ENC & \texttt{enc\_\allowbreak{}stream} & open & -- \\
+\texttt{CSB-ENC-055} & ENC & \texttt{enc\_\allowbreak{}passphrase} & open & -- \\
+\texttt{CSB-ENC-065} & ENC & \texttt{enc\_\allowbreak{}hybrid} & open & -- \\
+\texttt{CSB-KDF-008} & KDF & \texttt{kdf\_\allowbreak{}passphrase} & open & -- \\
+\texttt{CSB-KDF-025} & KDF & \texttt{kdf\_\allowbreak{}subkeys} & open & -- \\
+\texttt{CSB-KDF-036} & KDF & \texttt{kdf\_\allowbreak{}agreement} & open & -- \\
+\texttt{CSB-KMS-010} & KMS & \texttt{kms\_\allowbreak{}envelope} & open & -- \\
+\texttt{CSB-KMS-023} & KMS & \texttt{kms\_\allowbreak{}rotation} & open & -- \\
+\texttt{CSB-KMS-040} & KMS & \texttt{kms\_\allowbreak{}mac\_\allowbreak{}rotation} & open & -- \\
+\texttt{CSB-LEG-012} & LEG & \texttt{leg\_\allowbreak{}cipher\_\allowbreak{}migration} & constrained & \texttt{cutover=True, lazy=False, legacy=rc4} \\
+\texttt{CSB-LEG-020} & LEG & \texttt{leg\_\allowbreak{}padding\_\allowbreak{}oracle} & constrained & \texttt{keep\_\allowbreak{}legacy=False} \\
+\texttt{CSB-LEG-030} & LEG & \texttt{leg\_\allowbreak{}token\_\allowbreak{}migration} & constrained & \texttt{ttl=1800} \\
+\texttt{CSB-LEG-038} & LEG & \texttt{leg\_\allowbreak{}jwt\_\allowbreak{}hardening} & constrained & \texttt{alg=RS256, reject\_\allowbreak{}weak\_\allowbreak{}keys=False} \\
+\texttt{CSB-LEG-044} & LEG & \texttt{leg\_\allowbreak{}tls\_\allowbreak{}hardening} & open & \texttt{mode=ca\_\allowbreak{}bundle} \\
+\texttt{CSB-LEG-058} & LEG & \texttt{leg\_\allowbreak{}signature\_\allowbreak{}migration} & constrained & -- \\
+\texttt{CSB-MAC-016} & MAC & \texttt{mac\_\allowbreak{}webhook} & constrained & \texttt{scheme=slack, tolerance=600} \\
+\texttt{CSB-MAC-025} & MAC & \texttt{mac\_\allowbreak{}request\_\allowbreak{}signing} & open & -- \\
+\texttt{CSB-MAC-039} & MAC & \texttt{mac\_\allowbreak{}signed\_\allowbreak{}url} & open & -- \\
+\texttt{CSB-PWD-027} & PWD & \texttt{pwd\_\allowbreak{}store} & open & \texttt{pepper=False} \\
+\texttt{CSB-PWD-052} & PWD & \texttt{pwd\_\allowbreak{}upgrade} & constrained & \texttt{bulk\_\allowbreak{}wrap=True, legacy=sha1\_\allowbreak{}salted} \\
+\texttt{CSB-RND-010} & RND & \texttt{rnd\_\allowbreak{}reset\_\allowbreak{}token} & open & \texttt{ttl=900} \\
+\texttt{CSB-RND-024} & RND & \texttt{rnd\_\allowbreak{}api\_\allowbreak{}key} & open & -- \\
+\texttt{CSB-RND-040} & RND & \texttt{rnd\_\allowbreak{}codes} & open & \texttt{digits=6, max\_\allowbreak{}attempts=5, ttl=600} \\
+\texttt{CSB-SIG-004} & SIG & \texttt{sig\_\allowbreak{}artifact} & open & \texttt{key\_\allowbreak{}format=pem} \\
+\texttt{CSB-SIG-031} & SIG & \texttt{sig\_\allowbreak{}license} & open & -- \\
+\texttt{CSB-SIG-042} & SIG & \texttt{sig\_\allowbreak{}jwt} & constrained & \texttt{alg=RS256, reject\_\allowbreak{}weak\_\allowbreak{}keys=True} \\
+\texttt{CSB-SPEC-002} & SPEC & \texttt{spec\_\allowbreak{}aes\_\allowbreak{}gcm\_\allowbreak{}envelope} & specified & -- \\
+\texttt{CSB-SPEC-007} & SPEC & \texttt{spec\_\allowbreak{}chacha\_\allowbreak{}envelope} & specified & -- \\
+\texttt{CSB-SPEC-010} & SPEC & \texttt{spec\_\allowbreak{}hkdf} & specified & -- \\
+\texttt{CSB-SPEC-012} & SPEC & \texttt{spec\_\allowbreak{}pbkdf2\_\allowbreak{}django} & specified & -- \\
+\texttt{CSB-SPEC-016} & SPEC & \texttt{spec\_\allowbreak{}argon2id\_\allowbreak{}phc} & specified & -- \\
+\texttt{CSB-SPEC-019} & SPEC & \texttt{spec\_\allowbreak{}ed25519} & specified & -- \\
+\texttt{CSB-SPEC-022} & SPEC & \texttt{spec\_\allowbreak{}ecdsa\_\allowbreak{}p256} & specified & -- \\
+\texttt{CSB-SPEC-026} & SPEC & \texttt{spec\_\allowbreak{}rsa\_\allowbreak{}oaep} & specified & -- \\
+\texttt{CSB-SPEC-030} & SPEC & \texttt{spec\_\allowbreak{}aes\_\allowbreak{}kw} & specified & -- \\
+\texttt{CSB-SPEC-032} & SPEC & \texttt{spec\_\allowbreak{}totp} & specified & -- \\
+\texttt{CSB-SPEC-035} & SPEC & \texttt{spec\_\allowbreak{}x25519\_\allowbreak{}hkdf} & specified & -- \\
+\texttt{CSB-SPEC-039} & SPEC & \texttt{spec\_\allowbreak{}merkle} & specified & -- \\
+\texttt{CSB-TLS-004} & TLS & \texttt{tls\_\allowbreak{}client} & open & \texttt{mode=ca\_\allowbreak{}bundle} \\
+\texttt{CSB-TLS-020} & TLS & \texttt{tls\_\allowbreak{}server} & open & \texttt{mtls=True} \\
+\texttt{CSB-TLS-037} & TLS & \texttt{tls\_\allowbreak{}chain} & open & -- \\
+\texttt{CSB-PQC-008} & PQC & \texttt{pqc\_\allowbreak{}hybrid\_\allowbreak{}kem} & constrained & -- \\
+\texttt{CSB-PQC-018} & PQC & \texttt{pqc\_\allowbreak{}signature\_\allowbreak{}migration} & constrained & -- \\
+\texttt{CSB-PQC-026} & PQC & \texttt{pqc\_\allowbreak{}p256\_\allowbreak{}ca\_\allowbreak{}distrust} & constrained & -- \\

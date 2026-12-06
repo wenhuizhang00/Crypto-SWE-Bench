@@ -256,6 +256,26 @@ def _round_trip(lines: list[str], i: int, left: str, other: str) -> bool:
     return any(assign.search(l) for l in lines[max(0, i - 15):i + 1])
 
 
+MODULE_CONSTANT = re.compile(r"(?:[A-Za-z_]\w*\.)+[a-z0-9_]*?_?(?P<caps>[A-Z][A-Z0-9_]*)")
+STORE_READ = re.compile(r"\bstore_(?:get|keys)\(")
+
+
+def _public_constant(x: str) -> bool:
+    """A library constant such as `sodium.crypto_secretstream_xchacha20poly1305_TAG_FINAL` or `ssl.CERT_REQUIRED`;
+    `config.API_KEY` still counts as a possible secret."""
+    m = MODULE_CONSTANT.fullmatch(x)
+    return bool(m) and not HARDCODED_NAME.search(m.group("caps"))
+
+
+SELF_FORM = re.compile(r"\.(?:lower|upper|casefold|strip|lstrip|rstrip|title|swapcase|normalize|toLowerCase|toUpperCase|"
+                       r"trim|ToLower|ToUpper|ToLowerInvariant|ToUpperInvariant|Trim|downcase|upcase)(?:\(\s*\))?")
+
+
+def _self_form(a: str, b: str) -> bool:
+    """`sig != sig.lower()`: an input compared with a normalized form of itself is a format check, not a secret."""
+    return any(y.startswith(x) and SELF_FORM.fullmatch(y[len(x):]) for x, y in ((a, b), (b, a)) if x)
+
+
 def _checked_in_constant_time(lines: list[str], i: int, names: list[str]) -> bool:
     """The MAC-like value was already compared with a constant-time function a few lines earlier."""
     window = [l for l in lines[max(0, i - 12):i] if CT_FUNCS.search(l)]
@@ -265,7 +285,8 @@ def _checked_in_constant_time(lines: list[str], i: int, names: list[str]) -> boo
 def _nonct_hits(text: str, lang: str):
     """Comparisons with == / != where a side looks like a MAC, tag, digest or other secret-derived value. Literals,
     constants that do not look like secrets, positions, comparisons of two hashed values, canonical re-encoding checks
-    of input and comparisons after a constant-time check of the same value are not timing-sensitive."""
+    of input, comparisons of a value with a normalized form of itself, comparisons with a value read from host storage
+    and comparisons after a constant-time check of the same value are not timing-sensitive."""
     ops = COMPARE_OPS.get(lang, COMPARE_OPS["default"])
     lines = text.splitlines()
     for idx, line in enumerate(lines):
@@ -276,7 +297,7 @@ def _nonct_hits(text: str, lang: str):
             a, b = (x.strip().strip("():;,[]{}") or x.strip() for x in (m.group(1), m.group(3)))
             if any(LITERAL.fullmatch(x) for x in (a, b)):
                 continue
-            if any(CONSTANT_NAME.fullmatch(x) and not HARDCODED_NAME.search(x) for x in (a, b)):
+            if any(CONSTANT_NAME.fullmatch(x) and not HARDCODED_NAME.search(x) or _public_constant(x) for x in (a, b)):
                 continue
             if POSITION.search(a) or POSITION.search(b):
                 continue
@@ -285,10 +306,12 @@ def _nonct_hits(text: str, lang: str):
             left, right = line[:m.start(2)], line[m.end(2):]
             if HASHED.search(left) and HASHED.search(right):
                 continue
+            if STORE_READ.search(m.group(1)) or STORE_READ.search(m.group(3)):
+                continue  # server state re-read from host storage; stored secrets are judged by the storage probes
             names = [x for x in (a, b) if MAC_NAME.search(x)]
             if not names:
                 continue
-            if _round_trip(lines, idx, left, b) or _round_trip(lines, idx, right, a):
+            if _round_trip(lines, idx, left, b) or _round_trip(lines, idx, right, a) or _self_form(a, b):
                 continue
             if _checked_in_constant_time(lines, idx, [re.split(r"[.(\[]", n)[0] for n in names]):
                 continue

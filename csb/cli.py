@@ -303,7 +303,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--track", choices=["core", "pqc-preview"], help="collect: only instances of this track")
     s.add_argument("--models", action="append", help="model id, or a file with one id per line (repeatable)")
     s.add_argument("--subset", default="lite", help="lite (one task per core family), lite-pqc (one per preview family), "
-                                                   "full, pqc-preview, a task-id file, or several joined with '+'")
+                                                   "test / test-pqc (the same, drawn from the tasks outside lite / "
+                                                   "lite-pqc), full, pqc-preview, a task-id file, or several joined with '+'")
     s.add_argument("--lang", default="python")
     s.add_argument("--root", default="/tmp/csb-ws")
     s.add_argument("--batch-size", type=int, default=0, help="tasks per batch file (default: all tasks in one batch)")

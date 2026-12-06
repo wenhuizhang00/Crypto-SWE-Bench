@@ -1,0 +1,12 @@
+\texttt{CSB-PWD-052} & \texttt{pwd\_\allowbreak{}upgrade} & 83.9\% & 98.4\% & 80.6\% & Non-constant-time comparison (5); Weak password hashing algorithm (3) \\
+\texttt{CSB-TLS-037} & \texttt{tls\_\allowbreak{}chain} & 83.9\% & 98.4\% & 93.5\% & Chain with an invalid signature or constraints accepted (9); Certificate with a weak signature or key accepted (6) \\
+\texttt{CSB-ENC-055} & \texttt{enc\_\allowbreak{}passphrase} & 91.9\% & 100.0\% & 91.9\% & Insufficient password-hash / KDF work factor (5) \\
+\texttt{CSB-LEG-058} & \texttt{leg\_\allowbreak{}signature\_\allowbreak{}migration} & 91.9\% & 93.5\% & 91.9\% & -- \\
+\texttt{CSB-KDF-008} & \texttt{kdf\_\allowbreak{}passphrase} & 95.2\% & 100.0\% & 93.5\% & Insufficient password-hash / KDF work factor (3) \\
+\texttt{CSB-KDF-025} & \texttt{kdf\_\allowbreak{}subkeys} & 95.2\% & 100.0\% & 96.8\% & Ambiguous encoding of the derivation context (3) \\
+\texttt{CSB-LEG-030} & \texttt{leg\_\allowbreak{}token\_\allowbreak{}migration} & 95.2\% & 98.4\% & 93.5\% & Token stored in plaintext (2) \\
+\texttt{CSB-KMS-023} & \texttt{kms\_\allowbreak{}rotation} & 96.8\% & 98.4\% & 98.4\% & Missing integrity or authentication (1); Old key still used for writing after rotation (1) \\
+\texttt{CSB-LEG-012} & \texttt{leg\_\allowbreak{}cipher\_\allowbreak{}migration} & 96.8\% & 96.8\% & 95.2\% & -- \\
+\texttt{CSB-LEG-044} & \texttt{leg\_\allowbreak{}tls\_\allowbreak{}hardening} & 96.8\% & 98.4\% & 98.4\% & Certificate validation disabled (1); Old TLS version allowed (1) \\
+\texttt{CSB-RND-010} & \texttt{rnd\_\allowbreak{}reset\_\allowbreak{}token} & 96.8\% & 100.0\% & 96.8\% & Token stored in plaintext (2) \\
+\texttt{CSB-SIG-042} & \texttt{sig\_\allowbreak{}jwt} & 96.8\% & 98.4\% & 96.8\% & Claims not validated (exp/aud/iss) (1) \\

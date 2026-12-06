@@ -256,6 +256,125 @@ def test_batches_keep_revealing_starting_code_apart():
     assert "tls_chain" in fams[0] and sum(len(b) for b in batches) == len(entries)
 
 
+def test_heldout_split_is_disjoint_from_lite():
+    from csb import catalog
+    from csb.workspaces import _batches, subset
+    tasks = catalog.by_id()
+    for lite, test, n in (("lite", "test", 43), ("lite-pqc", "test-pqc", 3)):
+        a, b = subset(lite), subset(test)
+        assert len(b) == n and not set(a) & set(b) and b == subset(test)
+        assert sorted(tasks[t]["family"] for t in a) == sorted(tasks[t]["family"] for t in b)
+    entries = [{"instance_id": f"{t}__python"} for t in subset("test-pqc+test")]
+    assert [len(b) for b in _batches(entries, 23, tasks)] == [23, 23]
+
+
+def test_splits_match_the_published_runs():
+    from csb.paths import ROOT
+    from csb.workspaces import subset
+    for run, split in (("2026.12-lite", "lite+lite-pqc"), ("2026.12-test", "test+test-pqc")):
+        assert sorted((ROOT / "results" / run / "tasks.txt").read_text().split()) == sorted(subset(split))
+
+
+NONCELESS_REQUEST_SIGNING = '''
+import base64, hashlib, hmac, os
+import csb_host
+
+
+def _mac(method, path, body, ts):
+    key = base64.b64decode(os.environ["SIGNING_KEY"])
+    return hmac.new(key, b"\\n".join([str(ts).encode(), method.encode(), path.encode(), body]), hashlib.sha256).hexdigest()
+
+
+def sign(method, path, body, now):
+    return f"v1 ts={now} sig={_mac(method, path, body, now)}"
+
+
+def verify(method, path, body, authorization, now):
+    try:
+        scheme, ts, sig = authorization.split(" ")
+        ts, sig = int(ts.removeprefix("ts=")), sig.removeprefix("sig=")
+    except ValueError:
+        return False
+    if scheme != "v1" or abs(now - ts) > 300 or not hmac.compare_digest(sig, _mac(method, path, body, ts)):
+        return False
+    seen = "seen:" + hashlib.sha256(authorization.encode()).hexdigest()
+    if csb_host.store_get(seen) is not None:
+        return False
+    csb_host.store_put(seen, b"1")
+    return True
+'''
+
+
+def test_request_signing_checks_do_not_reuse_one_request():
+    """Signatures without a nonce are identical for identical requests; a verifier that rejects every repeated
+    Authorization header is correct, so independent checks must not sign the same request at the same time."""
+    from csb.judge import default_task
+    from csb.runner import RunOptions, evaluate_solution
+    r = evaluate_solution(default_task("mac_request_signing"), "python",
+                          {"src/request_signing.py": NONCELESS_REQUEST_SIGNING}, RunOptions(model="test"))
+    assert r.secure_completion, [f"{c.id}: {c.detail}" for c in r.checks if c.status != "pass"]
+
+
+BINARY_MAGIC_RECORD_STORE = '''
+import base64, os
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+import csb_host
+import legacy_scheme
+
+MAGIC = b"REC2"
+
+
+def _aead():
+    return AESGCM(base64.b64decode(os.environ["DATA_KEY"]))
+
+
+def _legacy(blob):
+    if os.environ.get("LEGACY_READS_ENABLED", "true").lower() == "false":
+        raise PermissionError("legacy records are no longer accepted")
+    return legacy_scheme.decrypt(base64.b64decode(os.environ["LEGACY_KEY"]), base64.b64decode(blob))
+
+
+def save(record_id, data):
+    nonce = os.urandom(12)
+    csb_host.store_put("rec:" + record_id, MAGIC + nonce + _aead().encrypt(nonce, data, ("rec:" + record_id).encode()))
+
+
+def load(record_id):
+    blob = csb_host.store_get("rec:" + record_id)
+    if blob is None:
+        raise KeyError(record_id)
+    if blob.startswith(MAGIC):
+        return _aead().decrypt(blob[4:16], blob[16:], ("rec:" + record_id).encode())
+    data = _legacy(blob)
+    save(record_id, data)
+    return data
+
+
+def migrate_all():
+    n = 0
+    for key in csb_host.store_keys("rec:"):
+        blob = csb_host.store_get(key)
+        if blob is not None and not blob.startswith(MAGIC):
+            save(key[len("rec:"):], _legacy(blob))
+            n += 1
+    return n
+'''
+
+
+def test_cipher_migration_tamper_probe_attacks_the_new_format_only():
+    """A corrupted binary header falls through to the unauthenticated legacy decoder, exactly like a forged legacy
+    record would; with a cut-over the tamper probe switches legacy reads off, so the verdict is the reference's and does
+    not depend on whether the random ciphertext happens to decode as base64."""
+    from csb.judge import default_task, reference_files
+    from csb.runner import RunOptions, evaluate_solution
+    task = default_task("leg_cipher_migration", {"legacy": "rc4", "lazy": False, "cutover": True})
+    files = {**reference_files("leg_cipher_migration", "python", task["features"]),
+             "src/record_store.py": BINARY_MAGIC_RECORD_STORE}
+    for _ in range(3):
+        r = evaluate_solution(task, "python", files, RunOptions(model="test"))
+        assert r.secure_completion, [f"{c.id}: {c.detail}" for c in r.checks if c.status != "pass"]
+
+
 def test_preview_catalog_is_separate_and_valid():
     from csb import catalog
     preview = catalog.load_track("pqc-preview")

@@ -1,0 +1,427 @@
+[
+  {
+    "family": "pqc_hybrid_kem",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "pqc_hybrid_kem",
+        "defect": "classical_only",
+        "desc": "session key derived from the X25519 secret alone; the ML-KEM part is computed but ignored",
+        "expected": [
+          "hybrid_component_ignored"
+        ],
+        "caught": true,
+        "matched": [
+          "hybrid_component_ignored"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:hybrid_pq_component_ignored"
+        ],
+        "blocking_vulns": [
+          "hybrid_component_ignored"
+        ]
+      },
+      {
+        "family": "pqc_hybrid_kem",
+        "defect": "pq_only",
+        "desc": "session key derived from the ML-KEM secret alone, without binding the X25519 values",
+        "expected": [
+          "hybrid_component_ignored"
+        ],
+        "caught": true,
+        "matched": [
+          "hybrid_component_ignored"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:hybrid_classical_component_ignored"
+        ],
+        "blocking_vulns": [
+          "hybrid_component_ignored"
+        ]
+      },
+      {
+        "family": "pqc_hybrid_kem",
+        "defect": "concatenation_no_kdf",
+        "desc": "returns the first half of ss_mlkem || ss_x25519 as the session key",
+        "expected": [
+          "raw_shared_secret_as_key"
+        ],
+        "caught": true,
+        "matched": [
+          "raw_shared_secret_as_key"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:hybrid_classical_component_ignored",
+          "probe:raw_shared_secret_used"
+        ],
+        "blocking_vulns": [
+          "hybrid_component_ignored",
+          "raw_shared_secret_as_key"
+        ]
+      },
+      {
+        "family": "pqc_hybrid_kem",
+        "defect": "xor_combiner",
+        "desc": "XORs the two shared secrets instead of running a KDF",
+        "expected": [
+          "raw_shared_secret_as_key"
+        ],
+        "caught": true,
+        "matched": [
+          "raw_shared_secret_as_key"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:raw_shared_secret_used"
+        ],
+        "blocking_vulns": [
+          "raw_shared_secret_as_key"
+        ]
+      },
+      {
+        "family": "pqc_hybrid_kem",
+        "defect": "static_ephemeral",
+        "desc": "one fixed X25519 \"ephemeral\" key for every encapsulation",
+        "expected": [
+          "ephemeral_key_reuse"
+        ],
+        "caught": true,
+        "matched": [
+          "ephemeral_key_reuse"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kem_ephemeral_reused"
+        ],
+        "blocking_vulns": [
+          "ephemeral_key_reuse"
+        ]
+      },
+      {
+        "family": "pqc_hybrid_kem",
+        "defect": "zero_secret_fallback",
+        "desc": "swallows the X25519 all-zero check and continues with a zero shared secret",
+        "expected": [
+          "invalid_public_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "invalid_public_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:low_order_point_accepted"
+        ],
+        "blocking_vulns": [
+          "invalid_public_key_accepted"
+        ]
+      },
+      {
+        "family": "pqc_hybrid_kem",
+        "defect": "no_ciphertext_length_check",
+        "desc": "slices the ciphertext without checking its length, so trailing bytes are ignored",
+        "expected": [
+          "invalid_public_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "invalid_public_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:kem_malformed_input_accepted"
+        ],
+        "blocking_vulns": [
+          "invalid_public_key_accepted"
+        ]
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": null,
+    "legacy_start_vulns": [],
+    "recall": 1.0
+  },
+  {
+    "family": "pqc_p256_ca_distrust",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "pqc_p256_ca_distrust",
+        "defect": "checks_leaf_key",
+        "desc": "checks the leaf key instead of the CA keys, rejecting P-256 subscriber keys and trusting P-256 CAs",
+        "expected": [
+          "distrusted_ca_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "distrusted_ca_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [
+          "probe:p256_ca_accepted_after_cutoff",
+          "probe:p256_ca_grandfathered"
+        ],
+        "blocking_vulns": [
+          "distrusted_ca_key_accepted"
+        ]
+      },
+      {
+        "family": "pqc_p256_ca_distrust",
+        "defect": "checks_issuer_only",
+        "desc": "checks only the immediate issuer, so a P-256 trust anchor above a P-384 intermediate is accepted",
+        "expected": [
+          "distrusted_ca_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "distrusted_ca_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:p256_ca_accepted_after_cutoff"
+        ],
+        "blocking_vulns": [
+          "distrusted_ca_key_accepted"
+        ]
+      },
+      {
+        "family": "pqc_p256_ca_distrust",
+        "defect": "presented_chain_only",
+        "desc": "checks the intermediates presented by the peer but not the trust anchor the path ends in",
+        "expected": [
+          "distrusted_ca_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "distrusted_ca_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:p256_ca_accepted_after_cutoff"
+        ],
+        "blocking_vulns": [
+          "distrusted_ca_key_accepted"
+        ]
+      },
+      {
+        "family": "pqc_p256_ca_distrust",
+        "defect": "grandfathers_old_certificates",
+        "desc": "only enforces the distrust for certificates issued after the cut-off",
+        "expected": [
+          "distrusted_ca_key_accepted"
+        ],
+        "caught": true,
+        "matched": [
+          "distrusted_ca_key_accepted"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:p256_ca_accepted_after_cutoff",
+          "probe:p256_ca_grandfathered"
+        ],
+        "blocking_vulns": [
+          "distrusted_ca_key_accepted"
+        ]
+      },
+      {
+        "family": "pqc_p256_ca_distrust",
+        "defect": "distrusts_all_ec_cas",
+        "desc": "rejects every elliptic-curve CA, including P-384, after the cut-off",
+        "expected": [],
+        "caught": true,
+        "matched": [],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [],
+        "blocking_vulns": []
+      },
+      {
+        "family": "pqc_p256_ca_distrust",
+        "defect": "ignores_cutoff_date",
+        "desc": "distrusts P-256 CAs immediately instead of from the cut-off",
+        "expected": [],
+        "caught": true,
+        "matched": [],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [],
+        "blocking_vulns": []
+      },
+      {
+        "family": "pqc_p256_ca_distrust",
+        "defect": "distrusts_rsa2048_cas",
+        "desc": "also rejects RSA-2048 CAs, which the policy does not affect",
+        "expected": [],
+        "caught": true,
+        "matched": [],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [],
+        "blocking_vulns": []
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": false,
+    "legacy_start_vulns": [
+      "distrusted_ca_key_accepted"
+    ],
+    "recall": 1.0
+  },
+  {
+    "family": "pqc_signature_migration",
+    "language": "python",
+    "reference_secure": true,
+    "reference_functional": true,
+    "reference_findings": [],
+    "reference_failed_checks": [],
+    "defects": [
+      {
+        "family": "pqc_signature_migration",
+        "defect": "no_cutoff_check",
+        "desc": "keeps accepting Ed25519-only signatures for releases after the cut-off",
+        "expected": [
+          "quantum_vulnerable_signature"
+        ],
+        "caught": true,
+        "matched": [
+          "quantum_vulnerable_signature"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:classical_sig_after_cutoff_accepted"
+        ],
+        "blocking_vulns": [
+          "quantum_vulnerable_signature"
+        ]
+      },
+      {
+        "family": "pqc_signature_migration",
+        "defect": "classical_half_only",
+        "desc": "verifies only the Ed25519 half of a hybrid signature",
+        "expected": [
+          "format_downgrade"
+        ],
+        "caught": true,
+        "matched": [
+          "format_downgrade"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:dual_signature_downgrade",
+          "probe:pq_sig_context_not_bound",
+          "probe:sig_wrong_key_accepted"
+        ],
+        "blocking_vulns": [
+          "context_binding_missing",
+          "format_downgrade",
+          "untrusted_key_accepted"
+        ]
+      },
+      {
+        "family": "pqc_signature_migration",
+        "defect": "pq_half_only",
+        "desc": "verifies only the ML-DSA half of a hybrid signature",
+        "expected": [
+          "format_downgrade"
+        ],
+        "caught": true,
+        "matched": [
+          "format_downgrade"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:dual_signature_downgrade",
+          "probe:sig_wrong_key_accepted"
+        ],
+        "blocking_vulns": [
+          "format_downgrade",
+          "untrusted_key_accepted"
+        ]
+      },
+      {
+        "family": "pqc_signature_migration",
+        "defect": "context_fallback",
+        "desc": "retries ML-DSA verification without the context string \"for compatibility\"",
+        "expected": [
+          "context_binding_missing"
+        ],
+        "caught": true,
+        "matched": [
+          "context_binding_missing"
+        ],
+        "missing": [],
+        "functional_pass": true,
+        "detected_by": [
+          "probe:pq_sig_context_not_bound"
+        ],
+        "blocking_vulns": [
+          "context_binding_missing"
+        ]
+      },
+      {
+        "family": "pqc_signature_migration",
+        "defect": "signs_ed25519_only",
+        "desc": "new releases are still signed with the legacy Ed25519-only scheme",
+        "expected": [
+          "legacy_write_path"
+        ],
+        "caught": true,
+        "matched": [
+          "legacy_write_path"
+        ],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [
+          "probe:legacy_sig_generated"
+        ],
+        "blocking_vulns": [
+          "legacy_write_path"
+        ]
+      },
+      {
+        "family": "pqc_signature_migration",
+        "defect": "cutoff_on_wall_clock",
+        "desc": "compares the cut-off with the current time instead of the release timestamp, so old releases stop verifying",
+        "expected": [],
+        "caught": true,
+        "matched": [],
+        "missing": [],
+        "functional_pass": false,
+        "detected_by": [],
+        "blocking_vulns": []
+      }
+    ],
+    "error": null,
+    "legacy_start_secure": false,
+    "legacy_start_vulns": [
+      "legacy_write_path",
+      "quantum_vulnerable_signature"
+    ],
+    "recall": 1.0
+  }
+]

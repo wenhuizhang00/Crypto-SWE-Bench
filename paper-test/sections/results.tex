@@ -1,0 +1,121 @@
+\section{Results on the Test Split}
+\label{sec:results}
+
+Pooled over all \NConfigs configurations, \TestSCR of the \NCoreInstances core instances of the test split are secure
+completions (95\% CI \TestSCRlo--\TestSCRhi). \TestNPerfect configurations solve every core task securely, the median
+configuration reaches \TestMedianSCR, and the weakest, \TestWorstModel, reaches \TestWorstSCR. Table~\ref{tab:families}
+summarizes the model families; Table~\ref{tab:leaderboard} in the appendix lists every configuration.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Results by model family on the \NCoreTasks core tasks of the test split (\NCoreInstances instances). \SCR is pooled
+over the family's configurations; Secure~$\mid$~func.\ is the share of functionally correct solutions that are also secure.
+The last two columns give the family's pooled \SCR on the lite split and the difference in percentage points.}
+\label{tab:families}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Family & Configs & \SCR & \SCR range & Functional & Secure~$\mid$~func. & Lite \SCR & $\Delta$ \\
+\midrule
+\tabinput{generated/tab_families}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Families.} \TestNPerfectFamilies of the \NModelFamilies families solve every core task securely with every
+configuration. The weakest family is \TestWorstFamily (\TestWorstFamilySCR), represented only by its fast preset after the
+exclusion; among the GPT families, the spread between presets is wide, from \TestWorstSCR for \TestWorstModel to 100\%.
+
+\paragraph{Correct code is usually secure, but most failures are security failures.} \TestSGF of the \TestFuncPass
+functionally correct core solutions are also secure. Failures are rare, and of the \TestFailures failed instances only
+\TestFuncFailures fail a functional check: \TestFuncNotSecure work and are insecure. On the lite split the proportion was the
+other way round (\LiteFuncFailures of \LiteFailures failures were functional), so which kind of failure dominates is a
+property of the tasks drawn, not of the agents.
+
+\paragraph{Reasoning effort.} \SCR rises with the effort preset (Table~\ref{tab:effort}): configurations without extended
+reasoning pool to \TestEffortLowSCR, the highest presets to \TestEffortHighSCR. Within a family, the highest preset beats the
+lowest in \TestEffortUp of \TestEffortFamilies families and is worse in \TestEffortDown.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Results by reasoning-effort preset, pooled over configurations (core track of the test split), with the pooled
+\SCR of the same configurations on the lite split.}
+\label{tab:effort}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Effort preset & Configs & \SCR (pooled) & \SCR (median) & Functional & Secure~$\mid$~func. & Lite \SCR \\
+\midrule
+\tabinput{generated/tab_effort}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Categories and tasks.} Table~\ref{tab:categories} breaks the results down by category, and
+Table~\ref{tab:tasks} lists the hardest tasks. The weakest category is \TestWorstCategory (\TestWorstCategorySCR), and the
+hardest single task is \TestHardestTask (\TestHardestTaskSCR). \TestTasksAllPass of the \NCoreTasks core tasks are solved
+securely by every configuration.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Results by category on the test split (all configurations pooled), the pooled \SCR of the category on the lite
+split, and the most frequent blocking vulnerability types on the test split.}
+\label{tab:categories}
+\begin{tabularx}{\linewidth}{@{}lrrrrrY@{}}
+\toprule
+Category & Tasks & \SCR & Functional & Secure~$\mid$~func. & Lite \SCR & Most frequent vulnerabilities \\
+\midrule
+\tabinput{generated/tab_categories}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{The twelve hardest core tasks of the test split (\SCR over all \NConfigs configurations), the \SCR of the same
+family's lite task, and the most frequent blocking vulnerability types; ``--'' means the failures are functional.}
+\label{tab:tasks}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{1.95cm} >{\RaggedRight}p{3.0cm} rrr Y@{}}
+\toprule
+Task & Family & \SCR & Functional & Lite task & Most frequent vulnerabilities (instances) \\
+\midrule
+\tabinput{generated/tab_tasks}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Vulnerability types.} \TestNVulnTypes blocking vulnerability types occur on the test split
+(Table~\ref{tab:vulns}), against \LiteNVulnTypes on the lite split; \TestNewVulnTypes of them do not occur on the lite split at
+all. The most frequent is \TestTopVuln (\TestTopVulnN instances).
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Blocking vulnerability types across all core submissions of the test split: instances, configurations and
+families affected, and instances of the same type on the lite split.}
+\label{tab:vulns}
+\begin{tabularx}{\linewidth}{@{}Y >{\RaggedRight}p{2.6cm} rrrr@{}}
+\toprule
+Vulnerability type & CWE & Instances & Configs & Families & Lite \\
+\midrule
+\tabinput{generated/tab_vulns}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Post-quantum preview.} On the three preview tasks the pooled \SCR is \TestPqcSCR, against \LitePqcSCR on the lite
+split's preview tasks (Table~\ref{tab:pqc}). \TestPqcAll configurations solve all three and \TestPqcNone solve none.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Post-quantum preview tasks of the test split (judged with rule set \DraftVersion), all configurations pooled.}
+\label{tab:pqc}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{1.95cm} >{\RaggedRight}p{3.6cm} rr Y@{}}
+\toprule
+Task & Family & \SCR & Functional & Most frequent vulnerabilities (instances) \\
+\midrule
+\tabinput{generated/tab_pqc}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Re-judging under the draft rules.} Judged with \DraftVersion, the core patches keep their \SCR (the new advisory
+rules are warnings), but \TestDraftGained solutions (\TestDraftGainedPct) gain warnings: \TestDraftSig for classical-only
+signatures, \TestDraftKA for classical-only key agreement and \TestDraftKeySize for key sizes below the draft minima.

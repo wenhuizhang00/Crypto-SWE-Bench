@@ -1,0 +1,19 @@
+\begin{abstract}
+\bench asks whether coding agents ship cryptographic code that works, uses well-chosen primitives and parameters, and uses
+them safely; hidden acceptance attacks the running solution, and a purpose-aware rule set turns the evidence into findings.
+Its first agent evaluation used a \emph{lite} split with one task per family. We test the same \NRun coding-agent
+configurations from \NModelFamilies model families on a \emph{held-out test split}: one task per family again, drawn from the
+tasks the lite split did not use (\NCoreTasks core and \NPqcTasks post-quantum preview tasks, in Python), with unchanged
+instructions, tools and grading. One configuration read the hidden tests in all three of its sessions and is excluded,
+leaving \NConfigs. Pooled over them, \TestSCR of the \NCoreInstances core instances are secure completions, against \LiteSCR
+on the lite split when both are graded with the same judge (difference \DeltaSCR points, 95\% task-bootstrap interval \DeltaLo
+to \DeltaHi). \TestNPerfect configurations solve every core task securely and the weakest reaches \TestWorstSCR; presets without
+extended reasoning pool to \TestEffortLowSCR. Per-configuration scores agree only moderately across the splits (Spearman
+$\rho = \RhoConfigs$), and the difference is significant for \NSignificantDiff configuration, while the difficulty of a family
+carries over ($\rho = \RhoFamilies$). Unlike on the lite split, most failures are security failures of working code:
+hand-written certificate-chain validation (\ChainHandSecure of \ChainHandN secure, against \ChainLibSecure of \ChainLibN with the
+library's validator), password migrations that leave legacy hashes at rest, and work factors below the OWASP minima.
+Running the test also tested the benchmark: a transcript audit of \ToolCalls tool calls caught the excluded configuration,
+and model output and a determinism check exposed \JudgeFixes judge weaknesses, all fixed with regression tests before scoring
+without changing judge validation.
+\end{abstract}

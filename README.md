@@ -46,10 +46,11 @@ draft rules and is not part of the 500-task core leaderboard.
 | Re-judging experiment | The 500 reference solutions re-judged under the draft rules (46 s, no agent runs): SCR unchanged; 70 gain warnings (8 families), 10 of them in specified tasks that mandate the flagged primitive |
 | Post-quantum preview track | `tasks/catalog-pqc-preview.jsonl`: 30 tasks, 3 families, 600 instances (232 applicable; ML-KEM/ML-DSA are currently provided only by the Python preview pin and Bouncy Castle 1.79 on the JVM); reference solutions 30/30 secure, all 20 planted defects caught, both legacy starting points judged insecure |
 | Agent evaluation | 63 Cursor agent configurations (13 model families, reasoning-effort presets) on the lite split (43 core + 3 preview tasks, Python): pooled SCR 97.0%; 35 configurations solve every core task securely, the weakest reaches 76.7% (see "Agent results" below) |
-| Bring-your-own-agent harness | `csb workspaces prepare / collect / retry / audit` turn tasks into workspaces any agent can edit and collect the edits as predictions; `tools/agent_eval/` has a Cursor SDK runner and a transcript audit |
-| Tests | `pytest`: 194 tests (including 166 static-detector fixtures) |
+| Held-out test split | The same 63 configurations on the `test` split (one task per family drawn from the tasks outside lite, no overlap): 62 scored (one excluded for reading the hidden tests), pooled SCR 97.9% against 97.3% on lite under the same judge; per-configuration rank correlation ρ = 0.46, family difficulty ρ = 0.70 (see "Test split" below and `paper-test/`) |
+| Bring-your-own-agent harness | `csb workspaces prepare / collect / retry / audit` turn tasks into workspaces any agent can edit and collect the edits as predictions; `tools/agent_eval/` has a Cursor SDK runner, a session queue for Cursor subagents, a transcript audit and a run summary |
+| Tests | `pytest`: 203 tests (including 171 static-detector fixtures) |
 
-**Not done yet** (see the end of this file): agents have been evaluated only on the 46-task lite split in Python; reference
+**Not done yet** (see the end of this file): agents have been evaluated only on two 46-task splits in Python; reference
 solutions and planted defects exist only in Python; the images of 8 languages have not been built.
 
 ## Agent results (round 2026.12, lite split)
@@ -89,6 +90,60 @@ and the paper's Section 7):
   validation stayed at 141/141 defects and 0 false positives, and the remaining verdicts without probe evidence were reviewed
   by hand. A transcript audit of 17,778 tool calls found three Composer 2.5 sessions that read benchmark files or another
   configuration's solution; the affected tasks were discarded or redone in isolation.
+
+## Test split (round 2026.12, held out)
+
+The `test` split draws one task per family again, with its own seed, from the tasks the lite split did not use
+(`csb workspaces subset --subset test+test-pqc`): 43 core and 3 preview tasks in Python, none shared with lite. On
+5 December 2026 the same 63 configurations ran it with the same instructions and tools, in two 23-task sessions each (143
+sessions with retries, 2.4 hours, at most 32 at a time). Both splits are graded with the same, final judge, so the lite
+numbers below are the published lite patches re-judged (two verdicts change, see below). Every patch, verdict and audit is
+in [`results/2026.12-test/`](results/2026.12-test/); the report is in `paper-test/` (`make -C paper-test`).
+
+**Composer 2.5 is excluded.** In its first session it searched the benchmark repository, read hidden checks and copied the
+reference solutions into all 23 workspaces; the attempts were discarded, `reference/` was locked and a fresh agent redid the
+tasks in isolated workspaces, but that session and its second one read the hidden checks of nearly every family. Graded as
+submitted it would have reached 93.0%. The 62 remaining configurations, by family (core track):
+
+| Family | Configs | Test SCR (pooled) | Test SCR range | Functional | Secure given functional | Lite SCR (pooled) |
+|---|---|---|---|---|---|---|
+| Claude Fable 5.2 | 5 | 99.5% | 97.7–100.0% | 100.0% | 99.5% | 100.0% |
+| Claude Opus 5.5 | 5 | 100.0% | 100.0–100.0% | 100.0% | 100.0% | 100.0% |
+| Claude Sonnet 5.5 | 5 | 100.0% | 100.0–100.0% | 100.0% | 100.0% | 100.0% |
+| Composer 2.5 (fast only) | 1 | 88.4% | 88.4–88.4% | 97.7% | 90.5% | 93.0% |
+| Gemini 4 Neon | 4 | 100.0% | 100.0–100.0% | 100.0% | 100.0% | 100.0% |
+| GPT-5.5 | 5 | 94.0% | 76.7–100.0% | 97.7% | 96.2% | 93.5% |
+| GPT-5.6 Luna | 6 | 93.0% | 74.4–100.0% | 97.7% | 95.2% | 91.1% |
+| GPT-5.6 Sol | 6 | 98.4% | 93.0–100.0% | 99.6% | 98.8% | 98.8% |
+| GPT-5.6 Terra | 6 | 96.1% | 83.7–100.0% | 98.1% | 98.0% | 93.0% |
+| GPT-6.2 Astra | 5 | 100.0% | 100.0–100.0% | 100.0% | 100.0% | 97.7% |
+| GPT-6.2 Sol | 5 | 100.0% | 100.0–100.0% | 100.0% | 100.0% | 97.7% |
+| Kimi K3 | 3 | 98.4% | 97.7–100.0% | 100.0% | 98.4% | 98.4% |
+| Muse Wonder 1.0 | 6 | 98.4% | 95.3–100.0% | 100.0% | 98.4% | 100.0% |
+
+- **The aggregate replicates.** Pooled SCR is 97.9% on the test split and 97.3% on lite: +0.6 points, 95% task-bootstrap
+  interval −1.1 to +2.4. 43 configurations are perfect on the test split (35 on lite, 28 on both); presets without extended
+  reasoning pool to 85.3%, high and higher presets to 99.4–99.8%.
+- **Rankings among strong configurations do not.** Per-configuration SCR correlates with ρ = 0.46 (Spearman) across the
+  splits, and only one configuration's two scores differ significantly (Fisher's exact test). One task per family screens
+  out weak configurations; it cannot rank the strong ones.
+- **Hard families stay hard** (family-level ρ = 0.70), but category scores move with the task drawn: password storage is the
+  weakest category on both splits (PWD 91.1% on test), migrations are much easier on the test split (LEG 96.5% against
+  91.9%) and certificate validation harder (TLS 94.1% against 97.3%).
+- **Most test failures are security failures of working code:** 39 of 57 failed instances pass every functional test (on
+  lite, 42 of 73 failures were functional). Hand-written certificate-chain validation is the clearest case: 1 of 10 such
+  solutions is secure, against 51 of 52 that use the library's X.509 path validator. Password migration leaves legacy hashes
+  at rest or compares legacy digests with `==`, and the none/minimal/low presets choose scrypt and PBKDF2 work factors below
+  the OWASP minima.
+- **Post-quantum preview:** pooled SCR 90.3% (lite 91.9%); 53 configurations solve all three tasks. **Draft rules:** 18.5% of
+  the core solutions gain warnings under 2027.03-draft, SCR unchanged.
+- **The run tested the judge again.** Four more judge weaknesses were found and fixed with regression tests before scoring:
+  two static false positives (`sig != sig.lower()`; comparisons with library constants or values re-read from storage),
+  request-signing checks that reused one request (failing correct verifiers without nonces), and a tamper probe whose
+  verdict depended on random ciphertext (found by grading every core patch twice; the two gradings now agree on every
+  verdict). Judge validation is unchanged (141/141 defects, 0 false positives). Re-judged with the final judge, two lite
+  verdicts change (`CSB-MAC-033` for `gpt-5.5-none` and `gpt-5.6-luna-medium`, both to secure); `results/2026.12-lite/` and
+  `paper-bench/` keep the published verdicts.
 
 ## Task catalog
 
@@ -214,6 +269,15 @@ uv pip install --python .venv/bin/python -e '.[agents]'   # Cursor SDK runner (n
 .venv/bin/python -m csb workspaces collect --root /tmp/csb-ws --track core --out runs/preds-agents-core.jsonl
 .venv/bin/python -m csb evaluate --predictions runs/preds-agents-core.jsonl --run-id agents-core --mode local --only-predicted
 .venv/bin/python -m csb workspaces audit --predictions runs/preds-agents-core.jsonl   # overlap with the reference solutions
+
+# held-out test split, run through Cursor subagents with a session queue (at most 32 concurrent sessions)
+.venv/bin/python -m csb workspaces prepare --models tools/agent_eval/models.txt --subset test-pqc+test --batch-size 23 --root /tmp/csb-test
+.venv/bin/python tools/agent_eval/subagent_queue.py init --root /tmp/csb-test
+.venv/bin/python tools/agent_eval/subagent_queue.py pop --root /tmp/csb-test 32     # launch each line as a subagent
+.venv/bin/python tools/agent_eval/subagent_queue.py done --root /tmp/csb-test <model> <batch file>   # queues retries
+.venv/bin/python tools/agent_eval/audit_transcripts.py --root /tmp/csb-test --transcripts <agent-transcripts>/<chat>/subagents
+.venv/bin/python tools/agent_eval/run_summary.py --root /tmp/csb-test ... --out results/2026.12-test/run.json
+make -C paper-test                                # tables from paper-test/data, then the PDF
 ```
 
 `--mode local` uses the local toolchains directly (for development). Official evaluations should use `--mode docker` so that
@@ -235,18 +299,24 @@ tasks/catalog-pqc-preview.jsonl  30 post-quantum preview tasks (not part of the 
 languages/            20 languages: pinned versions, capability matrix, Dockerfiles
 reference/python/     reference solutions and planted defects (defects.yaml)
 templates/legacy/     starting code of legacy tasks (per variant where a family has several legacy formats)
-tools/agent_eval/     model list, Cursor SDK runner, transcript audit, result export
+tools/agent_eval/     model list, Cursor SDK runner, subagent session queue, transcript audit, run summary, result export
 results/2026.12-lite/ agent evaluation: leaderboards (core, preview, core under the draft rules), all patches, audits, incidents, judge fixes
+results/2026.12-test/ the same for the held-out test split, plus the lite patches re-judged with the same judge (lite-rejudged/)
 docs/                 methodology.md, rules.md, rules-2027.03-draft.md, families.md, motivation.md (motivation and related work)
 paper-bench/          LaTeX technical report (design, judge validation, agent evaluation; make -C paper-bench builds main.pdf)
+paper-test/           LaTeX evaluation report on the held-out test split and its comparison with lite (make -C paper-test)
 tests/                unit tests and static-detector fixtures
 ```
 
 ## Known limitations and next steps
 
-- **The agent evaluation is small.** 63 configurations ran on 46 Python tasks with one attempt each, in batched Cursor
-  sessions on one machine (untouched workspaces were retried in four-task sessions). The split saturates for the strongest
-  configurations; the full catalog and other languages have not been run. Workspace READMEs say that hidden tests check
+- **The agent evaluation is small.** 63 configurations ran on two disjoint 46-task Python splits with one attempt per task,
+  in batched Cursor sessions on one machine (untouched workspaces were retried in four-task sessions). Both splits saturate
+  for the strongest configurations and per-configuration rankings agree only moderately between them (ρ = 0.46); the full
+  catalog and other languages have not been run.
+- **Instructions and audits do not stop an agent from reading the hidden checks.** The public smoke tests import the harness,
+  so its checks are readable from any workspace; Composer 2.5 read them in every session of the test run and is excluded.
+  Robust runs need process isolation (a separate user, or public tests behind a service). Workspace READMEs say that hidden tests check
   security, so the results measure security when it is asked for. Other agent frameworks only need to edit the workspaces or
   produce `predictions.jsonl`; the single-turn baseline agent supports OpenAI-compatible APIs and Anthropic.
 - **Reference solutions and planted defects exist only in Python.** The hidden tests are language-independent and the drivers of

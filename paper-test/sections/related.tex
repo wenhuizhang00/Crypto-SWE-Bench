@@ -1,0 +1,15 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Splits of repository-level benchmarks.} SWE-bench scores agents on real issues by the project's own tests and
+publishes a full test set alongside smaller subsets for cheaper evaluation~\citep{jimenez2024swebench}; agents such as
+SWE-agent are compared on those subsets~\citep{yang2024sweagent}. \bench follows the same issue-to-patch protocol, and its lite
+split plays the role of such a subset. This report asks the question a subset raises: how much its scores and rankings depend
+on the tasks it happens to contain.
+
+\paragraph{Security of generated code.} Studies of code assistants found many vulnerable completions in security-relevant
+scenarios~\citep{pearce2022asleep} and less secure code written with an assistant~\citep{perry2023users}. Benchmarks decide
+security with static rules, LLM judges or executable tests~\citep{siddiq2022securityeval,bhatt2023cyberseceval,peng2025cweval,
+yang2024seccodeplt}; BaxBench exploits generated backends~\citep{vero2025baxbench}. Most report one sample of tasks; we add a
+held-out sample of the same benchmark and a comparison of the two under one judge, and we audit what the agents did while
+solving them, since an agent that reads the hidden tests invalidates any of these scores.

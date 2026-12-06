@@ -1,0 +1,49 @@
+\section{Introduction}
+\label{sec:intro}
+
+Benchmarks that score coding agents on a fixed set of tasks invite a simple question: would the results survive a different
+draw of tasks? The question matters more when the benchmark compares security. A secure-coding benchmark that reports one
+agent at 100\% and another at 95\% on 43 tasks reports a difference of two tasks, and whether those two tasks say something
+about the agents or only about the tasks is not visible in the leaderboard.
+
+\bench evaluates whether coding agents ship cryptographic code that works, uses well-chosen primitives and parameters, and
+uses them safely~\citep{csb2026report}. Its hidden acceptance attacks the running solution (tampering, replay, nonce reuse
+across restarts, certificate errors, KMS faults), and a purpose-aware rule set turns the evidence into findings. The first
+evaluation ran \NRun coding-agent configurations on a \emph{lite} split of one task per family and found a pooled secure
+completion rate of 97\%, many perfect configurations, and failures concentrated in configurations without extended reasoning,
+in migrations and in password work factors. Every task of the lite split was drawn once, so that evaluation could not say
+how much of this depends on the particular tasks.
+
+This report tests the same configurations on a \emph{held-out test split}: one task per family again, drawn with its own
+seed from the tasks the lite split did not use, so that both splits cover every family and share no task. Everything else is
+fixed (instructions, tools, sessions, grading environment), and both splits are graded with the same judge.
+
+\paragraph{Findings.}
+\begin{itemize}
+  \item \textbf{The aggregate result replicates.} Pooled \SCR is \TestSCR on the test split and \LiteSCR on the lite split;
+        the difference of \DeltaSCR points is within its 95\% task-bootstrap interval (\DeltaLo to \DeltaHi). \TestNPerfect
+        configurations are perfect on the test split and the weakest reaches \TestWorstSCR. Presets without extended reasoning
+        are the weakest on both splits.
+  \item \textbf{Rankings among strong configurations do not.} Per-configuration scores correlate only moderately
+        ($\rho = \RhoConfigs$); \BothNPerfect configurations are perfect on both splits, and the difference between the splits is
+        significant for \NSignificantDiff configuration. One task per family screens out weak configurations but cannot rank
+        the strong ones.
+  \item \textbf{Hard families stay hard, but a category's score moves with the task drawn.} The difficulty of a family's two
+        tasks correlates with $\rho = \RhoFamilies$, and password storage is the weakest category on both splits; legacy
+        migration, close behind it on the lite split, is mid-field on the test split, while certificate validation moves
+        the other way (Table~\ref{tab:categories}).
+  \item \textbf{Most test-split failures are security failures of working code.} \TestFuncNotSecure of the \TestFailures
+        failed instances pass every functional test. Hand-written certificate-chain validation is the clearest case:
+        \ChainHandSecure of \ChainHandN such solutions are secure, against \ChainLibSecure of \ChainLibN that use the library's
+        path validator.
+  \item \textbf{Running the test exercised the benchmark.} One configuration read the hidden tests in all three of its
+        sessions, including after the reference solutions were locked; the transcript audit caught it and it is excluded.
+        Model output and a determinism check exposed \JudgeFixes judge weaknesses, all fixed with regression tests before
+        scoring.
+\end{itemize}
+
+\paragraph{Contributions.} A held-out test split with its construction in the harness (\texttt{csb workspaces subset
+--subset test+test-pqc}); a run of \NRun configurations on it with all patches, verdicts, audits and incidents published
+(\texttt{results/2026.12-test/}); a comparison of the two splits under one judge; and tooling for running many agent
+configurations through Cursor subagents under a concurrency limit, with retries, run summaries and transcript audits
+(\texttt{tools/agent\_eval/}).

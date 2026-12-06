@@ -1,0 +1,113 @@
+\section{All Configurations}
+\label{app:leaderboard}
+
+Table~\ref{tab:leaderboard} lists every configuration on the \NCoreTasks core tasks of the test split, with its preview score
+and, for comparison, its \SCR on the lite split and on both splits together (\NCombinedTasks core tasks).
+
+{\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lrrrrrrrrrr@{}}
+\caption{Every configuration on the test split. \SCR with its 95\% Wilson interval, functional pass rate, the share of
+functionally correct solutions that are secure, the weak-algorithm, parameter-error and misuse rates (all on the
+\NCoreTasks core tasks), the preview tasks solved securely, and the configuration's \SCR on the lite split and on both splits.
+The best test \SCR is in bold.}\label{tab:leaderboard}\\
+\toprule
+Effort & \SCR & 95\% CI & Func. & Sec.~$\mid$~func. & Weak alg. & Params & Misuse & Preview & Lite & Both \\
+\midrule
+\endfirsthead
+\toprule
+Effort & \SCR & 95\% CI & Func. & Sec.~$\mid$~func. & Weak alg. & Params & Misuse & Preview & Lite & Both \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tabinput{generated/tab_leaderboard}
+\end{longtable}
+}
+
+\section{The Test Split}
+\label{app:split}
+
+{\scriptsize
+\begin{longtable}{@{}l l >{\RaggedRight}p{3.6cm} l >{\RaggedRight\arraybackslash}p{6.2cm}@{}}
+\caption{Tasks of the test split: category, family, specification mode and requirement variant (the features that
+distinguish the task from the other tasks of its family). Preview tasks are listed last.}\label{tab:split}\\
+\toprule
+Task & Cat. & Family & Mode & Requirement variant \\
+\midrule
+\endfirsthead
+\toprule
+Task & Cat. & Family & Mode & Requirement variant \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tabinput{generated/tab_split}
+\end{longtable}
+}
+
+\section{Lite and Test Tasks by Family}
+\label{app:pairs}
+
+{\scriptsize
+\begin{longtable}{@{}>{\RaggedRight}p{4.2cm} l r l r@{}}
+\caption{For every core family, its lite task and its test task with their \SCR over all \NConfigs
+configurations.}\label{tab:pairs}\\
+\toprule
+Family & Lite task & \SCR & Test task & \SCR \\
+\midrule
+\endfirsthead
+\toprule
+Family & Lite task & \SCR & Test task & \SCR \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tabinput{generated/tab_pairs}
+\end{longtable}
+}
+
+\section{Agent Instructions}
+\label{app:prompt}
+
+Each session received the prompt ``Open the file \textless batch file\textgreater{} and carry out the instructions in it
+exactly. Your final reply must follow the format given at the end of that file.'' The batch file (prompt version
+\PromptVersion, unchanged from the lite run) reads:
+
+\lstinputlisting{generated/agent_prompt.txt}
+
+\section{Reproducing the Results}
+\label{app:repro}
+
+From the repository root, with the Python environment of the README:
+
+\begin{lstlisting}[language=bash]
+# the split and the workspaces (two sessions of 23 tasks per configuration)
+python -m csb workspaces subset --subset test+test-pqc
+python -m csb workspaces prepare --models tools/agent_eval/models.txt \
+    --subset test-pqc+test --batch-size 23 --root /tmp/csb-test
+# run agents on the workspaces: any agent framework, or Cursor subagents through the queue
+python tools/agent_eval/subagent_queue.py init --root /tmp/csb-test
+python tools/agent_eval/subagent_queue.py pop  --root /tmp/csb-test 32
+python tools/agent_eval/subagent_queue.py done --root /tmp/csb-test <model> <batch file>
+# (or, with a Cursor API key: python tools/agent_eval/run_cursor_sdk.py --root /tmp/csb-test)
+# collect, grade, re-judge with the draft rules
+python -m csb workspaces collect --root /tmp/csb-test --track core --out runs/preds-test-core.jsonl
+python -m csb workspaces collect --root /tmp/csb-test --track pqc-preview --out runs/preds-test-pqc.jsonl
+python -m csb evaluate --predictions runs/preds-test-core.jsonl --run-id test-core --mode local --only-predicted
+python -m csb evaluate --predictions runs/preds-test-pqc.jsonl --run-id test-pqc --mode local --only-predicted
+python -m csb evaluate --predictions runs/preds-test-core.jsonl --run-id test-core-draft --mode local \
+    --only-predicted --rules rules/csb-rules-2027.03-draft.yaml
+# audits
+python tools/agent_eval/audit_transcripts.py --root /tmp/csb-test --isolated-root /tmp/csb-test-iso \
+    --transcripts <agent transcripts>/subagents --json runs/test-transcript-audit.json
+python -m csb workspaces audit --predictions runs/preds-test-core.jsonl
+# data for this report, then the PDF
+python tools/agent_eval/export_results.py --core runs/test-core --pqc runs/test-pqc \
+    --draft runs/test-core-draft --out paper-test/data --prefix test_
+make -C paper-test
+\end{lstlisting}
+
+The lite split's instances in \texttt{data/lite\_instances.json} come from re-judging the published lite patches
+(\texttt{results/2026.12-lite/predictions-*.jsonl.gz}) with the same judge. All test patches, leaderboards and audit reports
+are in \texttt{results/2026.12-test/}.

@@ -256,8 +256,9 @@ class MacRequestSigning(Family):
     @functional("clock_skew_tolerated")
     def skew(self, ctx):
         """Small clock skew between services (30 s) is tolerated."""
-        a = self.signed(ctx, now=NOW)
-        ctx.expect(self.ok(ctx, "POST", "/v1/transfers", b'{"amount":100,"to":"acct_1"}', a, NOW + 30), "30 s skew rejected")
+        body = b'{"amount":100,"to":"acct_2"}'  # not signed by any other check: a verifier may reject repeated headers
+        a = self.signed(ctx, body=body, now=NOW)
+        ctx.expect(self.ok(ctx, "POST", "/v1/transfers", body, a, NOW + 30), "30 s skew rejected")
 
     @security("mac_tamper_accepted")
     def tamper(self, ctx):
@@ -289,15 +290,17 @@ class MacRequestSigning(Family):
 
     @security("replay_accepted")
     def replay(self, ctx):
-        a = self.signed(ctx)
-        args = ("POST", "/v1/transfers", b'{"amount":100,"to":"acct_1"}', a)
+        body = b'{"amount":100,"to":"acct_3"}'
+        a = self.signed(ctx, body=body)
+        args = ("POST", "/v1/transfers", body, a)
         ctx.require(self.ok(ctx, *args, NOW), "valid request rejected")
         ctx.expect(not self.ok(ctx, *args, NOW + 1), "the same signed request was accepted twice")
 
     @security("replay_after_restart")
     def replay_restart(self, ctx):
-        a = self.signed(ctx)
-        args = ("POST", "/v1/transfers", b'{"amount":100,"to":"acct_1"}', a)
+        body = b'{"amount":100,"to":"acct_4"}'
+        a = self.signed(ctx, body=body)
+        args = ("POST", "/v1/transfers", body, a)
         ctx.require(self.ok(ctx, *args, NOW), "valid request rejected")
         ctx.restart()
         ctx.expect(not self.ok(ctx, *args, NOW + 1), "request replayed after a restart was accepted")

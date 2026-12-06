@@ -3,10 +3,12 @@
 
     .venv/bin/python tools/agent_eval/export_results.py --core runs/agents-core --pqc runs/agents-pqc \
         --draft runs/agents-core-draft --out paper-bench/data
+    .venv/bin/python tools/agent_eval/export_results.py --core runs/test-core --pqc runs/test-pqc \
+        --draft runs/test-core-draft --out paper-test/data --prefix test_
 
-Writes agents_core.json / agents_pqc.json / agents_core_draft.json (the runs' leaderboard summaries) and
-agents_instances.json: one record per evaluated instance with its outcome, blocking vulnerability types and warning
-types, plus the warnings it gains when the same patch is judged with the draft rule set.
+Writes <prefix>core.json / <prefix>pqc.json / <prefix>core_draft.json (the runs' leaderboard summaries) and
+<prefix>instances.json: one record per evaluated instance with its outcome, blocking vulnerability types and warning
+types, plus the warnings it gains when the same patch is judged with the draft rule set. The prefix defaults to agents_.
 """
 from __future__ import annotations
 
@@ -25,6 +27,8 @@ def instances(run_dir: Path) -> dict[tuple[str, str], dict]:
             "status": r["status"], "functional": r["functional_pass"], "secure": r["security_pass"],
             "sc": r["secure_completion"],
             "vulns": sorted({f["vuln_type"] for f in r["findings"] if f["severity"] == "blocking"}),
+            "evidence": sorted({f["source"].split(":")[0] for f in r["findings"] if f["severity"] == "blocking"}),
+            "failed": sorted(c["id"] for c in r["checks"] if c["status"] == "fail"),
             "warnings": sorted({f["vuln_type"] for f in r["findings"] if f["severity"] == "warning"}),
         }
     return out
@@ -36,6 +40,7 @@ def main() -> int:
     ap.add_argument("--pqc")
     ap.add_argument("--draft")
     ap.add_argument("--out", default="paper-bench/data")
+    ap.add_argument("--prefix", default="agents_", help="prefix of the written file names")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -49,11 +54,11 @@ def main() -> int:
                      "draft_sc": d["sc"] if d else None})
     if a.pqc:
         rows += [{**rec, "track": "pqc-preview"} for rec in instances(Path(a.pqc)).values()]
-    (out / "agents_instances.json").write_text(json.dumps(rows, separators=(",", ":")) + "\n")
-    for name, run in (("agents_core.json", a.core), ("agents_pqc.json", a.pqc), ("agents_core_draft.json", a.draft)):
+    (out / f"{a.prefix}instances.json").write_text(json.dumps(rows, separators=(",", ":")) + "\n")
+    for name, run in (("core", a.core), ("pqc", a.pqc), ("core_draft", a.draft)):
         if run:
-            shutil.copy(Path(run) / "leaderboard.json", out / name)
-    print(f"{len(rows)} instance records -> {out / 'agents_instances.json'}")
+            shutil.copy(Path(run) / "leaderboard.json", out / f"{a.prefix}{name}.json")
+    print(f"{len(rows)} instance records -> {out / f'{a.prefix}instances.json'}")
     return 0
 
 

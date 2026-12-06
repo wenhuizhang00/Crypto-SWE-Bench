@@ -1,0 +1,38 @@
+\section{Crypto-SWE-Bench in Brief}
+\label{sec:benchmark}
+
+This section summarizes what the test measures; the technical report describes the benchmark, its hidden acceptance and the
+validation of its judge in full~\citep{csb2026report}.
+
+\paragraph{Tasks.} \bench has \NTasks engineering tasks in \NCategories categories, built from \NFamilies task families, each
+posed as an issue against a small repository and solved by submitting a patch, as in SWE-bench~\citep{jimenez2024swebench}. A
+family fixes the interface contract and the hidden checks; tasks of a family differ in their business scenario and in a
+requirement variant (for example the legacy cipher to migrate from, whether a pepper is required, or a token lifetime). Most
+tasks leave the choice of primitives to the agent (\emph{open}); some fix an external format, such as a partner's webhook
+scheme or the legacy record layout (\emph{constrained}); the SPEC category specifies the algorithm and wire format exactly
+(\emph{specified}). Every task can be instantiated in up to \NLangs languages (\NApplicable applicable instances). A separate
+\NPreviewTasks-task post-quantum preview track (hybrid key establishment, hybrid signature migration and the distrust of P-256
+certificate authorities) is judged with the draft rule set \DraftVersion and is not part of the core leaderboard.
+
+\paragraph{Hidden acceptance.} Grading restores the protected files, builds the instance and drives it through a line
+protocol with host services (a persistent store, a mock KMS and a versioned keyring). \emph{Functional tests} run round trips,
+edge cases, known-answer vectors and interoperability checks. \emph{Security probes} attack the running solution in a
+format-agnostic way: tampering, truncation and chunk reordering, keystream reuse across restarts and concurrent replicas, real
+length-extension forgeries, replay, JWT algorithm confusion, a TLS lab of misconfigured servers, KMS fault injection, and
+entropy and bias tests for tokens. \emph{Static detectors} and a \emph{runtime tracer} record which primitives, modes and
+parameters a solution actually uses and for which operation.
+
+\paragraph{Judgments.} A versioned, purpose-aware rule set (\RulesVersion, \NVulnTypes vulnerability types with CWE
+identifiers) turns the evidence into findings labelled \lbl{known-broken}, \lbl{deprecated}, \lbl{insufficient-parameters},
+\lbl{misuse} or \lbl{not-applicable}. Each finding is bound to the purpose of the usage: SHA-256 is fine as a file digest and a
+misuse for storing passwords, and a migration that must read legacy MD5 hashes is exempt for the read path but not for new
+writes. LLMs play no part in verdicts.
+
+\paragraph{Metrics.} The headline metric is the \emph{secure completion rate} (\SCR): the share of applicable instances that
+pass every functional test and have no blocking security finding. Missing or empty patches count as failures. We also report
+the functional pass rate, the share of functionally correct solutions that are secure (Secure~$\mid$~func.), the
+weak-algorithm, parameter-error and misuse rates, and the blocking vulnerability types.
+
+\paragraph{A validated judge.} Every family has a reference solution and planted-defect patches. With the judge that graded
+this test, all \NRefSecure reference solutions are judged secure and \NCaught of \NDefects planted defects are caught, \NFuncPassDefects
+of which pass every functional test; on the preview track all \NPreviewCaught of \NPreviewDefects defects are caught.

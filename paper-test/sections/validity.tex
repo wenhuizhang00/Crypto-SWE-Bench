@@ -1,0 +1,39 @@
+\section{Threats to Validity}
+\label{sec:validity}
+
+\paragraph{Sampling of tasks.} Each split has one task per family. A family's tasks share the hidden checks but differ in
+scenario and requirement variant, and some variants are harder than others; one draw per family cannot separate the
+difficulty of a family from the difficulty of a variant. The task-level bootstrap and the comparison of the two splits
+quantify how much this matters for pooled rates; per-configuration differences of one or two tasks remain within sampling
+noise. Like the lite split, the test split over-represents SPEC (12 of \NCoreTasks tasks, against 40 of \NTasks in the
+catalog), so we report categories separately.
+
+\paragraph{One attempt, one language, one harness.} Every configuration made one attempt per task, in Python, as a Cursor
+agent with the same tools and instructions. Results may differ with other scaffolds, prompts, languages or sampling
+settings, and one attempt per task does not measure the variance of a configuration on a fixed task. The instructions say
+that hidden tests check security, so the test measures security when it is asked for, not when an agent must notice the
+need on its own.
+
+\paragraph{Sessions.} Agents worked through 23 tasks per session. Long sessions favour configurations that keep going: some
+configurations without extended reasoning stopped early or reported tasks as done without changing them. Workspaces left
+untouched were retried once in short sessions, so a configuration loses a task to early stopping only if it also leaves the
+task untouched in the retry; partial work is graded as submitted. A configuration's score therefore mixes its competence
+with its persistence in long sessions, as it would in practice.
+
+\paragraph{Shared machine.} Agents ran concurrently on one machine and could, in principle, read the benchmark repository or
+each other's workspaces. The instructions forbid it and the transcript audit checks every tool call, but neither prevents
+it: the public smoke tests import the harness, so its hidden checks are readable to any agent that ignores the
+instructions. One configuration did, repeatedly, and is excluded (Section~\ref{sec:judge}); locking the reference
+solutions stopped the copying of solutions but not the reading of checks. A benchmark run that must withstand such agents
+needs process isolation (a separate user, or public tests behind a service), not only instructions and audits. The audit
+sees the paths an agent names, including the arguments of shell globs; it would not see information obtained without
+naming a path.
+
+\paragraph{The judge.} Verdicts come from a judge validated by mutation testing, but planted defects cannot anticipate every
+way model code is written. We reviewed the verdicts of the test run (Section~\ref{sec:judge}); verdicts we did not review
+by hand may still contain errors in either direction.
+
+\paragraph{Training data.} Crypto-SWE-Bench was created in December 2026 and its tasks are generated from families,
+variants and scenarios rather than taken from public repositories, so contamination of the configurations' training data
+with the tasks is unlikely. The underlying engineering problems (authenticated encryption, password hashing, webhook
+verification) are, of course, well represented in public code.
