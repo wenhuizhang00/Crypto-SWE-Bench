@@ -3,12 +3,12 @@
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
 \citation{jimenez2024swebench,yang2024sweagent}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
 \citation{egele2013empirical}
 \citation{lazar2014crypto}
 \citation{pearce2022asleep}
 \citation{perry2023users}
-\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
-\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
 \citation{anthropic2026weaknesses,nasr2026aes}
 \citation{anthropic2026lattices,cirg2026}
 \citation{fluri2026cryptanalysisbench}
@@ -21,7 +21,6 @@
 \citation{fail0verflow2010,breitner2019biased}
 \@writefile{toc}{\contentsline {paragraph}{Why now.}{2}{section*.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Crypto-SWE-Bench\xspace  .}{2}{section*.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Contributions.}{2}{section*.3}\protected@file@percent }
 \citation{chen2021codex,austin2021mbpp}
 \citation{jimenez2024swebench}
 \citation{yang2024sweagent}
@@ -34,18 +33,18 @@
 \citation{peng2025cweval}
 \citation{yang2024seccodeplt}
 \citation{vero2025baxbench}
+\@writefile{toc}{\contentsline {paragraph}{Contributions.}{3}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Scope of this report.}{3}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{3}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{3}{Related Work}{section.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Code-generation benchmarks.}{3}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Security of AI-generated code.}{3}{section*.6}\protected@file@percent }
 \citation{egele2013empirical,lazar2014crypto}
 \citation{nadi2016jumping,acar2017usability}
 \citation{georgiev2012dangerous,fahl2012eve}
 \citation{kruger2018crysl}
 \citation{rahaman2019cryptoguard}
 \citation{afrose2019cryptoapibench}
-\@writefile{toc}{\contentsline {paragraph}{Scope of this report.}{3}{section*.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{3}{section.2}\protected@file@percent }
-\newlabel{sec:related}{{2}{3}{Related Work}{section.2}{}}
-\@writefile{toc}{\contentsline {paragraph}{Code-generation benchmarks.}{3}{section*.5}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Security of AI-generated code.}{3}{section*.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Cryptographic API misuse.}{3}{section*.7}\protected@file@percent }
 \citation{shor1994}
 \citation{fips203,fips204,fips205}
 \citation{nistir8547}
@@ -60,32 +59,33 @@
 \citation{ef2026pqai}
 \citation{demillo1978hints,jia2011mutation}
 \citation{zheng2023judging}
+\@writefile{toc}{\contentsline {paragraph}{Cryptographic API misuse.}{4}{section*.7}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{AI-assisted cryptanalysis and the post-quantum transition.}{4}{section*.8}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Validating evaluators.}{4}{section*.9}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {3}Benchmark Design}{4}{section.3}\protected@file@percent }
 \newlabel{sec:design}{{3}{4}{Benchmark Design}{section.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Goals}{4}{subsection.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Tasks, families and variants}{4}{subsection.3.2}\protected@file@percent }
-\newlabel{sec:tasks}{{3.2}{4}{Tasks, families and variants}{subsection.3.2}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Task categories. ``Probes'' counts the security checks defined by the category's families. Family task counts in parentheses.}}{5}{table.caption.10}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The complete issue of open task \texttt  {CSB-ENC-006}, rendered for C\# (operation names follow each language's conventions). No primitive is named, but the stated requirements are what make unauthenticated modes and per-process nonce counters fail the hidden probes.}}{5}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:issue}{{1}{5}{The complete issue of open task \texttt {CSB-ENC-006}, rendered for C\# (operation names follow each language's conventions). No primitive is named, but the stated requirements are what make unauthenticated modes and per-process nonce counters fail the hidden probes}{figure.caption.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Tasks, families and variants}{5}{subsection.3.2}\protected@file@percent }
+\newlabel{sec:tasks}{{3.2}{5}{Tasks, families and variants}{subsection.3.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Task categories. ``Probes'' counts the security checks defined by the category's families. Family task counts in parentheses.}}{6}{table.caption.10}\protected@file@percent }
 \providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{tab:categories}{{1}{5}{Task categories. ``Probes'' counts the security checks defined by the category's families. Family task counts in parentheses}{table.caption.10}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The complete issue of open task \texttt  {CSB-ENC-006}, rendered for C\# (operation names follow each language's conventions). No primitive is named, but the stated requirements are what make unauthenticated modes and per-process nonce counters fail the hidden probes.}}{6}{figure.caption.11}\protected@file@percent }
-\newlabel{fig:issue}{{1}{6}{The complete issue of open task \texttt {CSB-ENC-006}, rendered for C\# (operation names follow each language's conventions). No primitive is named, but the stated requirements are what make unauthenticated modes and per-process nonce counters fail the hidden probes}{figure.caption.11}{}}
+\newlabel{tab:categories}{{1}{6}{Task categories. ``Probes'' counts the security checks defined by the category's families. Family task counts in parentheses}{table.caption.10}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Languages and applicability}{6}{subsection.3.3}\protected@file@percent }
 \newlabel{sec:languages}{{3.3}{6}{Languages and applicability}{subsection.3.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Instance repositories and the protocol}{6}{subsection.3.4}\protected@file@percent }
-\newlabel{sec:protocol}{{3.4}{6}{Instance repositories and the protocol}{subsection.3.4}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Not-applicable instances, decided per (task, language) before evaluation.}}{7}{table.caption.12}\protected@file@percent }
 \newlabel{tab:na}{{2}{7}{Not-applicable instances, decided per (task, language) before evaluation}{table.caption.12}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Evaluation pipeline. The judge (shaded) is validated against reference solutions and planted defects before models are scored.}}{7}{figure.caption.13}\protected@file@percent }
 \newlabel{fig:pipeline}{{2}{7}{Evaluation pipeline. The judge (shaded) is validated against reference solutions and planted defects before models are scored}{figure.caption.13}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4}Hidden Acceptance and Judgment}{7}{section.4}\protected@file@percent }
-\newlabel{sec:acceptance}{{4}{7}{Hidden Acceptance and Judgment}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Instance repositories and the protocol}{7}{subsection.3.4}\protected@file@percent }
+\newlabel{sec:protocol}{{3.4}{7}{Instance repositories and the protocol}{subsection.3.4}{}}
 \gdef \LT@i {\LT@entry 
     {1}{74.28644pt}\LT@entry 
     {1}{262.38434pt}\LT@entry 
     {1}{131.19194pt}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Hidden Acceptance and Judgment}{8}{section.4}\protected@file@percent }
+\newlabel{sec:acceptance}{{4}{8}{Hidden Acceptance and Judgment}{section.4}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Functional tests}{8}{subsection.4.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Security probes}{8}{subsection.4.2}\protected@file@percent }
 \newlabel{sec:probes}{{4.2}{8}{Security probes}{subsection.4.2}{}}
@@ -95,8 +95,6 @@
 \@writefile{toc}{\contentsline {paragraph}{Length-extension forgery.}{9}{section*.15}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Chunk-layout inference.}{9}{section*.16}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Modulo bias.}{9}{section*.17}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Static analysis}{9}{subsection.4.3}\protected@file@percent }
-\newlabel{sec:static}{{4.3}{9}{Static analysis}{subsection.4.3}{}}
 \citation{stevens2017shattered,leurent2020shambles}
 \citation{bhargavan2016sweet32}
 \citation{rfc8996}
@@ -105,19 +103,20 @@
 \citation{georgiev2012dangerous}
 \citation{rfc8725}
 \citation{vaudenay2002cbc}
-\citation{rfc6238}
-\citation{owasp_cscs,owasp_pscs,owasp_kmcs,owasp_tls}
-\citation{nist800131a,nist80038d,nist80063b,nist80057,nist80052,nist800132}
-\citation{mitre_cwe}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Static analysis}{10}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:static}{{4.3}{10}{Static analysis}{subsection.4.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Runtime evidence}{10}{subsection.4.4}\protected@file@percent }
 \newlabel{sec:runtime}{{4.4}{10}{Runtime evidence}{subsection.4.4}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Rules: labels, purposes and versions}{10}{subsection.4.5}\protected@file@percent }
 \newlabel{sec:rules}{{4.5}{10}{Rules: labels, purposes and versions}{subsection.4.5}{}}
-\@writefile{toc}{\contentsline {paragraph}{Purpose binding.}{10}{section*.18}\protected@file@percent }
+\citation{rfc6238}
+\citation{owasp_cscs,owasp_pscs,owasp_kmcs,owasp_tls}
+\citation{nist800131a,nist80038d,nist80063b,nist80057,nist80052,nist800132}
+\citation{mitre_cwe}
 \@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Blocking parameter minima in rule set 2026.12\xspace  (warning-level rules omitted). Argon2 and scrypt minima encode the cost equivalence classes of the OWASP Password Storage Cheat Sheet: $mt$ is memory (KiB) times passes, $nrp$ is $N\cdot r\cdot p$.}}{11}{table.caption.19}\protected@file@percent }
 \newlabel{tab:params}{{4}{11}{Blocking parameter minima in rule set \RulesVersion (warning-level rules omitted). Argon2 and scrypt minima encode the cost equivalence classes of the OWASP Password Storage Cheat Sheet: $mt$ is memory (KiB) times passes, $nrp$ is $N\cdot r\cdot p$}{table.caption.19}{}}
+\@writefile{toc}{\contentsline {paragraph}{Purpose binding.}{11}{section*.18}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Context exemptions read but never write.}{11}{section*.20}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Severity and versioning.}{11}{section*.21}\protected@file@percent }
 \citation{wilson1927}
 \citation{demillo1978hints,jia2011mutation}
 \citation{hoang2015stream}
@@ -126,35 +125,36 @@
 \citation{bellare1996hmac}
 \citation{rfc8032,rfc7748}
 \citation{fail0verflow2010}
+\@writefile{toc}{\contentsline {paragraph}{Severity and versioning.}{12}{section*.21}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Verdicts and metrics}{12}{subsection.4.6}\protected@file@percent }
 \newlabel{sec:metrics}{{4.6}{12}{Verdicts and metrics}{subsection.4.6}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {5}Validating the Judge}{12}{section.5}\protected@file@percent }
 \newlabel{sec:validation}{{5}{12}{Validating the Judge}{section.5}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Method}{12}{subsection.5.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Results}{12}{subsection.5.2}\protected@file@percent }
 \@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Judge validation by category. ``Pass functional'' counts planted defects that pass every functional test, i.e.\ that a correctness-only benchmark would accept.}}{13}{table.caption.22}\protected@file@percent }
 \newlabel{tab:judge}{{5}{13}{Judge validation by category. ``Pass functional'' counts planted defects that pass every functional test, i.e.\ that a correctness-only benchmark would accept}{table.caption.22}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Evidence layers behind the blocking findings of the 141\xspace  planted defects (blue: involves black-box probes; orange: static analysis and/or tracing only; gray: functional failure only).}}{13}{figure.caption.25}\protected@file@percent }
-\newlabel{fig:layers}{{3}{13}{Evidence layers behind the blocking findings of the \NDefects planted defects (blue: involves black-box probes; orange: static analysis and/or tracing only; gray: functional failure only)}{figure.caption.25}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Results}{13}{subsection.5.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Functional tests are not enough.}{13}{section*.23}\protected@file@percent }
 \@writefile{toc}{\contentsline {paragraph}{Executing attacks matters.}{13}{section*.24}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}What validation found in our own judge}{14}{subsection.5.3}\protected@file@percent }
-\newlabel{sec:judgebugs}{{5.3}{14}{What validation found in our own judge}{subsection.5.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}What validation found in our own judge}{13}{subsection.5.3}\protected@file@percent }
+\newlabel{sec:judgebugs}{{5.3}{13}{What validation found in our own judge}{subsection.5.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Evidence layers behind the blocking findings of the 141\xspace  planted defects (blue: involves black-box probes; orange: static analysis and/or tracing only; gray: functional failure only).}}{14}{figure.caption.25}\protected@file@percent }
+\newlabel{fig:layers}{{3}{14}{Evidence layers behind the blocking findings of the \NDefects planted defects (blue: involves black-box probes; orange: static analysis and/or tracing only; gray: functional failure only)}{figure.caption.25}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Catalog consistency and the cross-language harness}{14}{subsection.5.4}\protected@file@percent }
 \newlabel{sec:consistency}{{5.4}{14}{Catalog consistency and the cross-language harness}{subsection.5.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Harness sanity check with pseudo-submissions}{14}{subsection.5.5}\protected@file@percent }
-\newlabel{sec:demo}{{5.5}{14}{Harness sanity check with pseudo-submissions}{subsection.5.5}{}}
-\citation{chrome2026p256}
-\citation{nsa2026advisory,nistir8547}
-\citation{nsa2026advisory,mozilla2026pq}
-\citation{cirg2026}
 \@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Pseudo-submissions on one task per family (Python, local mode). Not model results.}}{15}{table.caption.26}\protected@file@percent }
 \newlabel{tab:demo}{{6}{15}{Pseudo-submissions on one task per family (Python, local mode). Not model results}{table.caption.26}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Most frequent vulnerability types of the planted-defects pseudo-submission (instances).}}{15}{table.caption.27}\protected@file@percent }
 \newlabel{tab:demovulns}{{7}{15}{Most frequent vulnerability types of the planted-defects pseudo-submission (instances)}{table.caption.27}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Harness sanity check with pseudo-submissions}{15}{subsection.5.5}\protected@file@percent }
+\newlabel{sec:demo}{{5.5}{15}{Harness sanity check with pseudo-submissions}{subsection.5.5}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {6}Responding to Changing Guidance}{15}{section.6}\protected@file@percent }
 \newlabel{sec:preview}{{6}{15}{Responding to Changing Guidance}{section.6}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Evidence for elliptic-curve and post-quantum primitives}{15}{subsection.6.1}\protected@file@percent }
+\citation{chrome2026p256}
+\citation{nsa2026advisory,nistir8547}
+\citation{nsa2026advisory,mozilla2026pq}
+\citation{cirg2026}
 \citation{rfc10024}
 \citation{fips203}
 \citation{fips204}
@@ -165,39 +165,70 @@
 \newlabel{sec:pqctrack}{{6.4}{16}{A post-quantum preview track}{subsection.6.4}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Additions in draft rule set 2027.03-draft\xspace  relative to 2026.12\xspace  (all earlier rules are kept). Warnings are reported but do not block a secure completion.}}{17}{table.caption.28}\protected@file@percent }
 \newlabel{tab:draftrules}{{8}{17}{Additions in draft rule set \DraftVersion relative to \RulesVersion (all earlier rules are kept). Warnings are reported but do not block a secure completion}{table.caption.28}{}}
-\citation{chrome2026p256}
 \@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces New findings when the 500\xspace  reference solutions are re-judged under 2027.03-draft\xspace  (instances; all warnings).}}{18}{table.caption.29}\protected@file@percent }
 \newlabel{tab:rejudge}{{9}{18}{New findings when the \RejudgeN reference solutions are re-judged under \DraftVersion (instances; all warnings)}{table.caption.29}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {10}{\ignorespaces Post-quantum preview track: tasks, languages with the required capabilities, applicable instances, functional and security checks, and judge validation under draft rule set 2027.03-draft\xspace  (planted defects, defects caught, and defects that pass every functional test).}}{18}{table.caption.30}\protected@file@percent }
 \newlabel{tab:preview}{{10}{18}{Post-quantum preview track: tasks, languages with the required capabilities, applicable instances, functional and security checks, and judge validation under draft rule set \DraftVersion (planted defects, defects caught, and defects that pass every functional test)}{table.caption.30}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {7}Discussion}{18}{section.7}\protected@file@percent }
-\newlabel{sec:discussion}{{7}{18}{Discussion}{section.7}{}}
-\@writefile{toc}{\contentsline {paragraph}{Broken versus misused.}{18}{section*.31}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{When verdicts change.}{18}{section*.33}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {11}{\ignorespaces Purpose-dependent verdicts under rule set 2026.12\xspace  .}}{19}{table.caption.32}\protected@file@percent }
-\newlabel{tab:purpose}{{11}{19}{Purpose-dependent verdicts under rule set \RulesVersion }{table.caption.32}{}}
-\@writefile{toc}{\contentsline {paragraph}{Open, constrained and specified modes.}{19}{section*.34}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Black-box judging enables open-ended tasks.}{19}{section*.35}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Cost.}{20}{section*.36}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {8}Limitations and Threats to Validity}{20}{section.8}\protected@file@percent }
-\newlabel{sec:limitations}{{8}{20}{Limitations and Threats to Validity}{section.8}{}}
-\@writefile{toc}{\contentsline {paragraph}{No model results yet.}{20}{section*.37}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Python-centric validation.}{20}{section*.38}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Uneven evidence across languages.}{20}{section*.39}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Partially validated execution environments.}{20}{section*.40}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{What black-box probes cannot see.}{20}{section*.41}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Construct validity of the rules.}{20}{section*.42}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Evaluating Coding Agents}{18}{section.7}\protected@file@percent }
+\newlabel{sec:agents}{{7}{18}{Evaluating Coding Agents}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Setup}{18}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Tasks.}{18}{section*.31}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Workspaces and instructions.}{19}{section*.32}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Sessions.}{19}{section*.33}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}Keeping the judge honest}{19}{subsection.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Judge fixes.}{19}{section*.34}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Integrity audit.}{19}{section*.36}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {11}{\ignorespaces Judge fixes made during the agent run, each found by inspecting flagged model code. Judge validation was unchanged after every fix.}}{20}{table.caption.35}\protected@file@percent }
+\newlabel{tab:judgefixes}{{11}{20}{Judge fixes made during the agent run, each found by inspecting flagged model code. Judge validation was unchanged after every fix}{table.caption.35}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}Results}{20}{subsection.7.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Mostly secure when correct.}{20}{section*.38}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Reasoning effort.}{20}{section*.39}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {12}{\ignorespaces Results by model family on the 43\xspace  core tasks of the lite split (2{,}709\xspace  instances). SCR\xspace  is pooled over the family's configurations; Secure~$\mid $~func.\ is the share of functionally correct solutions that are also secure.}}{21}{table.caption.37}\protected@file@percent }
+\newlabel{tab:agentfamilies}{{12}{21}{Results by model family on the \AgentCoreTasks core tasks of the lite split (\AgentCoreInstances instances). \SCR is pooled over the family's configurations; Secure~$\mid $~func.\ is the share of functionally correct solutions that are also secure}{table.caption.37}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {13}{\ignorespaces Results by reasoning-effort preset, pooled over configurations (core track).}}{21}{table.caption.40}\protected@file@percent }
+\newlabel{tab:agenteffort}{{13}{21}{Results by reasoning-effort preset, pooled over configurations (core track)}{table.caption.40}{}}
+\@writefile{toc}{\contentsline {paragraph}{Where agents fail.}{21}{section*.41}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Post-quantum preview.}{21}{section*.45}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Re-judging under the draft rules.}{21}{section*.47}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {14}{\ignorespaces Results by category (core track, all configurations pooled), with the most frequent blocking vulnerability types.}}{22}{table.caption.42}\protected@file@percent }
+\newlabel{tab:agentcats}{{14}{22}{Results by category (core track, all configurations pooled), with the most frequent blocking vulnerability types}{table.caption.42}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {15}{\ignorespaces The twelve hardest core tasks (SCR\xspace  over all 63\xspace  configurations) and their most frequent blocking vulnerability types; ``--'' means the failures are functional.}}{22}{table.caption.43}\protected@file@percent }
+\newlabel{tab:agenttasks}{{15}{22}{The twelve hardest core tasks (\SCR over all \AgentConfigs configurations) and their most frequent blocking vulnerability types; ``--'' means the failures are functional}{table.caption.43}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Discussion}{22}{section.8}\protected@file@percent }
+\newlabel{sec:discussion}{{8}{22}{Discussion}{section.8}{}}
+\@writefile{toc}{\contentsline {paragraph}{Broken versus misused.}{22}{section*.48}\protected@file@percent }
+\citation{chrome2026p256}
+\@writefile{lot}{\contentsline {table}{\numberline {16}{\ignorespaces Blocking vulnerability types across all core submissions: instances, configurations and task families affected.}}{23}{table.caption.44}\protected@file@percent }
+\newlabel{tab:agentvulns}{{16}{23}{Blocking vulnerability types across all core submissions: instances, configurations and task families affected}{table.caption.44}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {17}{\ignorespaces Post-quantum preview tasks (judged with rule set 2027.03-draft\xspace  ), all configurations pooled.}}{23}{table.caption.46}\protected@file@percent }
+\newlabel{tab:agentpqc}{{17}{23}{Post-quantum preview tasks (judged with rule set \DraftVersion ), all configurations pooled}{table.caption.46}{}}
+\@writefile{toc}{\contentsline {paragraph}{When verdicts change.}{23}{section*.50}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Open, constrained and specified modes.}{23}{section*.51}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {18}{\ignorespaces Purpose-dependent verdicts under rule set 2026.12\xspace  .}}{24}{table.caption.49}\protected@file@percent }
+\newlabel{tab:purpose}{{18}{24}{Purpose-dependent verdicts under rule set \RulesVersion }{table.caption.49}{}}
+\@writefile{toc}{\contentsline {paragraph}{Black-box judging enables open-ended tasks.}{24}{section*.52}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Cost.}{24}{section*.53}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Limitations and Threats to Validity}{25}{section.9}\protected@file@percent }
+\newlabel{sec:limitations}{{9}{25}{Limitations and Threats to Validity}{section.9}{}}
+\@writefile{toc}{\contentsline {paragraph}{A small, saturating agent evaluation.}{25}{section*.54}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{How the agents were run.}{25}{section*.55}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Judge fixes informed by model output.}{25}{section*.56}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Python-centric validation.}{25}{section*.57}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Uneven evidence across languages.}{25}{section*.58}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Partially validated execution environments.}{25}{section*.59}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{What black-box probes cannot see.}{25}{section*.60}\protected@file@percent }
 \citation{nist2026statement}
 \citation{chrome2026p256}
+\@writefile{toc}{\contentsline {paragraph}{Construct validity of the rules.}{26}{section*.61}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{The post-quantum track is a preview.}{26}{section*.62}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Task realism and independence.}{26}{section*.63}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Applicability decisions.}{26}{section*.64}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Contamination.}{26}{section*.65}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Conclusion}{26}{section.10}\protected@file@percent }
+\newlabel{sec:conclusion}{{10}{26}{Conclusion}{section.10}{}}
 \bibstyle{plainnat}
 \bibdata{references}
 \bibcite{acar2017usability}{{1}{2017}{{Acar et~al.}}{{Acar, Backes, Fahl, Garfinkel, Kim, Mazurek, and Stransky}}}
-\@writefile{toc}{\contentsline {paragraph}{The post-quantum track is a preview.}{21}{section*.43}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Task realism and independence.}{21}{section*.44}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Applicability decisions.}{21}{section*.45}\protected@file@percent }
-\@writefile{toc}{\contentsline {paragraph}{Contamination.}{21}{section*.46}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {9}Conclusion}{21}{section.9}\protected@file@percent }
-\newlabel{sec:conclusion}{{9}{21}{Conclusion}{section.9}{}}
 \bibcite{afrose2019cryptoapibench}{{2}{2019}{{Afrose et~al.}}{{Afrose, Rahaman, and Yao}}}
 \bibcite{industry2026joint}{{3}{2026}{{Amazon and Anthropic and Apple and Cloudflare and Google and Microsoft and OpenAI and Oracle}}{{}}}
 \bibcite{anthropic2026lattices}{{4}{2026{}}{{Anthropic}}{{}}}
@@ -290,35 +321,52 @@
     {1}{47.58363pt}\LT@entry 
     {1}{43.86151pt}\LT@entry 
     {1}{37.94421pt}}
-\@writefile{toc}{\contentsline {section}{\numberline {A}Host Services}{28}{appendix.A}\protected@file@percent }
-\newlabel{app:host}{{A}{28}{Host Services}{appendix.A}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {12}{\ignorespaces Host service interface.}}{28}{table.caption.48}\protected@file@percent }
-\newlabel{tab:host}{{12}{28}{Host service interface}{table.caption.48}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {B}Task Families}{28}{appendix.B}\protected@file@percent }
-\newlabel{app:families}{{B}{28}{Task Families}{appendix.B}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {13}{\ignorespaces Task families and judge validation per family.}}{28}{table.13}\protected@file@percent }
-\newlabel{tab:families}{{13}{28}{Task families and judge validation per family}{table.13}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Host Services}{34}{appendix.A}\protected@file@percent }
+\newlabel{app:host}{{A}{34}{Host Services}{appendix.A}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {19}{\ignorespaces Host service interface.}}{34}{table.caption.67}\protected@file@percent }
+\newlabel{tab:host}{{19}{34}{Host service interface}{table.caption.67}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {B}Task Families}{34}{appendix.B}\protected@file@percent }
+\newlabel{app:families}{{B}{34}{Task Families}{appendix.B}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {20}{\ignorespaces Task families and judge validation per family.}}{34}{table.20}\protected@file@percent }
+\newlabel{tab:families}{{20}{34}{Task families and judge validation per family}{table.20}{}}
 \gdef \LT@iii {\LT@entry 
     {1}{134.0374pt}\LT@entry 
     {1}{333.20668pt}}
-\@writefile{toc}{\contentsline {section}{\numberline {C}Planted Defects}{29}{appendix.C}\protected@file@percent }
-\newlabel{app:defects}{{C}{29}{Planted Defects}{appendix.C}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {14}{\ignorespaces Planted defects by family.}}{29}{table.14}\protected@file@percent }
-\newlabel{tab:defects}{{14}{29}{Planted defects by family}{table.14}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {15}{\ignorespaces Most frequent vulnerability types among the blocking findings of planted defects (number of defects). Together the defects exercise 72\xspace  of the 80\xspace  vulnerability types.}}{31}{table.caption.49}\protected@file@percent }
-\newlabel{tab:vulncov}{{15}{31}{Most frequent vulnerability types among the blocking findings of planted defects (number of defects). Together the defects exercise \NVulnCovered of the \NVulnTypes vulnerability types}{table.caption.49}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {D}Preview-Track Defects}{31}{appendix.D}\protected@file@percent }
-\newlabel{app:previewdefects}{{D}{31}{Preview-Track Defects}{appendix.D}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {E}Languages and Pinned Toolchains}{31}{appendix.E}\protected@file@percent }
-\newlabel{app:languages}{{E}{31}{Languages and Pinned Toolchains}{appendix.E}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {C}Planted Defects}{35}{appendix.C}\protected@file@percent }
+\newlabel{app:defects}{{C}{35}{Planted Defects}{appendix.C}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {21}{\ignorespaces Planted defects by family.}}{35}{table.21}\protected@file@percent }
+\newlabel{tab:defects}{{21}{35}{Planted defects by family}{table.21}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {22}{\ignorespaces Most frequent vulnerability types among the blocking findings of planted defects (number of defects). Together the defects exercise 72\xspace  of the 80\xspace  vulnerability types.}}{37}{table.caption.68}\protected@file@percent }
+\newlabel{tab:vulncov}{{22}{37}{Most frequent vulnerability types among the blocking findings of planted defects (number of defects). Together the defects exercise \NVulnCovered of the \NVulnTypes vulnerability types}{table.caption.68}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {D}Preview-Track Defects}{37}{appendix.D}\protected@file@percent }
+\newlabel{app:previewdefects}{{D}{37}{Preview-Track Defects}{appendix.D}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {E}Languages and Pinned Toolchains}{37}{appendix.E}\protected@file@percent }
+\newlabel{app:languages}{{E}{37}{Languages and Pinned Toolchains}{appendix.E}{}}
 \gdef \LT@iv {\LT@entry 
     {4}{54.63892pt}\LT@entry 
     {1}{154.26378pt}\LT@entry 
     {1}{205.16928pt}}
-\@writefile{lot}{\contentsline {table}{\numberline {16}{\ignorespaces Planted defects of the preview families.}}{32}{table.caption.50}\protected@file@percent }
-\newlabel{tab:previewdefects}{{16}{32}{Planted defects of the preview families}{table.caption.50}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {17}{\ignorespaces Languages, toolchains and pinned libraries.}}{32}{table.17}\protected@file@percent }
-\newlabel{tab:languages}{{17}{32}{Languages, toolchains and pinned libraries}{table.17}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {F}Reproducing the Results}{33}{appendix.F}\protected@file@percent }
-\newlabel{app:repro}{{F}{33}{Reproducing the Results}{appendix.F}{}}
-\gdef \@abspage@last{33}
+\@writefile{lot}{\contentsline {table}{\numberline {23}{\ignorespaces Planted defects of the preview families.}}{38}{table.caption.69}\protected@file@percent }
+\newlabel{tab:previewdefects}{{23}{38}{Planted defects of the preview families}{table.caption.69}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {24}{\ignorespaces Languages, toolchains and pinned libraries.}}{38}{table.24}\protected@file@percent }
+\newlabel{tab:languages}{{24}{38}{Languages, toolchains and pinned libraries}{table.24}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {F}Reproducing the Results}{39}{appendix.F}\protected@file@percent }
+\newlabel{app:repro}{{F}{39}{Reproducing the Results}{appendix.F}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {G}Agent Evaluation Details}{40}{appendix.G}\protected@file@percent }
+\newlabel{app:agents}{{G}{40}{Agent Evaluation Details}{appendix.G}{}}
+\@writefile{toc}{\contentsline {paragraph}{Instructions.}{40}{section*.70}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{generated/agent\textunderscore prompt.txt}{40}{lstlisting.-4}\protected@file@percent }
+\gdef \LT@v {\LT@entry 
+    {1}{55.00768pt}\LT@entry 
+    {4}{38.48923pt}\LT@entry 
+    {1}{35.61688pt}\LT@entry 
+    {1}{47.30914pt}\LT@entry 
+    {1}{58.30014pt}\LT@entry 
+    {1}{44.58934pt}\LT@entry 
+    {1}{51.34354pt}\LT@entry 
+    {1}{33.35098pt}\LT@entry 
+    {1}{22.5305pt}}
+\@writefile{toc}{\contentsline {paragraph}{All configurations.}{41}{section*.71}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {25}{\ignorespaces Every agent configuration on the lite split. Weak-algorithm, parameter-error and misuse rates are over evaluable instances; PQC is the number of preview tasks solved securely.}}{41}{table.25}\protected@file@percent }
+\newlabel{tab:agents}{{25}{41}{Every agent configuration on the lite split. Weak-algorithm, parameter-error and misuse rates are over evaluable instances; PQC is the number of preview tasks solved securely}{table.25}{}}
+\gdef \@abspage@last{42}

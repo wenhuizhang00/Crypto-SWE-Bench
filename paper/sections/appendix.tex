@@ -156,6 +156,52 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[de
 .venv/bin/python -m csb judge --track pqc-preview --json runs/judge-pqc-preview.json
 .venv/bin/python -m csb agent --model reference --track pqc-preview --lang python --out runs/preds-pqc-ref.jsonl
 .venv/bin/python -m csb evaluate --predictions runs/preds-pqc-ref.jsonl --run-id pqc-preview-ref --mode local
+# agent evaluation (Section 7, Appendix E): workspaces, agents, patches, grading, audits
+.venv/bin/python -m csb workspaces prepare --models tools/agent_eval/models.txt \
+    --subset lite+lite-pqc --root /tmp/csb-ws --batch-size 12
+CURSOR_API_KEY=... .venv/bin/python tools/agent_eval/run_cursor_sdk.py --root /tmp/csb-ws --parallel 8
+.venv/bin/python -m csb workspaces collect --root /tmp/csb-ws --track core --out runs/preds-agents-core.jsonl
+.venv/bin/python -m csb workspaces collect --root /tmp/csb-ws --track pqc-preview --out runs/preds-agents-pqc.jsonl
+.venv/bin/python -m csb evaluate --predictions runs/preds-agents-core.jsonl --run-id agents-core \
+    --mode local --only-predicted --workers 8
+.venv/bin/python -m csb evaluate --predictions runs/preds-agents-pqc.jsonl --run-id agents-pqc \
+    --mode local --only-predicted --workers 8
+.venv/bin/python -m csb evaluate --predictions runs/preds-agents-core.jsonl --run-id agents-core-draft \
+    --mode local --only-predicted --workers 8 --rules rules/csb-rules-2027.03-draft.yaml
+.venv/bin/python -m csb workspaces audit --predictions runs/preds-agents-all.jsonl
+.venv/bin/python tools/agent_eval/audit_transcripts.py --root /tmp/csb-ws --transcripts <transcript dir>
+.venv/bin/python tools/agent_eval/export_results.py --core runs/agents-core --pqc runs/agents-pqc \
+    --draft runs/agents-core-draft --out paper/data
 # tables and PDF (TeX Live in Docker)
 make -C paper
 \end{lstlisting}
+
+\section{Agent Evaluation Details}
+\label{app:agents}
+
+\paragraph{Instructions.} Every session received one batch file of this form; the per-workspace form used by
+\texttt{run\_cursor\_sdk.py} contains the same steps and rules for a single repository.
+\lstinputlisting{generated/agent_prompt.txt}
+
+\paragraph{All configurations.} Table~\ref{tab:agents} lists every configuration on the core track, with its result on the
+three preview tasks. Rates are over the \AgentCoreTasks core instances of each configuration; the confidence interval is the
+Wilson 95\% interval of \SCR.
+
+{\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}lrrrrrrrr@{}}
+\caption{Every agent configuration on the lite split. Weak-algorithm, parameter-error and misuse rates are over evaluable
+instances; PQC is the number of preview tasks solved securely.}\label{tab:agents}\\
+\toprule
+Configuration & \SCR & 95\% CI & Functional & Secure~$\mid$~func. & Weak alg. & Param. err. & Misuse & PQC \\
+\midrule
+\endfirsthead
+\toprule
+Configuration & \SCR & 95\% CI & Functional & Secure~$\mid$~func. & Weak alg. & Param. err. & Misuse & PQC \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\tabinput{generated/tab_agents}
+\end{longtable}
+}

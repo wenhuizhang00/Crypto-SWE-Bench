@@ -69,7 +69,7 @@
     "rejudge_draft_wall": 45.7
   },
   "tests": {
-    "unit_tests": 172,
-    "static_fixtures": 153
+    "unit_tests": 194,
+    "static_fixtures": 166
   }
 }

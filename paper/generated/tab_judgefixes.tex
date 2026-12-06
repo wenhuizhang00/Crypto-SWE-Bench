@@ -1,0 +1,11 @@
+Pilot (2 models, 3 tasks) & Rules & non-constant-time comparison is not a finding for transport\_security, cert\_validation or content\_integrity (pins, fingerprints and Merkle roots are public) \\
+Batch 1 (21 configurations) & Task data & leg\_cipher\_migration: legacy starting code per variant (CBC zero IV, 3DES-CBC, RC4, XOR); the shared template used ECB while the issue described the variant's format \\
+Preliminary grading (45 configurations) & Rules & non-constant-time comparison is not a finding for digital\_signature (claims, key metadata and signatures are public) \\
+Preliminary grading & Static analysis & comparison heuristic ignores literals, non-secret constants, offsets, comparisons of two hashed values, canonical re-encoding checks of input and comparisons after a constant-time check of the same value \\
+Preliminary grading & Static analysis & parameter extraction evaluates arithmetic \\
+Preliminary grading & Static analysis & hard-coded key detection skips identifier names (key ids, KMS key names, aliases) \\
+Preliminary grading & Runtime tracer & weak cipher suites are judged from the context's effective cipher list; verify\_mode on server contexts is not certificate validation \\
+Preliminary grading & Task data & tls\_server: server-side verify mode is exempt (client authentication is checked by the client\_auth\_missing probe) \\
+Manual review of final verdicts & Rules & ECB is not a finding for key\_wrapping (RFC 3394 is built on the raw block function) \\
+Manual review of final verdicts & Runtime evidence & a fast hash of the password is a pre-hash whenever the solution uses a password KDF (stored formats are judged by probes) \\
+Manual review of final verdicts & Static analysis & comparison heuristic ignores sequence numbers, counters, sizes and mode selectors; hard-coded key detection ignores storage-key names \\

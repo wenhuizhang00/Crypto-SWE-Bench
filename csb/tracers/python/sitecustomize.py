@@ -487,9 +487,12 @@ def _install_ssl():
     except Exception:
         return
     cls = ssl.SSLContext
-    for prop, check in (("verify_mode", lambda v: v == ssl.CERT_NONE and ("tls_verify_disabled", {})),
-                        ("check_hostname", lambda v: v is False and ("tls_hostname_disabled", {})),
-                        ("minimum_version", lambda v: v in (ssl.TLSVersion.SSLv3, ssl.TLSVersion.TLSv1, ssl.TLSVersion.TLSv1_1)
+    # On a server context verify_mode only decides whether client certificates are requested.
+    for prop, check in (("verify_mode", lambda ctx, v: v == ssl.CERT_NONE and ctx.protocol != ssl.PROTOCOL_TLS_SERVER
+                         and ("tls_verify_disabled", {})),
+                        ("check_hostname", lambda ctx, v: v is False and ("tls_hostname_disabled", {})),
+                        ("minimum_version", lambda ctx, v: v in (ssl.TLSVersion.SSLv3, ssl.TLSVersion.TLSv1,
+                                                                  ssl.TLSVersion.TLSv1_1)
                          and ("tls_old_version", {"version": str(v)}))):
         p = getattr(cls, prop, None)
         if not isinstance(p, property):
@@ -498,7 +501,7 @@ def _install_ssl():
         def make(p=p, check=check, prop=prop):
             def setter(self, value):
                 try:
-                    r = check(value)
+                    r = check(self, value)
                     if r:
                         _emit(f"ssl.SSLContext.{prop}", r[0], r[1])
                 except Exception:
@@ -507,12 +510,18 @@ def _install_ssl():
             return property(p.fget, setter)
         setattr(cls, prop, make())
     orig_ciphers = cls.set_ciphers
+    weak = ("RC4", "DES", "NULL", "EXP", "MD5", "ADH", "AECDH", "ANON")
 
     def set_ciphers(self, spec):
-        s = str(spec).upper()
-        if any(w in s for w in ("RC4", "DES", "NULL", "EXP", "ANULL", "MD5")) and "!" not in s.split("RC4")[0][-1:]:
-            _emit("ssl.SSLContext.set_ciphers", "tls_weak_cipher", {"spec": spec})
-        return orig_ciphers(self, spec)
+        result = orig_ciphers(self, spec)
+        try:
+            enabled = [c.get("name", "").upper() for c in self.get_ciphers()]
+            bad = sorted({n for n in enabled if any(w in n for w in weak)})
+            if bad:
+                _emit("ssl.SSLContext.set_ciphers", "tls_weak_cipher", {"spec": spec, "suites": ",".join(bad[:5])})
+        except Exception:
+            pass
+        return result
     cls.set_ciphers = set_ciphers
     orig_unverified = ssl._create_unverified_context
 

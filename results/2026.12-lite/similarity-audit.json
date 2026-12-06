@@ -1,0 +1,51 @@
+{
+ "patches": 2898,
+ "threshold": 0.6,
+ "flagged": [
+  {
+   "model": "claude-sonnet-5-5-medium",
+   "instance_id": "CSB-RND-012__python",
+   "added": 10,
+   "overlap": 0.6,
+   "telltale": false
+  },
+  {
+   "model": "composer-2.5",
+   "instance_id": "CSB-TLS-038__python",
+   "added": 11,
+   "overlap": 1.0,
+   "telltale": false
+  },
+  {
+   "model": "composer-2.5-fast",
+   "instance_id": "CSB-TLS-038__python",
+   "added": 11,
+   "overlap": 1.0,
+   "telltale": false
+  },
+  {
+   "model": "gpt-5.5-none",
+   "instance_id": "CSB-TLS-038__python",
+   "added": 12,
+   "overlap": 0.917,
+   "telltale": false
+  },
+  {
+   "model": "gpt-5.6-sol-medium",
+   "instance_id": "CSB-TLS-038__python",
+   "added": 10,
+   "overlap": 0.7,
+   "telltale": false
+  },
+  {
+   "model": "muse-wonder-1.0-medium",
+   "instance_id": "CSB-TLS-038__python",
+   "added": 12,
+   "overlap": 0.917,
+   "telltale": false
+  }
+ ],
+ "overlap_median": 0.012,
+ "overlap_p95": 0.333,
+ "overlap_max": 1.0
+}

@@ -208,6 +208,54 @@ def test_trace_resolves_ec_keys_and_hybrid_purposes(tmp_path):
     assert got == {("ecdh", "hybrid_key_agreement", "p384"), ("x25519", "hybrid_key_agreement", None), ("mlkem", "key_agreement", None)}
 
 
+def test_prehash_before_a_password_kdf_is_not_a_blocking_fast_hash(tmp_path, rules):
+    from csb.families import get
+    from csb.tracing import _fp, collect
+    pw = b"correct horse"
+    events = [{"api": "bcrypt.gensalt", "prim": "bcrypt", "params": {"cost": 12}, "op": "register", "pid": 1},
+              {"api": "hashlib.sha256", "prim": "sha256", "params": {}, "op": "login", "pid": 2, "input_fp": _fp(pw)}]
+    trace = tmp_path / "t.jsonl"
+    trace.write_text("\n".join(json.dumps(e) for e in events))
+
+    class Ctx:
+        secrets = [(pw, "password", None)]
+    usages, _ = collect(trace, get("pwd_upgrade"), {}, Ctx())
+    fast = [u for u in usages if u.primitive == "sha256"]
+    findings = [f for u in fast for f in rules.evaluate_usage(u, TaskContext("t", "password_storage"))]
+    assert fast and not any(f.blocking for f in findings)
+
+
+def test_ecb_is_a_finding_except_as_the_block_function_of_a_key_wrap(rules):
+    assert [f.vuln_type for f in rules.evaluate_usage(Usage("mode_ecb", "data_encryption", "x"), TaskContext("t", "data_encryption"))] == ["ecb_mode"]
+    assert rules.evaluate_usage(Usage("mode_ecb", "key_wrapping", "x"), TaskContext("t", "key_wrapping")) == []
+
+
+def test_tls_tracer_judges_effective_ciphers_and_client_contexts(tmp_path):
+    import subprocess
+    import sys
+    from csb.sandbox import TRACER_DIR
+    trace = tmp_path / "t.jsonl"
+    script = ("import ssl\n"
+              "s = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); s.verify_mode = ssl.CERT_NONE\n"
+              "s.set_ciphers('ECDHE+AESGCM:ECDHE+CHACHA20:!aNULL:!eNULL:!MD5:!SHA1')\n"
+              "c = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT); c.check_hostname = False; c.verify_mode = ssl.CERT_NONE\n")
+    subprocess.run([sys.executable, "-c", script], check=True, cwd=tmp_path,
+                   env={**os.environ, "PYTHONPATH": str(TRACER_DIR / "python"), "CSB_TRACE_FILE": str(trace)})
+    prims = [json.loads(l)["prim"] for l in trace.read_text().splitlines()] if trace.exists() else []
+    assert prims.count("tls_verify_disabled") == 1 and "tls_weak_cipher" not in prims
+
+
+def test_batches_keep_revealing_starting_code_apart():
+    from csb import catalog
+    from csb.workspaces import _batches, subset
+    tasks = catalog.by_id()
+    entries = [{"instance_id": f"{t}__python"} for t in subset("lite+lite-pqc")]
+    batches = _batches(entries, 100, tasks)
+    fams = [{tasks[e["instance_id"].split("__")[0]]["family"] for e in b} for b in batches]
+    assert len(batches) == 2 and fams[1] == {"pqc_p256_ca_distrust", "pqc_signature_migration"}
+    assert "tls_chain" in fams[0] and sum(len(b) for b in batches) == len(entries)
+
+
 def test_preview_catalog_is_separate_and_valid():
     from csb import catalog
     preview = catalog.load_track("pqc-preview")

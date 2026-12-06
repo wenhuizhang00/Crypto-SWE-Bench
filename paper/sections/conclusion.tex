@@ -11,5 +11,8 @@ around executed attacks: \PctFuncPassDefects of the defects pass every functiona
 black-box probes. AI-assisted cryptanalysis and the accelerated post-quantum transition make the question more pressing: which
 primitives are acceptable can change within days, and the code that migrates away from them will increasingly be written by
 agents. A draft rule set and a post-quantum preview track show how the benchmark can follow such changes without invalidating
-published results. The next steps are reference solutions and defects in every language, broader language coverage for the
-preview track, and the first evaluation round of current models.
+published results. A first evaluation of \AgentConfigs agent configurations finds today's strongest agents secure on almost every
+task of a one-task-per-family split when security is asked for, with failures concentrated in migrations, password work
+factors and configurations without extended reasoning; the same run exposed \AgentJudgeFixes judge weaknesses that mutation
+testing had missed. The next steps are the full catalog in all languages, reference solutions and defects in every language,
+and harder variants that separate the strongest agents.

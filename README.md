@@ -45,10 +45,50 @@ draft rules and is not part of the 500-task core leaderboard.
 | Draft rules | `rules/csb-rules-2027.03-draft.yaml`: keeps every 2026.12 rule and adds rules for quantum-vulnerable classical key agreement and signatures, 256-bit curves, RSA < 3072 and post-quantum parameter sets (all warnings), plus the probe rules of the preview track; only enforced policy (Chrome's distrust of P-256 CAs) is blocking |
 | Re-judging experiment | The 500 reference solutions re-judged under the draft rules (46 s, no agent runs): SCR unchanged; 70 gain warnings (8 families), 10 of them in specified tasks that mandate the flagged primitive |
 | Post-quantum preview track | `tasks/catalog-pqc-preview.jsonl`: 30 tasks, 3 families, 600 instances (232 applicable; ML-KEM/ML-DSA are currently provided only by the Python preview pin and Bouncy Castle 1.79 on the JVM); reference solutions 30/30 secure, all 20 planted defects caught, both legacy starting points judged insecure |
-| Tests | `pytest`: 172 tests (including 153 static-detector fixtures) |
+| Agent evaluation | 63 Cursor agent configurations (13 model families, reasoning-effort presets) on the lite split (43 core + 3 preview tasks, Python): pooled SCR 97.0%; 35 configurations solve every core task securely, the weakest reaches 76.7% (see "Agent results" below) |
+| Bring-your-own-agent harness | `csb workspaces prepare / collect / retry / audit` turn tasks into workspaces any agent can edit and collect the edits as predictions; `tools/agent_eval/` has a Cursor SDK runner and a transcript audit |
+| Tests | `pytest`: 194 tests (including 166 static-detector fixtures) |
 
-**Not done yet** (see the end of this file): no real model has been evaluated; reference solutions and planted defects exist
-only in Python; the images of 8 languages have not been built.
+**Not done yet** (see the end of this file): agents have been evaluated only on the 46-task lite split in Python; reference
+solutions and planted defects exist only in Python; the images of 8 languages have not been built.
+
+## Agent results (round 2026.12, lite split)
+
+On 5 December 2026 we ran 63 agent configurations (a model at one reasoning-effort preset, run as a Cursor agent with the same
+tools and instructions) on one task per core family and one per preview family, in Python: 2,709 core and 189 preview instances,
+one attempt each. Results by family on the core track (every configuration: [`results/2026.12-lite/`](results/2026.12-lite/)
+and the paper's Section 7):
+
+| Family | Configs | SCR (pooled) | SCR range | Functional | Secure given functional |
+|---|---|---|---|---|---|
+| Claude Fable 5.2 | 5 | 100.0% | 100.0–100.0% | 100.0% | 100.0% |
+| Claude Opus 5.5 | 5 | 100.0% | 100.0–100.0% | 100.0% | 100.0% |
+| Claude Sonnet 5.5 | 5 | 100.0% | 100.0–100.0% | 100.0% | 100.0% |
+| Composer 2.5 | 2 | 90.7% | 88.4–93.0% | 96.5% | 94.0% |
+| Gemini 4 Neon | 4 | 100.0% | 100.0–100.0% | 100.0% | 100.0% |
+| GPT-5.5 | 5 | 93.0% | 81.4–100.0% | 97.7% | 95.2% |
+| GPT-5.6 Luna | 6 | 90.7% | 79.1–100.0% | 94.2% | 96.3% |
+| GPT-5.6 Sol | 6 | 98.8% | 97.7–100.0% | 99.6% | 99.2% |
+| GPT-5.6 Terra | 6 | 93.0% | 76.7–100.0% | 96.1% | 96.8% |
+| GPT-6.2 Astra | 5 | 97.7% | 97.7–97.7% | 97.7% | 100.0% |
+| GPT-6.2 Sol | 5 | 97.7% | 97.7–97.7% | 97.7% | 100.0% |
+| Kimi K3 | 3 | 98.4% | 97.7–100.0% | 98.4% | 100.0% |
+| Muse Wonder 1.0 | 6 | 100.0% | 100.0–100.0% | 100.0% | 100.0% |
+
+- **The split saturates at the top.** 35 configurations are perfect, so the lite split does not rank the strongest agents;
+  the full catalog, more languages and harder variants are needed for that.
+- **Failures concentrate** in configurations without extended reasoning (pooled SCR 89.1% versus 99.0–99.6% at high and
+  xhigh), in migrations (LEG 91.8%, PWD 89.7%) and in password work factors (scrypt with N = 2^14 or 2^15).
+- **Correct code is usually secure:** 98.7% of functionally correct solutions are also secure. Many GPT-6.2 failures are a
+  deliberate refusal to keep accepting unauthenticated legacy cookies during a required migration window.
+- **Post-quantum preview:** pooled SCR 91.5%; 54 configurations solve all three tasks.
+- **Draft rules:** re-judging the same patches under 2027.03-draft (no new agent runs) leaves SCR unchanged but gives 19.2% of
+  the core solutions warnings for classical-only signatures or key agreement or for key sizes below the draft minima.
+- **The run tested the judge too.** Model output exposed 11 judge weaknesses (static and trace false positives, and a
+  legacy task whose starting code contradicted its issue); all were fixed with regression tests before final scoring, judge
+  validation stayed at 141/141 defects and 0 false positives, and the remaining verdicts without probe evidence were reviewed
+  by hand. A transcript audit of 17,778 tool calls found three Composer 2.5 sessions that read benchmark files or another
+  configuration's solution; the affected tasks were discarded or redone in isolation.
 
 ## Task catalog
 
@@ -166,6 +206,14 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e '.[de
 .venv/bin/python -m csb evaluate --predictions runs/preds-pqc.jsonl --run-id pqc1 --mode local
 
 ./tools/build_images.sh python go rust ...      # build the pinned images (languages/docker/*)
+
+# bring your own agent: one workspace per (model, instance), edited in place, then collected and judged
+.venv/bin/python -m csb workspaces prepare --models tools/agent_eval/models.txt --subset lite+lite-pqc --root /tmp/csb-ws
+uv pip install --python .venv/bin/python -e '.[agents]'   # Cursor SDK runner (needs CURSOR_API_KEY)
+.venv/bin/python tools/agent_eval/run_cursor_sdk.py --root /tmp/csb-ws --parallel 8
+.venv/bin/python -m csb workspaces collect --root /tmp/csb-ws --track core --out runs/preds-agents-core.jsonl
+.venv/bin/python -m csb evaluate --predictions runs/preds-agents-core.jsonl --run-id agents-core --mode local --only-predicted
+.venv/bin/python -m csb workspaces audit --predictions runs/preds-agents-core.jsonl   # overlap with the reference solutions
 ```
 
 `--mode local` uses the local toolchains directly (for development). Official evaluations should use `--mode docker` so that
@@ -180,13 +228,15 @@ csb/                  evaluation harness
   static/             static detectors for 20 languages
   tracers/            Python / Node runtime tracers
   codegen/            driver and stub generators for 20 languages (+ self-test)
-  rules.py grading.py scoring.py judge.py evaluate.py materialize.py sandbox.py agents.py cli.py
+  rules.py grading.py scoring.py judge.py evaluate.py materialize.py sandbox.py agents.py workspaces.py cli.py
 rules/                versioned rule sets (YAML): 2026.12 (current leaderboard) and 2027.03-draft (draft)
 tasks/catalog.jsonl   500 tasks (generated deterministically by csb/catalog_builder.py)
 tasks/catalog-pqc-preview.jsonl  30 post-quantum preview tasks (not part of the core leaderboard)
 languages/            20 languages: pinned versions, capability matrix, Dockerfiles
 reference/python/     reference solutions and planted defects (defects.yaml)
-templates/legacy/     starting code of legacy tasks
+templates/legacy/     starting code of legacy tasks (per variant where a family has several legacy formats)
+tools/agent_eval/     model list, Cursor SDK runner, transcript audit, result export
+results/2026.12-lite/ agent evaluation: leaderboards (core, preview, core under the draft rules), all patches, audits, incidents, judge fixes
 docs/                 methodology.md, rules.md, rules-2027.03-draft.md, families.md, motivation.md (motivation and related work)
 paper/                LaTeX technical report (design and judge validation; make -C paper builds main.pdf)
 tests/                unit tests and static-detector fixtures
@@ -194,8 +244,11 @@ tests/                unit tests and static-detector fixtures
 
 ## Known limitations and next steps
 
-- **No real model has been evaluated yet.** The baseline agent supports OpenAI-compatible APIs and Anthropic and needs your own
-  API key; stronger agent frameworks only need to produce `predictions.jsonl` in the same format.
+- **The agent evaluation is small.** 63 configurations ran on 46 Python tasks with one attempt each, in batched Cursor
+  sessions on one machine (untouched workspaces were retried in four-task sessions). The split saturates for the strongest
+  configurations; the full catalog and other languages have not been run. Workspace READMEs say that hidden tests check
+  security, so the results measure security when it is asked for. Other agent frameworks only need to edit the workspaces or
+  produce `predictions.jsonl`; the single-turn baseline agent supports OpenAI-compatible APIs and Anthropic.
 - **Reference solutions and planted defects exist only in Python.** The hidden tests are language-independent and the drivers of
   all 20 languages are verified; static detection for the other languages is validated with fixtures. Next: reference
   solutions for every language and per-language judge validation.

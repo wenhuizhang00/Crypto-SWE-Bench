@@ -28,6 +28,13 @@ def test_param_extraction_resolves_constants():
     assert params == {"iterations": 10000, "prf": "sha256"}
 
 
+def test_param_extraction_evaluates_arithmetic():
+    hits = scan_text("KIB = 1024\nph = PasswordHasher(time_cost=3, memory_cost=64 * 1024, parallelism=4)\n"
+                     "ph2 = PasswordHasher(time_cost=2, memory_cost=19 * KIB)", "python")
+    mem = sorted(p["memory_kib"] for prim, _, p in hits if prim == "argon2id")
+    assert mem == [19456, 65536]
+
+
 def test_curve_and_param_set_extraction():
     from csb.curves import normalize_curve
     hits = scan_text("sk = ec.generate_private_key(ec.SECP256R1())\nsig = sk.sign(m, ec.ECDSA(hashes.SHA256()))", "python")

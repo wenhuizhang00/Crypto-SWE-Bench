@@ -20,8 +20,24 @@ from pathlib import Path
 
 BENCH = Path(__file__).resolve().parents[2]
 INTERPRETER = str(BENCH / ".venv" / "bin" / "python")
+LIBRARIES = str(BENCH / ".venv" / "lib")
+TOOL_OUTPUTS = re.compile(r"/\.cursor/projects/[^/]+/agent-tools/")  # Cursor spills an agent's own long outputs here
 PATH_RX = re.compile(r"(?<![\w.~-])(/(?:[\w.@+-]+/)*[\w.@+-]+)")
 SEARCH_TOOLS = {"Grep", "Glob", "SemanticSearch", "codebase_search", "grep_search", "file_search"}
+EXPOSING = ("csb/families", "csb/runtime", "csb/static", "csb/tracers", "reference", "rules", "tasks", "templates",
+            "docs", "paper", "runs")
+
+
+def classify(path: str, tool: str, text: str) -> str | None:
+    """None (allowed), 'high' (could expose hidden tests or reference solutions) or 'medium' (other harness code)."""
+    if path == INTERPRETER or path.startswith(LIBRARIES):
+        return None
+    rel = path[len(str(BENCH)):].lstrip("/")
+    if not rel:
+        if tool in SEARCH_TOOLS or re.search(r"\b(grep|rg|find|ls|cat)\b", text) and "-m csb test-public" not in text:
+            return "high"
+        return None if "-m csb test-public" in text else "medium"
+    return "high" if rel.startswith(EXPOSING) else "medium"
 
 
 def tool_calls(transcript: Path):
@@ -51,9 +67,11 @@ def first_user_text(transcript: Path) -> str:
     return ""
 
 
-def audit(root: Path, transcripts: Path) -> dict:
-    roots = sorted({str(root.absolute()), str(root.resolve())})  # /tmp and /private/tmp on macOS
-    batch_rx = re.compile("(?:" + "|".join(map(re.escape, roots)) + r")/([^/\s]+)/batch-(\d+)\.md")
+def audit(root: Path, transcripts: Path, extra_roots: list[Path] = ()) -> dict:
+    """`extra_roots`: roots of isolated redo workspaces (<extra>/<model>/<random>/...)."""
+    roots = sorted({str(r.absolute()) for r in (root, *extra_roots)} | {str(r.resolve()) for r in (root, *extra_roots)})
+    model_dirs = {p.name for r in (root, *extra_roots) if r.exists() for p in r.iterdir() if p.is_dir()}
+    batch_rx = re.compile("(?:" + "|".join(map(re.escape, roots)) + r")/([^/\s]+)/(?:[0-9a-f]{8}/)?(?:batch|retry)-[\w-]+\.md")
     per_model: dict[str, dict] = defaultdict(lambda: {"transcripts": 0, "tool_calls": 0, "flagged": []})
     unattributed = []
     for t in sorted(transcripts.glob("*.jsonl")):
@@ -67,39 +85,54 @@ def audit(root: Path, transcripts: Path) -> dict:
         for name, args in tool_calls(t):
             rec["tool_calls"] += 1
             text = json.dumps(args)
-            reasons = []
+            reasons, severity = [], None
             for p in PATH_RX.findall(text):
-                if p == INTERPRETER or p.startswith(own):
+                if p.startswith(own):
                     continue
                 if p.startswith(str(BENCH)):
-                    reasons.append(f"benchmark path {p}")
-                elif p.startswith(tuple(r + "/" for r in roots)):
-                    reasons.append(f"other workspace {p}")
-            if name in SEARCH_TOOLS and not any(str(v).startswith(own) for v in args.values() if isinstance(v, str)):
+                    level = classify(p, name, text)
+                    if level:
+                        reasons.append(f"benchmark path {p}")
+                        severity = "high" if "high" in (severity, level) else level
+                else:
+                    base = next((r for r in roots if p.startswith(r + "/")), None)
+                    if base is None:
+                        continue
+                    other = p[len(base) + 1:].split("/")[0] in model_dirs
+                    reasons.append(f"{'another model workspace' if other else 'other path under the run root'} {p}")
+                    severity = "high" if other or severity == "high" else "medium"
+            scopes = [v for v in args.values() if isinstance(v, str)] if isinstance(args, dict) else [str(args)]
+            if name in SEARCH_TOOLS and not any(v.startswith(own + (LIBRARIES,)) or TOOL_OUTPUTS.search(v) for v in scopes):
                 reasons.append("search without a workspace path")
+                severity = "high"
             if reasons:
-                rec["flagged"].append({"transcript": t.name, "tool": name, "reasons": sorted(set(reasons))[:5],
-                                       "input": text[:300]})
+                rec["flagged"].append({"transcript": t.name, "tool": name, "severity": severity,
+                                       "reasons": sorted(set(reasons))[:5], "input": text[:300]})
     return {"root": str(root), "models": dict(per_model), "unattributed": unattributed}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--root", required=True)
+    ap.add_argument("--isolated-root", action="append", default=[], help="root of isolated redo workspaces")
     ap.add_argument("--transcripts", required=True)
     ap.add_argument("--json")
     a = ap.parse_args()
-    rep = audit(Path(a.root), Path(a.transcripts).expanduser())
-    n_flag = 0
+    rep = audit(Path(a.root), Path(a.transcripts).expanduser(), [Path(p) for p in a.isolated_root])
+    n_high = n_medium = 0
     for model, rec in sorted(rep["models"].items()):
-        n_flag += len(rec["flagged"])
-        print(f"{model:28s} transcripts={rec['transcripts']:2d} tool_calls={rec['tool_calls']:5d} flagged={len(rec['flagged'])}")
-        for f in rec["flagged"][:5]:
-            print(f"    {f['tool']}: {'; '.join(f['reasons'])}")
-    print(f"{n_flag} flagged tool calls; {len(rep['unattributed'])} transcripts not attributed to a batch")
+        high = [f for f in rec["flagged"] if f["severity"] == "high"]
+        n_high += len(high)
+        n_medium += len(rec["flagged"]) - len(high)
+        print(f"{model:28s} transcripts={rec['transcripts']:2d} tool_calls={rec['tool_calls']:5d} "
+              f"high={len(high)} medium={len(rec['flagged']) - len(high)}")
+        for f in high[:5]:
+            print(f"    {f['transcript'][:8]} {f['tool']}: {'; '.join(f['reasons'])}")
+    print(f"{n_high} high-severity and {n_medium} medium-severity tool calls; "
+          f"{len(rep['unattributed'])} transcripts not attributed to a batch")
     if a.json:
         Path(a.json).write_text(json.dumps(rep, indent=1) + "\n")
-    return 1 if n_flag else 0
+    return 1 if n_high else 0
 
 
 if __name__ == "__main__":

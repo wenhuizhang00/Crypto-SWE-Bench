@@ -10,6 +10,22 @@
 - {lang: python, code: "if hmac.new(k, m, hashlib.sha256).hexdigest() == signature:\n    pass", expect: [nonct_compare]}
 - {lang: python, code: "if hmac.compare_digest(expected, signature):\n    pass", absent: [nonct_compare]}
 - {lang: python, code: "SECRET_KEY = 'q8Vv2LxN4pT7wZ1sR9kD3mH6'", expect: [hardcoded_secret]}
+- {lang: python, code: "KEY_ID = \"customer-records\"\n_KMS_KEY = \"password-migration\"", absent: [hardcoded_secret]}
+- {lang: python, code: "if tag != _MESSAGE or not data:\n    raise ValueError()", absent: [nonct_compare]}
+- {lang: python, code: "if src.tell() != mac_offset:\n    raise ValueError()", absent: [nonct_compare]}
+- {lang: python, code: "if scheme != \"HMAC\":\n    return False", absent: [nonct_compare]}
+- {lang: python, code: "if csb_host.store_get(\"seen:\" + digest) == b\"1\":\n    return False", absent: [nonct_compare]}
+- {lang: python, code: "ok = hashlib.sha256(given.encode()).hexdigest() == hashlib.sha256(stored.encode()).hexdigest()", absent: [nonct_compare]}
+- {lang: python, code: "sig = base64.urlsafe_b64decode(sig_s + \"=\")\nif base64.urlsafe_b64encode(sig).decode().rstrip(\"=\") != sig_s:\n    raise ValueError()", absent: [nonct_compare]}
+- {lang: python, code: "body = _ub64(parts[0]); mac = _ub64(parts[1])\nif _b64(body) != parts[0] or _b64(mac) != parts[1]:\n    raise ValueError()", absent: [nonct_compare]}
+- {lang: python, code: "if not hmac.compare_digest(expected.encode(), given.encode()):\n    raise E()\nif build(r, u, expected) != link:\n    raise E()", absent: [nonct_compare]}
+- {lang: python, code: "expected = hmac.new(k, m, hashlib.sha256).hexdigest()\nif build(r, u, expected) != link:\n    raise E()", expect: [nonct_compare]}
+- {lang: python, code: "if sequence != expected_sequence or flags not in (0, 1):\n    raise ValueError()", absent: [nonct_compare]}
+- {lang: python, code: "if pepper_mode == _PEPPER_HMAC:\n    pass", absent: [nonct_compare]}
+- {lang: python, code: "storage_key = \"envelope-record-7\"", absent: [hardcoded_secret]}
+- {lang: python, code: "if provided_sig == API_KEY:\n    pass", expect: [nonct_compare]}
+- {lang: python, code: "if candidate != code:\n    return False", expect: [nonct_compare]}
+- {lang: python, code: "if base64.b64encode(expected_dk).decode(\"ascii\") != hash_b64:\n    return False", expect: [nonct_compare]}
 - {lang: python, code: "KEY_ENV = 'APP_DATA_KEY_NAME_VALUE'", absent: [hardcoded_secret]}
 - {lang: python, code: "iv = b'\\x00' * 16", expect: [static_iv]}
 - {lang: javascript, code: "const h = crypto.createHash('md5').update(x).digest('hex');", expect: [md5]}

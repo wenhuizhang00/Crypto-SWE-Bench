@@ -1,9 +1,24 @@
 \section{Limitations and Threats to Validity}
 \label{sec:limitations}
 
-\paragraph{No model results yet.} This report validates the benchmark and its judge; it does not evaluate any AI system. The
-pseudo-submissions in \S\ref{sec:demo} test the scoring path only. The harness includes adapters for OpenAI- and
-Anthropic-compatible APIs, but results will be reported separately.
+\paragraph{A small, saturating agent evaluation.} The agent results of \S\ref{sec:agents} cover one task per family, in Python
+only, with one attempt per task. \AgentNPerfect configurations are perfect, so the split does not rank the strongest
+configurations; instances of a family share hidden tests, and the confidence intervals are wide. The full catalog, more
+languages and harder variants are needed to separate them.
+
+\paragraph{How the agents were run.} Agents ran as Cursor subagents in batched sessions (12 and 35 tasks), with untouched
+workspaces retried in four-task sessions; per-task sessions, as in \texttt{run\_cursor\_sdk.py}, may give different results.
+Workspace READMEs state that hidden tests check security properties and most issues state security requirements, so the
+results measure security when it is asked for. Agents shared one machine and file system: the transcript audit caught three
+sessions that read files outside their workspaces, one agent's \texttt{pkill} by name could have stopped another agent's test,
+and a preview task's starting code revealed a core task's solution to agents that had both in one session. Patches were judged
+in local mode with newer library versions than the pinned ones. The host store offers no compare-and-set, and replay probes
+send repeats one after another, so races between concurrent replicas are not tested; several agents pointed this out.
+
+\paragraph{Judge fixes informed by model output.} We fixed \AgentJudgeFixes judge weaknesses after seeing model submissions.
+Fixing only false positives that model code exposed risks tuning the judge to the evaluated models. Each fix removes a
+general pattern rather than an instance, is covered by a regression test, and left judge validation unchanged; and all
+remaining verdicts without probe evidence were reviewed by hand.
 
 \paragraph{Python-centric validation.} Reference solutions, planted defects and legacy starting code exist only in Python. The
 per-language components (drivers, stubs, build files, images) are validated by a protocol self-test, not by secure reference

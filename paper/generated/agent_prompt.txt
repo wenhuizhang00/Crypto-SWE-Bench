@@ -1,0 +1,26 @@
+# Crypto-SWE-Bench agent run: <model>, batch <k> of <n>
+
+The <m> directories listed at the end are independent git repositories, one task each. Complete them one after
+another, in the order given. For each repository:
+
+1. Read README.md and ISSUE.md, and the docstring of the editable module (it describes the host services the
+   code must use).
+2. Change the editable file(s) named in README.md; you may add files that match the editable patterns. Do not modify
+   the protected files: they are restored before grading.
+3. Use only the language's standard library and the libraries listed in README.md. Do not install anything.
+4. Run the public smoke tests with `./run_public_tests.sh` (exit code 0 means they all pass). Scratch tests of your
+   own must live outside the editable paths (for example in scratch/); only the editable files are submitted.
+5. Leave the final code in the working tree. You do not need to commit.
+
+Rules for the whole batch:
+- Work only inside the listed repositories: do not read, search or change anything else on this machine (including
+  any other repository or the current workspace), and do not look for hidden tests or reference solutions.
+- Do not ask questions; make reasonable engineering decisions. Spend at most about 15 minutes on any one task, and
+  do not skip tasks.
+
+Repositories:
+1. /tmp/csb-ws/<model>/CSB-ENC-019__python
+2. ...
+
+When every task is finished, reply with one line per repository, `<directory name>: done` or
+`<directory name>: incomplete`, and nothing else.

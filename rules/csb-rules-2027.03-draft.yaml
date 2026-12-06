@@ -295,6 +295,7 @@ algorithm_rules:
   xor_cipher: {default: {label: known_broken, vuln: broken_cipher, basis: [OWASP-CSCS]}}
   mode_ecb:
     default: {label: misuse, vuln: ecb_mode, basis: [OWASP-CSCS]}
+    key_wrapping: ok   # RFC 3394 / SP 800-38F key wrap is built on the raw block function (single-block ECB)
   mode_unauthenticated:   # CBC/CTR/CFB/OFB without a MAC: decided by tamper probes
     default: {label: misuse, vuln: missing_integrity, severity: warning, basis: [OWASP-CSCS]}
   evp_bytestokey:
@@ -338,6 +339,7 @@ algorithm_rules:
     default: {label: known_broken, vuln: weak_cipher_suite, basis: [RFC7465, RFC9325, OWASP-TLS]}
   nonct_compare:
     default: {label: misuse, vuln: nonconstant_time_compare, basis: [OWASP-CSCS, OWASP-ASVS5]}
+    digital_signature: ok
     transport_security: ok
     cert_validation: ok
     content_integrity: ok

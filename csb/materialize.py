@@ -71,7 +71,7 @@ def materialize(task: dict, language: str, dest: Path, mode: str = "docker", git
     dest.mkdir(parents=True)
     files = dict(scaffold.files)
     if task.get("legacy_code") and language == "python":
-        files.update(legacy_files(fam.id, "python"))
+        files.update(legacy_files(fam.id, "python", task.get("features")))
     for rel, content in files.items():
         p = dest / rel
         p.parent.mkdir(parents=True, exist_ok=True)

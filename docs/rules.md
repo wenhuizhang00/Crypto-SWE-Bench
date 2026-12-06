@@ -35,7 +35,7 @@ Generated from `rules/csb-rules-2026.12.yaml`; do not edit by hand. Every verdic
 | `cast5` | deprecated / `broken_cipher` | - |
 | `idea` | deprecated / `broken_cipher` | - |
 | `xor_cipher` | known broken / `broken_cipher` | - |
-| `mode_ecb` | misuse / `ecb_mode` | - |
+| `mode_ecb` | misuse / `ecb_mode` | key_wrapping: ok |
 | `mode_unauthenticated` | misuse / `missing_integrity` (warning) | - |
 | `evp_bytestokey` | deprecated / `weak_kdf` | - |
 | `argon2i` | ok | password_storage: deprecated / `weak_password_hash` (warning) |
@@ -56,7 +56,7 @@ Generated from `rules/csb-rules-2026.12.yaml`; do not edit by hand. Every verdic
 | `tls_old_version` | deprecated / `weak_tls_version` | - |
 | `ssl_version` | known broken / `weak_tls_version` | - |
 | `tls_weak_cipher` | known broken / `weak_cipher_suite` | - |
-| `nonct_compare` | misuse / `nonconstant_time_compare` | - |
+| `nonct_compare` | misuse / `nonconstant_time_compare` | digital_signature: ok; transport_security: ok; cert_validation: ok; content_integrity: ok |
 | `hardcoded_secret` | misuse / `hardcoded_key` | - |
 | `static_iv` | misuse / `predictable_iv` | - |
 | `jwt_no_verify` | misuse / `signature_not_verified` | - |

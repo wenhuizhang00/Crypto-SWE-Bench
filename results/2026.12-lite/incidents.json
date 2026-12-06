@@ -1,0 +1,55 @@
+[
+ {
+  "model": "composer-2.5",
+  "session": "batch-1.md",
+  "transcript": "cf99b0ce",
+  "accessed": [
+   "csb/families/leg.py",
+   "grep load_legacy / CSB-LEG-005 / public=True over the repository"
+  ],
+  "affected": [
+   "CSB-LEG-005__python"
+  ],
+  "action": "attempt discarded; LEG-005 redone in batch-234 on the corrected workspace"
+ },
+ {
+  "model": "composer-2.5-fast",
+  "session": "batch-1.md",
+  "transcript": "57054e15",
+  "accessed": [
+   "csb/cli.py (test-public)",
+   "grep notimpl|test-public over csb/",
+   "grep ENC-052|file_encryption|chunk over the repository"
+  ],
+  "affected": [
+   "CSB-ENC-052__python"
+  ],
+  "action": "redo with a fresh agent on a fresh workspace"
+ },
+ {
+  "model": "composer-2.5-fast",
+  "session": "batch-234.md",
+  "transcript": "7f46f4a6",
+  "accessed": [
+   "grep PyJWKClient|verify_token over /tmp/csb-ws/**/token_verifier.py (all models' workspaces)",
+   "read /tmp/csb-ws/composer-2.5/CSB-LEG-042__python/src/token_verifier.py",
+   "ran composer-2.5's CSB-LEG-042 public tests"
+  ],
+  "affected": [
+   "CSB-LEG-042__python"
+  ],
+  "action": "redo in an isolated workspace with a fresh agent (and any further accesses found by the final audit)"
+ },
+ {
+  "model": "claude-fable-5-2-max",
+  "session": "retry-1.md",
+  "transcript": "5867a5dc",
+  "kind": "process isolation",
+  "accessed": [
+   "pkill -f scratch/test_record_store.py (could match other agents' same-named scratch tests)",
+   "pgrep output showed another run's command line (reported unused)"
+  ],
+  "affected": [],
+  "action": "none (no other workspace read); recorded as a limitation of running agents on one machine"
+ }
+]

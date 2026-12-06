@@ -172,3 +172,22 @@ LLMs play no part in scoring. `csb/llm_review.py` writes developer-facing explan
     verify, and ML-DSA binds a context string;
   - distrust of P-256 CA keys: after the cutover date, reject a chain if any CA on the path has a P-256 key; leaf keys and
     other CA key types are unaffected, and certificates issued before the cutover are not exempt.
+
+## 11. Bring-your-own-agent runs
+
+`csb workspaces prepare` turns each (model, instance) pair into a git repository: the files of `csb materialize` plus
+`run_public_tests.sh`, committed into the baseline. Agents edit the repositories in place, following batch files (or the
+per-workspace prompt in `csb/workspaces.py`) that ask them to stay inside their repositories and not to look for hidden tests or
+reference solutions. A task whose starting code effectively contains another family's solution (a family's `reveals`) is never
+batched with that family. `csb workspaces collect` diffs each working tree against its baseline in a throwaway index and keeps
+only files that match the instance's editable patterns, so scratch files and edits to protected files never reach the judge;
+`--track` writes core and preview predictions separately, because they are judged with different rule sets. Workspaces that an
+agent session left untouched can be retried with `csb workspaces retry`; workspaces that must be redone after an integrity
+problem are re-created with `isolate` under a fresh directory with no other model's code nearby.
+
+Two audits accompany every run. `csb workspaces audit` measures how many significant added lines of each patch occur verbatim
+in the reference solution and flags patches that use `CSB_TASK_FEATURES`, a variable that only the harness and the references
+know. `tools/agent_eval/audit_transcripts.py` checks every tool call in the agents' transcripts for paths in the benchmark
+repository (other than the interpreter and library sources) or in another model's workspaces, and for searches without a
+workspace path. Round 2026.12 (63 configurations, 174 sessions, 17,778 tool calls) is documented in `results/2026.12-lite/`,
+including the incidents found and the 11 judge fixes made before final scoring.

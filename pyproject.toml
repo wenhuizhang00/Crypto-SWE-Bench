@@ -18,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+agents = ["cursor-sdk>=1.5"]
 
 [project.scripts]
 csb = "csb.cli:main"

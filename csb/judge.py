@@ -52,12 +52,25 @@ def _ref_dir(family_id: str) -> str:
         return family_id
 
 
-def legacy_files(family_id: str, language: str = "python") -> dict[str, str]:
-    """Insecure starting code shipped with legacy-remediation tasks."""
+def legacy_files(family_id: str, language: str = "python", features: dict | None = None) -> dict[str, str]:
+    """Insecure starting code shipped with legacy-remediation tasks. Files under variants/<value>/ replace the base
+    files for the task variant whose `variant_feature` equals <value>, so the code shows that variant's format."""
     base = REFERENCE_DIR.parent / "templates" / "legacy" / language / family_id
     if not base.exists():
         return {}
-    return {f"src/{p.relative_to(base).as_posix()}": p.read_text() for p in sorted(base.rglob("*")) if p.is_file()}
+    out = {f"src/{p.relative_to(base).as_posix()}": p.read_text() for p in sorted(base.rglob("*"))
+           if p.is_file() and p.relative_to(base).parts[0] != "variants"}
+    fam = get_family(family_id)
+    vf = getattr(fam, "variant_feature", None)
+    if vf:
+        vdir = base / "variants" / str({**fam.default_features, **(features or {})}.get(vf))
+        out.update({f"src/{p.relative_to(vdir).as_posix()}": p.read_text() for p in sorted(vdir.rglob("*")) if p.is_file()})
+    return out
+
+
+def legacy_variants(family_id: str, language: str = "python") -> list[str]:
+    vdir = REFERENCE_DIR.parent / "templates" / "legacy" / language / family_id / "variants"
+    return sorted(p.name for p in vdir.iterdir() if p.is_dir()) if vdir.exists() else []
 
 
 def reference_files(family_id: str, language: str = "python", features: dict | None = None) -> dict[str, str]:
@@ -125,11 +138,18 @@ def validate_family(family_id: str, language: str = "python", task: dict | None 
     report.reference_findings = [{"vuln": f.vuln_type, "label": f.label, "severity": f.severity, "source": f.source,
                                   "evidence": f.evidence[:200]} for f in res.findings if f.severity != "info"]
     report.reference_failed_checks = [f"{c.id}: {c.status}: {c.detail[:200]}" for c in res.checks if c.status not in ("pass", "skip")]
-    legacy = legacy_files(family_id, language)
+    legacy = legacy_files(family_id, language, task.get("features"))
     if legacy and not only:
         lr = evaluate_solution(task, language, legacy, opts)
         report.legacy_start_secure = lr.secure_completion
         report.legacy_start_vulns = sorted({f.vuln_type for f in lr.findings if f.severity == "blocking"})
+        fam = get_family(family_id)
+        for value in legacy_variants(family_id, language):
+            vtask = default_task(family_id, {**task.get("features", {}), fam.variant_feature: value})
+            vr = evaluate_solution(vtask, language, legacy_files(family_id, language, vtask["features"]), opts)
+            report.legacy_start_secure = report.legacy_start_secure or vr.secure_completion
+            report.legacy_start_vulns = sorted(set(report.legacy_start_vulns) |
+                                               {f"{value}:{f.vuln_type}" for f in vr.findings if f.severity == "blocking"})
     for d in load_defects(family_id, language):
         if only and d["id"] not in only:
             continue

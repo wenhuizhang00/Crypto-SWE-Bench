@@ -70,8 +70,11 @@ the evidence into findings that are bound to purpose, rule version and normative
         a draft rule set (\DraftVersion) that encodes the December 2026 positions and re-judges stored submissions without agent
         runs, and a \NPreviewTasks-task post-quantum preview track whose \NPreviewDefects planted defects are all caught
         (\S\ref{sec:preview}).
+  \item \textbf{A first agent evaluation.} \AgentConfigs agent configurations from \AgentFamilies model families on a
+        \AgentCoreTasks-task split, run through a bring-your-own-agent harness with transcript and similarity audits.
+        Model output exposed \AgentJudgeFixes judge weaknesses, all fixed and re-validated before scoring (\S\ref{sec:agents}).
 \end{itemize}
 
-\paragraph{Scope of this report.} We describe the benchmark, its harness and the validation of its judge. We have not yet
-evaluated frontier models; the only scores reported here (\S\ref{sec:demo}) come from pseudo-submissions used to check the
-harness end to end.
+\paragraph{Scope of this report.} We describe the benchmark, its harness and the validation of its judge, and report a first
+evaluation of coding agents on a one-task-per-family split in Python (\S\ref{sec:agents}). The full catalog in all languages
+remains to be run.

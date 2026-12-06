@@ -46,7 +46,7 @@
 \newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
 
 \title{\bench: Do AI Coding Agents Ship Cryptography\\ That Is Correct, Well-Chosen, and Safely Used?}
-\author{Anonymous Authors\\[2pt]\small Technical report --- benchmark design and judge validation (round \Round)}
+\author{Anonymous Authors\\[2pt]\small Technical report --- benchmark design, judge validation and a first agent evaluation (round \Round)}
 \date{December 2026}
 
 \begin{document}
@@ -75,7 +75,12 @@ false positives on reference solutions, while \NFuncPassDefects of them (\PctFun
 In response to the December 2026 post-quantum advisories, we extend the evidence layer to elliptic-curve and post-quantum
 primitives, publish a draft rule set that re-judges stored submissions without new agent runs, and add a \NPreviewTasks-task
 post-quantum preview track whose \NPreviewDefects planted defects are all caught.
-This report describes the benchmark and its validated judge; model evaluations are left to the next revision.
+Finally, we evaluate \AgentConfigs coding-agent configurations from \AgentFamilies model families on a \AgentCoreTasks-task
+split. Pooled over configurations, \AgentPooledSCR of core instances are secure completions; \AgentNPerfect configurations solve
+every task securely and the weakest reaches \AgentMinSCR. Failures concentrate in migrations, password work factors and
+configurations without extended reasoning. Model output also exposed \AgentJudgeFixes judge weaknesses that planted defects had
+missed. Re-judged under the draft rules, \AgentDraftGainedPct of the agents' core solutions gain warnings for quantum-vulnerable
+primitives.
 \end{abstract}
 
 \input{sections/introduction}
@@ -84,6 +89,7 @@ This report describes the benchmark and its validated judge; model evaluations a
 \input{sections/acceptance}
 \input{sections/validation}
 \input{sections/preview}
+\input{sections/agents}
 \input{sections/discussion}
 \input{sections/limitations}
 \input{sections/conclusion}

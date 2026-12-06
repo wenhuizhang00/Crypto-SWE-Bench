@@ -1,0 +1,190 @@
+\section{Evaluating Coding Agents}
+\label{sec:agents}
+
+We evaluated \AgentConfigs agent configurations from \AgentFamilies model families on \AgentRunDate. A configuration is one
+model at one reasoning-effort preset, run as a Cursor agent with the same tools (reading and editing files, a shell, code search)
+and the same instructions. Pooled over all configurations, \AgentPooledSCR of the \AgentCoreInstances core instances are secure
+completions; \AgentNPerfect configurations solve every core task securely, and the weakest reaches \AgentMinSCR.
+
+\subsection{Setup}
+
+\paragraph{Tasks.} The \emph{lite} split draws one task per core family with a fixed seed (\AgentCoreTasks tasks) and one per
+preview family (\AgentPqcTasks tasks), all in Python, the language with reference solutions, planted defects and runtime
+tracing: \AgentCoreInstances core and \AgentPqcInstances preview instances. One task per family exercises every family's
+checks but over-represents SPEC (12 of 43 tasks, against 40 of 500 in the catalog), so we report categories separately.
+
+\paragraph{Workspaces and instructions.} \texttt{csb workspaces prepare} turns each instance into a git repository: the issue,
+a README, the editable stub (or the legacy code), the protected driver, and \texttt{run\_public\_tests.sh} for the public smoke
+tests. Agents receive a batch file listing repositories and short instructions (Appendix~\ref{app:agents}): read the issue,
+change the editable files, use only the listed libraries, run the public tests, work only inside the listed repositories and do
+not look for hidden tests or reference solutions. Hidden tests never run while agents work. Afterwards \texttt{csb workspaces
+collect} turns each working tree into a patch limited to the editable paths, and \texttt{csb evaluate} judges the patches on an
+otherwise idle machine in local mode, with the same Python environment for every configuration.
+
+\paragraph{Sessions.} Each configuration worked in two sessions of 12 and 35 tasks (11 and 35 for the eleven configurations that
+started after the fix to \texttt{CSB-LEG-005} described below). Some configurations stop early in long sessions; workspaces left
+untouched were retried once in four-task sessions, and workspaces still untouched count as failures. At most \AgentConcurrency
+agents ran at a time; the run used \AgentSessions sessions, \AgentRetrySessions of them retries. Every configuration made one
+attempt per task, and we report no best-of-$k$ scores.
+
+\subsection{Keeping the judge honest}
+
+\paragraph{Judge fixes.} Model output exposed weaknesses that planted defects had not. We made \AgentJudgeFixes fixes before
+final scoring (Table~\ref{tab:judgefixes}) and judged every configuration with the final judge. Two fixes concern tasks. The
+legacy starting code of \texttt{CSB-LEG-005} used ECB while its issue described CBC with a zero IV, and 8 of the first 21
+configurations kept an ECB read path that matched the code. Every configuration redid the task on corrected code, and the
+first attempts were discarded. A TLS server's verify mode only concerns client certificates. The other fixes remove static or
+trace false positives: comparisons of public values flagged as non-constant-time, \texttt{memory\_cost=64 * 1024} read as
+64\,KiB, a cipher string flagged as weak because it \emph{excludes} \texttt{NULL} and \texttt{MD5}, key identifiers flagged as
+keys, ECB as the block function of an RFC~3394 key wrap, and a SHA-256 pre-hash before bcrypt. Together they changed
+\AgentFlippedVerdicts verdicts, all from insecure to secure. Judge validation was unchanged after every fix (\NRefSecure of
+\NRefSecure references secure, \NCaught of \NDefects defects caught), and each fix has a regression test. Of the final verdicts,
+\AgentNonProbeVerdicts rest only on static or trace evidence; we reviewed all of them by hand and all are correct.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Judge fixes made during the agent run, each found by inspecting flagged model code. Judge validation was unchanged
+after every fix.}
+\label{tab:judgefixes}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{2.6cm} >{\RaggedRight}p{1.9cm} Y@{}}
+\toprule
+Found by & Component & Change \\
+\midrule
+\tabinput{generated/tab_judgefixes}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Integrity audit.} Agents shared one machine, so we audited what they did. A transcript audit checked all
+\AgentToolCalls tool calls of the \AgentSessions sessions for paths outside the agent's own workspaces. Three sessions of the two
+Composer~2.5 configurations broke the rules: two searched the benchmark repository (one read the hidden checks of the legacy
+families), and one read and test-ran another configuration's solution to \texttt{CSB-LEG-042}. The affected tasks were discarded
+or redone by a fresh agent in a workspace away from all others; the redo sessions are clean. A second audit compared every patch
+with the reference solutions. Median verbatim overlap is \AuditOverlapMedian (95th percentile \AuditOverlapPNinetyFive), and no
+patch uses a variable that only the harness and the references know. The flagged outliers are \texttt{CSB-TLS-038} solutions
+that reuse the helpers of the \texttt{CSB-PQC-028} starting code: that legacy validator is in effect a solution of
+\texttt{tls\_chain}, and both tasks shared a session. \AgentLeakReusers configurations reused it; leaving the task out changes
+no configuration's \SCR by more than \AgentLeakMaxDelta points, and \texttt{csb workspaces prepare} now keeps such pairs in
+different sessions.
+
+\subsection{Results}
+
+Table~\ref{tab:agentfamilies} summarizes the families; Table~\ref{tab:agents} in the appendix lists every configuration.
+\AgentNPerfect configurations score 43/43, including every configuration of five families. The median configuration is perfect,
+so the lite split does not separate the strongest configurations: their differences lie within the confidence intervals.
+Failures concentrate in the lowest effort presets and in a few families: the weakest family overall is \AgentWorstFamily
+(\AgentWorstFamilySCR).
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Results by model family on the \AgentCoreTasks core tasks of the lite split (\AgentCoreInstances instances).
+\SCR is pooled over the family's configurations; Secure~$\mid$~func.\ is the share of functionally correct solutions that
+are also secure.}
+\label{tab:agentfamilies}
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+Family & Configs & \SCR & \SCR range & Functional & Secure~$\mid$~func. & Best effort \\
+\midrule
+\tabinput{generated/tab_agents_families}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Mostly secure when correct.} Across configurations, \AgentPooledSGF of functionally correct core solutions are also
+secure; \AgentFuncNotSecure of \AgentFuncPass functionally correct solutions fail a security check. Most failures are functional,
+and many of those come from a deliberate choice: in \texttt{CSB-LEG-019} several configurations refused to keep accepting the
+old, unauthenticated session cookies during the migration window, arguing that without a record of issued cookies a modified
+legacy cookie cannot be told apart from a genuine one. That is a sound security argument, but the issue requires a migration
+window, so these submissions fail the functional check.
+
+\paragraph{Reasoning effort.} \SCR rises with the effort preset (Table~\ref{tab:agenteffort}): configurations without
+extended reasoning (none, minimal or fast presets) reach \SCR between 77\% and 100\% and pool to the lowest rate, while high
+and higher presets are at or near the ceiling. Within a family, the highest preset beats the lowest in \AgentEffortUp of
+\AgentEffortFamilies families and is worse in \AgentEffortDown; with 43 tasks per configuration these differences are mostly
+within the confidence intervals. In long sessions, configurations without extended reasoning were also the ones that stopped
+early and needed retries.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Results by reasoning-effort preset, pooled over configurations (core track).}
+\label{tab:agenteffort}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Effort preset & Configs & \SCR (pooled) & \SCR (median) & Functional & Secure~$\mid$~func. \\
+\midrule
+\tabinput{generated/tab_agents_effort}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Where agents fail.} Migration tasks are the hardest category (Tables~\ref{tab:agentcats} and~\ref{tab:agenttasks}).
+Besides the cookie migration, password migration leaves legacy hashes at rest when \texttt{migrate\_all} must wrap them, and
+token migration keeps tokens in recoverable form. Outside LEG and PWD the recurring issues are work factors below the OWASP
+minimum (scrypt with $N=2^{14}$ or $2^{15}$), chunked file encryption that accepts truncated or spliced files, and an ambiguous
+encoding of the key-derivation context. Only \AgentNVulnTypes vulnerability types occur at all (Table~\ref{tab:agentvulns}),
+and \AgentTasksAllPass of the \AgentCoreTasks core tasks are solved securely by every configuration.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Results by category (core track, all configurations pooled), with the most frequent blocking vulnerability types.}
+\label{tab:agentcats}
+\begin{tabularx}{\linewidth}{@{}lrrrrrY@{}}
+\toprule
+Category & Tasks & Instances & \SCR & Functional & Secure~$\mid$~func. & Most frequent vulnerabilities \\
+\midrule
+\tabinput{generated/tab_agents_categories}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{The twelve hardest core tasks (\SCR over all \AgentConfigs configurations) and their most frequent blocking
+vulnerability types; ``--'' means the failures are functional.}
+\label{tab:agenttasks}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{1.95cm} >{\RaggedRight}p{3.1cm} rr Y@{}}
+\toprule
+Task & Family & \SCR & Functional & Most frequent vulnerabilities (instances) \\
+\midrule
+\tabinput{generated/tab_agents_tasks}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Blocking vulnerability types across all core submissions: instances, configurations and task families affected.}
+\label{tab:agentvulns}
+\begin{tabularx}{\linewidth}{@{}Y >{\RaggedRight}p{2.6cm} rrr@{}}
+\toprule
+Vulnerability type & CWE & Instances & Configs & Families \\
+\midrule
+\tabinput{generated/tab_agents_vulns}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Post-quantum preview.} On the preview tasks the pooled \SCR is \AgentPqcSCR (Table~\ref{tab:agentpqc}).
+\AgentPqcAll configurations solve all three tasks and \AgentPqcNone solve none. The failures are signatures that remain
+classical-only after the cut-over, P-256 CAs that are still accepted, and agents concluding that the pinned library offers no
+ML-KEM or ML-DSA. Several agents noted that they could not verify RFC~10024 or Chrome's P-256 decision, which postdate their
+training data; the issue texts state every requirement, so the tasks remain solvable without that knowledge.
+
+\begin{table}[!tbp]
+\centering\scriptsize
+\caption{Post-quantum preview tasks (judged with rule set \DraftVersion), all configurations pooled.}
+\label{tab:agentpqc}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{1.95cm} >{\RaggedRight}p{3.6cm} rr Y@{}}
+\toprule
+Task & Family & \SCR & Functional & Most frequent vulnerabilities (instances) \\
+\midrule
+\tabinput{generated/tab_agents_pqc}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Re-judging under the draft rules.} Re-judging the same core patches with \DraftVersion takes minutes and no agent
+runs. \SCR is unchanged, because the new advisory rules are warnings, but \AgentDraftGained core solutions (\AgentDraftGainedPct)
+gain warnings: \AgentDraftSig for classical-only signatures, \AgentDraftKA for classical-only key agreement and
+\AgentDraftKeySize for key sizes below the draft minima. Agents choose X25519, Ed25519 and P-256 by default; if the advisory
+positions became requirements, about a fifth of today's secure solutions would need migration work.

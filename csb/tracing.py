@@ -86,7 +86,9 @@ def collect(trace_file: Path, family, task: dict, ctx) -> tuple[list[Usage], lis
                 if not touches_password:
                     continue
                 p = "password_storage" if purpose == "password_storage" else "password_kdf"
-                conf = "low" if kdf_ops.get((e.get("pid"), op)) else "high"
+                # Alongside a password KDF a fast hash of the password is a pre-hash (e.g. bcrypt-sha256); hashes actually
+                # stored are judged from the persisted format by the probes.
+                conf = "low" if kdf_ops else "high"
                 usages.append(Usage(prim, p, "runtime:trace", evidence + (" (pre-hash before a password KDF)" if conf == "low" else ""),
                                     params, conf, site, write_path=(op in write_ops) if write_ops else None))
                 continue

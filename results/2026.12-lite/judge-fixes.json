@@ -1,0 +1,68 @@
+[
+ {
+  "found_by": "pilot (2 models x 3 tasks)",
+  "component": "rules",
+  "change": "non-constant-time comparison is not a finding for transport_security, cert_validation or content_integrity (pins, fingerprints and Merkle roots are public)",
+  "example": "comparison of an SPKI pin in a TLS client"
+ },
+ {
+  "found_by": "batch 1 (21 configurations)",
+  "component": "task data",
+  "change": "leg_cipher_migration: legacy starting code per variant (CBC zero IV, 3DES-CBC, RC4, XOR); the shared template used ECB while the issue described the variant's format",
+  "example": "8 of 21 configurations kept an ECB read path that matched the provided code"
+ },
+ {
+  "found_by": "preliminary grading (45 configurations)",
+  "component": "rules",
+  "change": "non-constant-time comparison is not a finding for digital_signature (claims, key metadata and signatures are public)",
+  "example": "claims['iss'] != EXPECTED_ISSUER, encode_dss_signature(r, s) != sig"
+ },
+ {
+  "found_by": "preliminary grading",
+  "component": "static analysis",
+  "change": "comparison heuristic ignores literals, non-secret constants, offsets, comparisons of two hashed values, canonical re-encoding checks of input and comparisons after a constant-time check of the same value",
+  "example": "tag != _MESSAGE; base64.b64encode(candidate).decode() != value after candidate = b64decode(value)"
+ },
+ {
+  "found_by": "preliminary grading",
+  "component": "static analysis",
+  "change": "parameter extraction evaluates arithmetic",
+  "example": "PasswordHasher(memory_cost=64 * 1024) was read as 64 KiB"
+ },
+ {
+  "found_by": "preliminary grading",
+  "component": "static analysis",
+  "change": "hard-coded key detection skips identifier names (key ids, KMS key names, aliases)",
+  "example": "KEY_ID = \"customer-records\""
+ },
+ {
+  "found_by": "preliminary grading",
+  "component": "runtime tracer",
+  "change": "weak cipher suites are judged from the context's effective cipher list; verify_mode on server contexts is not certificate validation",
+  "example": "set_ciphers('ECDHE+AESGCM:...:!aNULL:!MD5') was flagged because the string contains NULL and MD5"
+ },
+ {
+  "found_by": "preliminary grading",
+  "component": "task data",
+  "change": "tls_server: server-side verify mode is exempt (client authentication is checked by the client_auth_missing probe)",
+  "example": "ctx.verify_mode = ssl.CERT_NONE on a server that does not use mTLS"
+ },
+ {
+  "found_by": "manual review of final verdicts",
+  "component": "rules",
+  "change": "ECB is not a finding for key_wrapping (RFC 3394 is built on the raw block function)",
+  "example": "RFC 3394 implemented with single-block AES-ECB"
+ },
+ {
+  "found_by": "manual review of final verdicts",
+  "component": "runtime evidence",
+  "change": "a fast hash of the password is a pre-hash whenever the solution uses a password KDF (stored formats are judged by probes)",
+  "example": "bcrypt-sha256: sha256(password) before bcrypt.checkpw on login"
+ },
+ {
+  "found_by": "manual review of final verdicts",
+  "component": "static analysis",
+  "change": "comparison heuristic ignores sequence numbers, counters, sizes and mode selectors; hard-coded key detection ignores storage-key names",
+  "example": "sequence != expected_sequence; pepper_mode == _PEPPER_HMAC; storage_key = '...'"
+ }
+]

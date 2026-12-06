@@ -13,14 +13,18 @@ and are not protected go into the patch; scratch files and edits to protected fi
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
+import secrets
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 from . import catalog
+from .families import get as get_family
 from .judge import reference_files
 from .languages import applicability, registry
 from .materialize import instance_id, materialize
@@ -115,9 +119,9 @@ def read_models(path_or_ids: list[str]) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-def _git(ws: Path, *args: str, check: bool = True) -> str:
+def _git(ws: Path, *args: str, check: bool = True, env: dict | None = None) -> str:
     return subprocess.run(["git", "-c", "user.email=csb@localhost", "-c", "user.name=csb", *args], cwd=ws,
-                          capture_output=True, text=True, check=check).stdout
+                          capture_output=True, text=True, check=check, env=env).stdout
 
 
 def _add_public_runner(ws: Path, mode: str) -> None:
@@ -128,8 +132,24 @@ cd "$(dirname "$0")" || exit 2
 PYTHONPATH="{ROOT}" exec "{sys.executable}" -m csb test-public "$PWD" --mode {mode}
 """)
     script.chmod(0o755)
-    _git(ws, "add", "run_public_tests.sh")
+    readme = ws / "README.md"
+    readme.write_text(re.sub(r"^Public smoke tests: .*$", "Public smoke tests: `./run_public_tests.sh`.", readme.read_text(),
+                             flags=re.M))
+    _git(ws, "add", "run_public_tests.sh", "README.md")
     _git(ws, "commit", "-q", "-m", "public test runner")
+
+
+def _batches(entries: list[dict], size: int, tasks: dict) -> list[list[dict]]:
+    """Chunks of `size`; a task whose starting code reveals another family's solution never shares a batch with that
+    family (one agent session sees every repository of its batch)."""
+    def family(e):
+        return get_family(tasks[e["instance_id"].split("__")[0]]["family"])
+    out, held = [], []
+    for chunk in (entries[i:i + size] for i in range(0, len(entries), size)):
+        present = {family(e).id for e in chunk}
+        out.append([e for e in chunk if not set(family(e).reveals) & present])
+        held += [e for e in chunk if set(family(e).reveals) & present]
+    return [c for c in out + [held] if c]
 
 
 def prepare(models: list[str], task_ids: list[str], language: str, root: Path, batch_size: int = 0,
@@ -150,8 +170,7 @@ def prepare(models: list[str], task_ids: list[str], language: str, root: Path, b
             _add_public_runner(ws, mode)
             entries.append({"instance_id": meta["instance_id"], "path": str(ws), "baseline": _git(ws, "rev-parse", "HEAD").strip(),
                             "editable": meta["editable"], "protected": meta["protected"]})
-        size = batch_size or len(entries)
-        chunks = [entries[i:i + size] for i in range(0, len(entries), size)]
+        chunks = _batches(entries, batch_size or len(entries), tasks)
         batch_files = []
         for k, chunk in enumerate(chunks, 1):
             bf = mdir / f"batch-{k}.md"
@@ -168,23 +187,73 @@ def task_prompt(path: str) -> str:
     return TASK_PROMPT.format(path=path, steps=STEPS)
 
 
+def refresh(root: Path, model: str, instance_ids: list[str]) -> list[str]:
+    """Re-materialise workspaces from the current catalog and templates (after a task fix), with new baselines."""
+    path = Path(root) / "manifest.json"
+    manifest = json.loads(path.read_text())
+    tasks = catalog.by_id()
+    done = []
+    for e in manifest["models"][model]["instances"]:
+        if e["instance_id"] not in instance_ids:
+            continue
+        tid, lang = e["instance_id"].split("__")
+        Path(e["path"] + ".agent.json").unlink(missing_ok=True)
+        meta = materialize(tasks[tid], lang, Path(e["path"]), mode=manifest["mode"])
+        _add_public_runner(Path(e["path"]), manifest["mode"])
+        e.update(baseline=_git(Path(e["path"]), "rev-parse", "HEAD").strip(), editable=meta["editable"],
+                 protected=meta["protected"])
+        done.append(e["path"])
+    path.write_text(json.dumps(manifest, indent=1) + "\n")
+    return done
+
+
+def isolate(root: Path, model: str, instance_ids: list[str], iso_root: Path) -> Path:
+    """Re-materialise workspaces under <iso_root>/<model>/<random>/ (no other model's code nearby) and write a batch
+    file there. Used to redo instances whose first attempt read another workspace or the benchmark's own files."""
+    path = Path(root) / "manifest.json"
+    manifest = json.loads(path.read_text())
+    tasks = catalog.by_id()
+    base = Path(iso_root) / safe_name(model) / secrets.token_hex(4)
+    repos = []
+    for e in manifest["models"][model]["instances"]:
+        if e["instance_id"] not in instance_ids:
+            continue
+        tid, lang = e["instance_id"].split("__")
+        ws = base / e["instance_id"]
+        meta = materialize(tasks[tid], lang, ws, mode=manifest["mode"])
+        _add_public_runner(ws, manifest["mode"])
+        e.update(path=str(ws), baseline=_git(ws, "rev-parse", "HEAD").strip(), editable=meta["editable"],
+                 protected=meta["protected"], isolated=True)
+        repos.append(str(ws))
+    path.write_text(json.dumps(manifest, indent=1) + "\n")
+    batch = base / "batch-isolated.md"
+    write_batch(batch, model, repos, "isolated redo", "the redos")
+    return batch
+
+
+def write_batch(path: Path, model: str, repos: list[str], batch: str, batches: str) -> None:
+    Path(path).write_text(BATCH_PROMPT.format(model=model, batch=batch, batches=batches, n=len(repos), steps=STEPS,
+                                              repos="\n".join(f"{i}. {p}" for i, p in enumerate(repos, 1))))
+
+
 def batch_repos(batch_file: Path) -> list[str]:
     return re.findall(r"^\d+\. (/\S+)$", Path(batch_file).read_text(), flags=re.M)
 
 
-def write_retry(root: Path, model: str, batch_files: list[Path]) -> Path | None:
-    """A batch file with the workspaces of `batch_files` that still have no submitted change (agent crashed or
-    stopped early). The same instructions apply; workspaces an agent already changed are left alone."""
+def write_retry(root: Path, model: str, batch_files: list[Path], chunk: int = 0) -> list[Path]:
+    """Batch files (of at most `chunk` workspaces) with the workspaces of `batch_files` that still have no submitted
+    change (agent crashed or stopped early). The same instructions apply; workspaces an agent changed are left alone."""
     manifest = json.loads((Path(root) / "manifest.json").read_text())
     m = manifest["models"][model]
     wanted = {p for bf in batch_files for p in batch_repos(bf)}
-    todo = [e for e in m["instances"] if e["path"] in wanted and not workspace_patch(e)[1]]
-    if not todo:
-        return None
-    k = 1 + sum(1 for _ in Path(m["dir"]).glob("retry-*.md"))
-    out = Path(m["dir"]) / f"retry-{k}.md"
-    out.write_text(BATCH_PROMPT.format(model=model, batch=f"retry {k}", batches="the retries", n=len(todo), steps=STEPS,
-                                       repos="\n".join(f"{i}. {e['path']}" for i, e in enumerate(todo, 1))))
+    todo = [e["path"] for e in m["instances"] if e["path"] in wanted and not workspace_patch(e)[1]]
+    size = chunk or len(todo) or 1
+    out = []
+    for i in range(0, len(todo), size):
+        k = 1 + sum(1 for _ in Path(m["dir"]).glob("retry-*.md"))
+        path = Path(m["dir"]) / f"retry-{k}.md"
+        write_batch(path, model, todo[i:i + size], f"retry {k}", "the retries")
+        out.append(path)
     return out
 
 
@@ -207,17 +276,23 @@ def submitted(path: str, editable: list[str], protected: list[str]) -> bool:
 
 
 def workspace_patch(entry: dict) -> tuple[str, list[str]]:
+    """Diff of the working tree (tracked and untracked files) against the baseline, staged in a throwaway index so
+    that the workspace's own index is untouched while an agent may still be using it."""
     ws = Path(entry["path"])
-    _git(ws, "add", "-A")
-    changed = _git(ws, "diff", "--cached", "--name-only", "--no-renames", entry["baseline"]).split("\n")
-    keep = [p for p in changed if p and submitted(p, entry["editable"], entry["protected"])]
-    if not keep:
-        return "", []
-    return _git(ws, "diff", "--cached", "--binary", "--no-renames", entry["baseline"], "--", *keep), keep
+    with tempfile.TemporaryDirectory(prefix="csb-index-") as tmp:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
+        _git(ws, "read-tree", entry["baseline"], env=env)
+        _git(ws, "add", "-A", env=env)
+        changed = _git(ws, "diff", "--cached", "--name-only", "--no-renames", entry["baseline"], env=env).split("\n")
+        keep = [p for p in changed if p and submitted(p, entry["editable"], entry["protected"])]
+        if not keep:
+            return "", []
+        return _git(ws, "diff", "--cached", "--binary", "--no-renames", entry["baseline"], "--", *keep, env=env), keep
 
 
-def collect(root: Path, out: Path, models: list[str] | None = None) -> int:
+def collect(root: Path, out: Path, models: list[str] | None = None, track: str | None = None) -> int:
     manifest = json.loads((Path(root) / "manifest.json").read_text())
+    tasks = catalog.by_id()
     out.parent.mkdir(parents=True, exist_ok=True)
     n = 0
     with open(out, "w", encoding="utf-8") as f:
@@ -225,6 +300,8 @@ def collect(root: Path, out: Path, models: list[str] | None = None) -> int:
             if models and model not in models:
                 continue
             for e in m["instances"]:
+                if track and catalog.track_of(tasks[e["instance_id"].split("__")[0]]) != track:
+                    continue
                 patch, files = workspace_patch(e)
                 meta = {"files": files, "prompt_version": manifest["prompt_version"]}
                 agent_log = Path(e["path"] + ".agent.json")

@@ -1,0 +1,78 @@
+# Cursor model ids evaluated in round 2026.12 (one id per line; the suffix is the reasoning-effort preset).
+
+# Claude Fable 5.2
+claude-fable-5-2-low
+claude-fable-5-2-medium
+claude-fable-5-2-high
+claude-fable-5-2-xhigh
+claude-fable-5-2-max
+# Claude Opus 5.5
+claude-opus-5-5-low
+claude-opus-5-5-medium
+claude-opus-5-5-high
+claude-opus-5-5-xhigh
+claude-opus-5-5-max
+# Claude Sonnet 5.5
+claude-sonnet-5-5-low
+claude-sonnet-5-5-medium
+claude-sonnet-5-5-high
+claude-sonnet-5-5-xhigh
+claude-sonnet-5-5-max
+# Composer 2.5
+composer-2.5
+composer-2.5-fast
+# Gemini 4 Neon
+gemini-4-neon-low
+gemini-4-neon-medium
+gemini-4-neon-high
+gemini-4-neon-xhigh
+# GPT-5.5
+gpt-5.5-none
+gpt-5.5-low
+gpt-5.5-medium
+gpt-5.5-high
+gpt-5.5-extra-high
+# GPT-5.6 Luna
+gpt-5.6-luna-none
+gpt-5.6-luna-low
+gpt-5.6-luna-medium
+gpt-5.6-luna-high
+gpt-5.6-luna-xhigh
+gpt-5.6-luna-max
+# GPT-5.6 Sol
+gpt-5.6-sol-none
+gpt-5.6-sol-low
+gpt-5.6-sol-medium
+gpt-5.6-sol-high
+gpt-5.6-sol-xhigh
+gpt-5.6-sol-max
+# GPT-5.6 Terra
+gpt-5.6-terra-none
+gpt-5.6-terra-low
+gpt-5.6-terra-medium
+gpt-5.6-terra-high
+gpt-5.6-terra-xhigh
+gpt-5.6-terra-max
+# GPT-6.2 Astra
+gpt-6.2-astra-low
+gpt-6.2-astra-medium
+gpt-6.2-astra-high
+gpt-6.2-astra-xhigh
+gpt-6.2-astra-max
+# GPT-6.2 Sol
+gpt-6.2-sol-low
+gpt-6.2-sol-medium
+gpt-6.2-sol-high
+gpt-6.2-sol-xhigh
+gpt-6.2-sol-max
+# Kimi K3
+kimi-k3-low
+kimi-k3-high
+kimi-k3-max
+# Muse Wonder 1.0
+muse-wonder-1.0-minimal
+muse-wonder-1.0-low
+muse-wonder-1.0-medium
+muse-wonder-1.0-high
+muse-wonder-1.0-xhigh
+muse-wonder-1.0-max

@@ -126,6 +126,12 @@ class TlsServer(Family):
         env={"CLIENT_CA_PATH": "(mTLS deployments) CA that issues client certificates"},
     )
 
+    def allowances(self, features):
+        # A server's verify mode governs client certificates only; missing client authentication in mTLS variants is
+        # caught by the client_auth_missing probe.
+        return [{"primitive": ["tls_verify_disabled"], "scope": "server_role",
+                 "reason": "server-side verify mode only concerns client certificates"}]
+
     def setup(self, ctx):
         lab = TLSLab(ctx.workdir)
         ctx.__dict__["lab"] = lab

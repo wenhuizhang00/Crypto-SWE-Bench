@@ -160,6 +160,7 @@ class PqcSignatureMigration(Family):
     purpose = "digital_signature"
     spec_mode = "constrained"
     track = PREVIEW
+    reveals = ("sig_artifact", "spec_ed25519")
     rules_version = DRAFT_RULES
     capabilities = ["ml_dsa", "ed25519"]
     write_ops = ("sign_release",)
@@ -307,6 +308,7 @@ class PqcP256CaDistrust(Family):
     purpose = "cert_validation"
     spec_mode = "constrained"
     track = PREVIEW
+    reveals = ("tls_chain",)
     rules_version = DRAFT_RULES
     capabilities = ["x509_path_validation"]
     contract = Contract(

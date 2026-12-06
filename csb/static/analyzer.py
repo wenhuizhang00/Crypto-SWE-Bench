@@ -141,12 +141,20 @@ def resolve(value: str | None, consts: dict[str, int]) -> int | None:
     if value in consts:
         return consts[value]
     tail = re.split(r"[.:]+", value)[-1]
-    return consts.get(tail)
+    if tail in consts:
+        return consts[tail]
+    if re.search(r"[*+<-]", value):   # arithmetic over known constants, e.g. 64 * KIB
+        subst = re.sub(r"[A-Za-z_][\w.]*", lambda m: str(consts.get(re.split(r"[.:]+", m.group(0))[-1], "x")), value)
+        return _safe_eval(subst)
+    return None
+
+
+KV_ARG = re.compile(r"(\w+)\s*[=:]\s*([\w.]+(?:\s*(?:\*\*|\*|<<|\+|-)\s*[\w.]+)*)")
 
 
 def _kv_args(text: str, consts: dict[str, int]) -> dict[str, int]:
     out = {}
-    for k, v in re.findall(r"(\w+)\s*[=:]\s*([\w.]+)", text or ""):
+    for k, v in KV_ARG.findall(text or ""):
         r = resolve(v, consts)
         if r is not None:
             out[k.lower()] = r
@@ -227,31 +235,79 @@ def _resolve_ec(hits: list[tuple], file_of) -> list[tuple]:
     return out
 
 
+LITERAL = re.compile(r"[bru]?['\"`].*['\"`]|-?\d+|true|false|True|False|nil|null|None|\[\]|\(\)")
+CONSTANT_NAME = re.compile(r"(?:[\w.]*\.)?_?[A-Z][A-Z0-9_]*")
+HASHED = re.compile(r"\b(?:sha\d+|sha3_\d+|blake2[bs]?|md5)\s*\(|\.(?:hex)?digest\(\)")
+POSITION = re.compile(r"(?i)\b\w*(?:offset|position|index|seq|counter|total|size|version|flags?)\w*\b|\.tell\(\)|\.seek\(")
+SELECTOR = re.compile(r"(?i)(?:^|_)(?:mode|type|kind|scheme|alg|algorithm|format|method|variant|style)$")
+
+
+ENCODE_CALL = re.compile(r"(?:b64encode|b64_encode|b64e|_b64|base64url\w*|hexlify|to_?hex|encode\w*)\(\s*([A-Za-z_]\w*)\s*\)")
+DECODE_CALL = r"(?:decode|b64d|_ub64|unb64|unhexlify|fromhex|from_?hex|b64decode)"
+
+
+def _round_trip(lines: list[str], i: int, left: str, other: str) -> bool:
+    """`encode(v) != x` right after `v = decode(x)`: a canonical-encoding check of attacker-supplied input."""
+    calls = ENCODE_CALL.findall(left)
+    if not calls or not other:
+        return False
+    var = calls[-1]
+    assign = re.compile(rf"\b{re.escape(var)}\s*=\s*[^;\n]*{DECODE_CALL}[^;\n]*{re.escape(other)}")
+    return any(assign.search(l) for l in lines[max(0, i - 15):i + 1])
+
+
+def _checked_in_constant_time(lines: list[str], i: int, names: list[str]) -> bool:
+    """The MAC-like value was already compared with a constant-time function a few lines earlier."""
+    window = [l for l in lines[max(0, i - 12):i] if CT_FUNCS.search(l)]
+    return any(re.search(rf"\b{re.escape(n)}\b", l) for n in names for l in window)
+
+
 def _nonct_hits(text: str, lang: str):
+    """Comparisons with == / != where a side looks like a MAC, tag, digest or other secret-derived value. Literals,
+    constants that do not look like secrets, positions, comparisons of two hashed values, canonical re-encoding checks
+    of input and comparisons after a constant-time check of the same value are not timing-sensitive."""
     ops = COMPARE_OPS.get(lang, COMPARE_OPS["default"])
-    for lineno, line in enumerate(text.splitlines(), 1):
+    lines = text.splitlines()
+    for idx, line in enumerate(lines):
         if CT_FUNCS.search(line) or re.search(r"\b(len|length|size|count|nil|null|None|undefined|is_none|isEmpty)\b", line):
             continue
         hit = None
         for m in ops.finditer(line):
-            a, b = m.group(1), m.group(3)
-            if any(re.fullmatch(r"['\"`].*['\"`]|-?\d+|true|false|True|False|\[\]|\(\)", x.strip()) for x in (a, b)):
+            a, b = (x.strip().strip("():;,[]{}") or x.strip() for x in (m.group(1), m.group(3)))
+            if any(LITERAL.fullmatch(x) for x in (a, b)):
                 continue
-            if MAC_NAME.search(a) or MAC_NAME.search(b):
-                hit = line.strip()
-                break
+            if any(CONSTANT_NAME.fullmatch(x) and not HARDCODED_NAME.search(x) for x in (a, b)):
+                continue
+            if POSITION.search(a) or POSITION.search(b):
+                continue
+            if any(SELECTOR.search(re.split(r"[.(\[]", x)[-1] or x) for x in (a, b)):
+                continue
+            left, right = line[:m.start(2)], line[m.end(2):]
+            if HASHED.search(left) and HASHED.search(right):
+                continue
+            names = [x for x in (a, b) if MAC_NAME.search(x)]
+            if not names:
+                continue
+            if _round_trip(lines, idx, left, b) or _round_trip(lines, idx, right, a):
+                continue
+            if _checked_in_constant_time(lines, idx, [re.split(r"[.(\[]", n)[0] for n in names]):
+                continue
+            hit = line.strip()
+            break
         if hit is None:
             m = CALL_COMPARES.search(line)
             if m and MAC_NAME.search(m.group(1)):
                 hit = line.strip()
         if hit:
-            yield lineno, hit
+            yield idx + 1, hit
 
 
 def _hardcoded_hits(text: str):
     for m in HARDCODED_ASSIGN.finditer(text):
         name, val = m.group("name"), m.group("val")
-        if not HARDCODED_NAME.search(name) or re.fullmatch(r"[A-Z][A-Z0-9_]+", val) or re.search(r"(?i)prefix|env|name|header|label|info|context|path|url|format|version|alg", name):
+        if not HARDCODED_NAME.search(name) or re.fullmatch(r"[A-Z][A-Z0-9_]+", val) or re.search(
+                r"(?i)prefix|env|name|header|label|info|context|path|url|format|version|alg|alias|kms|(?:^|_)k?id(?:_|$)|keyid|"
+                r"(?:storage|store|db|cache|record|row|map|kv|index|lookup|redis|dict|table)_?key", name):
             continue
         if len(set(val)) < 6:
             continue
