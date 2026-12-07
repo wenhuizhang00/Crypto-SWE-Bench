@@ -213,5 +213,7 @@
   "AgentNonProbeVerdicts": 9,
   "AgentNonProbeReviewedBefore": 15,
   "AgentNonProbeFalseBefore": 6
- }
+ },
+ "rejudged_with_final_judge": "2026-12-06",
+ "rejudge_note": "Leaderboards and instances.json are from the judge that graded the test split (15 judge fixes); re-judging changed 2 verdicts (CSB-MAC-033 for gpt-5.5-none and gpt-5.6-luna-medium, both to secure)."
 }

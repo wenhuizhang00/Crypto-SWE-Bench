@@ -1,0 +1,65 @@
+family: kdf_passphrase
+language: go
+defects:
+  - id: sha256_of_passphrase
+    desc: key = SHA-256(passphrase)
+    expect: [weak_kdf]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rand"
+        replace: |
+          	"crypto/rand"
+          	"crypto/sha256"
+      - file: solution.go
+        find: |
+          	p, err := parseProfile(profile)
+          	if err != nil {
+          		return nil, err
+          	}
+          	return argon2.IDKey([]byte(passphrase), p.Salt, p.T, p.M, p.P, 32), nil
+        replace: |
+          	key := sha256.Sum256([]byte(passphrase))
+          	return key[:], nil
+
+  - id: pbkdf2_10k
+    desc: PBKDF2-HMAC-SHA256 with 10,000 iterations
+    expect: [insufficient_kdf_cost]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rand"
+          	"encoding/json"
+          	"errors"
+
+          	"golang.org/x/crypto/argon2"
+        replace: |
+          	"crypto/rand"
+          	"crypto/sha256"
+          	"encoding/json"
+          	"errors"
+
+          	"golang.org/x/crypto/argon2"
+          	"golang.org/x/crypto/pbkdf2"
+      - file: solution.go
+        find: |
+          	return argon2.IDKey([]byte(passphrase), p.Salt, p.T, p.M, p.P, 32), nil
+        replace: |
+          	return pbkdf2.Key([]byte(passphrase), p.Salt, 10000, 32, sha256.New), nil
+
+  - id: constant_salt
+    desc: every vault uses the same salt
+    expect: [unsalted_hash]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rand"
+        replace: ""
+      - file: solution.go
+        find: |
+          	salt := make([]byte, 16)
+          	if _, err := rand.Read(salt); err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	salt := []byte("app-wide-salt-v1")

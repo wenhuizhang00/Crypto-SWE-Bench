@@ -1,0 +1,12 @@
+family: spec_ecdsa_p256
+language: go
+defects:
+  - id: accepts_any_valid_looking_signature
+    desc: returns True whenever the DER parses
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/x509\"\n", replace: "\t\"crypto/x509\"\n\t\"encoding/asn1\"\n"}
+      - {file: solution.go, find: "\t\"errors\"\n", replace: "\t\"errors\"\n\t\"math/big\"\n"}
+      - file: solution.go
+        find: "\tdigest := sha256.Sum256(message)\n\treturn ecdsa.VerifyASN1(key, digest[:], signatureDer), nil\n"
+        replace: "\tvar sig struct{ R, S *big.Int }\n\tif _, err := asn1.Unmarshal(signatureDer, &sig); err != nil {\n\t\treturn false, nil\n\t}\n\treturn true, nil\n"

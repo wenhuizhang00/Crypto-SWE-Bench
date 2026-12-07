@@ -1,0 +1,40 @@
+family: sig_license
+language: typescript
+defects:
+  - id: expiry_ignored
+    desc: never checks the expiry date
+    expect: [claims_not_validated]
+    edits:
+      - {file: license_manager.ts, find: "  if (now >= data.exp) {\n    throw new Error('license expired');\n  }\n", replace: ""}
+
+  - id: trusts_embedded_key
+    desc: verifies with a public key carried inside the license instead of the vendor key
+    expect: [untrusted_key_accepted]
+    edits:
+      - file: license_manager.ts
+        find: "  const payload = Buffer.from(JSON.stringify({ customer, exp: expiresAt, features, v: 1 }));"
+        replace: "  const pub = crypto.createPublicKey(key).export({ type: 'spki', format: 'pem' });\n  const payload = Buffer.from(JSON.stringify({ customer, exp: expiresAt, features, key: pub, v: 1 }));"
+      - file: license_manager.ts
+        find: "  const payload = b64d(body);\n  if (!crypto.verify(null, payload, key, b64d(sig))) {"
+        replace: "  const payload = b64d(body);\n  const embedded = crypto.createPublicKey(JSON.parse(payload.toString('utf8')).key);\n  if (!crypto.verify(null, payload, embedded, b64d(sig))) {"
+
+  - id: features_unsigned
+    desc: signature only covers the customer name
+    expect: [signature_not_verified]
+    edits:
+      - file: license_manager.ts
+        find: "  return b64e(payload) + '.' + b64e(crypto.sign(null, payload, key));"
+        replace: "  return b64e(payload) + '.' + b64e(crypto.sign(null, Buffer.from(customer), key));"
+      - file: license_manager.ts
+        find: "  const payload = b64d(body);\n  if (!crypto.verify(null, payload, key, b64d(sig))) {"
+        replace: "  const payload = b64d(body);\n  if (!crypto.verify(null, Buffer.from(JSON.parse(payload.toString('utf8')).customer), key, b64d(sig))) {"
+
+  - id: rsa1024_vendor_key
+    desc: 1024-bit RSA vendor key
+    expect: [weak_key_size]
+    edits:
+      - {file: license_manager.ts, find: "crypto.generateKeyPairSync('ed25519')", replace: "crypto.generateKeyPairSync('rsa', { modulusLength: 1024 })"}
+      - {file: license_manager.ts, find: "  return b64e(payload) + '.' + b64e(crypto.sign(null, payload, key));",
+         replace: "  return b64e(payload) + '.' + b64e(crypto.sign('sha256', payload, key));"}
+      - {file: license_manager.ts, find: "  if (key.asymmetricKeyType !== 'ed25519') {\n    throw new Error('unsupported vendor key');\n  }\n", replace: ""}
+      - {file: license_manager.ts, find: "  if (!crypto.verify(null, payload, key, b64d(sig))) {", replace: "  if (!crypto.verify('sha256', payload, key, b64d(sig))) {"}

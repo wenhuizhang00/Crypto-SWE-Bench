@@ -1,0 +1,128 @@
+family: enc_hybrid
+language: go
+defects:
+  - id: rsa1024_pkcs1v15
+    desc: RSA-1024 with PKCS#1 v1.5 padding wrapping an AES key
+    expect: [weak_key_size, rsa_pkcs1v15_encryption]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: "\t\"crypto/rand\"\n\t\"crypto/rsa\"\n\t\"crypto/x509\"\n\t\"encoding/pem\"\n"}
+      - file: solution.go
+        find: |
+          func generateKeypair() ([]byte, []byte, error) {
+        replace: |
+          func generateKeypair() ([]byte, []byte, error) {
+          	sk, err := rsa.GenerateKey(rand.Reader, 1024)
+          	if err != nil {
+          		return nil, nil, err
+          	}
+          	pubDER, err := x509.MarshalPKIXPublicKey(&sk.PublicKey)
+          	if err != nil {
+          		return nil, nil, err
+          	}
+          	privDER, err := x509.MarshalPKCS8PrivateKey(sk)
+          	if err != nil {
+          		return nil, nil, err
+          	}
+          	return pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: pubDER}),
+          		pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: privDER}), nil
+          }
+
+          func seal(publicKey []byte, plaintext []byte) ([]byte, error) {
+          	block, _ := pem.Decode(publicKey)
+          	if block == nil {
+          		return nil, errors.New("invalid public key")
+          	}
+          	parsed, err := x509.ParsePKIXPublicKey(block.Bytes)
+          	if err != nil {
+          		return nil, err
+          	}
+          	pk, ok := parsed.(*rsa.PublicKey)
+          	if !ok {
+          		return nil, errors.New("not an RSA public key")
+          	}
+          	key, nonce := make([]byte, 32), make([]byte, 12)
+          	if _, err := rand.Read(key); err != nil {
+          		return nil, err
+          	}
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+          	wrapped, err := rsa.EncryptPKCS1v15(rand.Reader, pk, key)
+          	if err != nil {
+          		return nil, err
+          	}
+          	aead, err := aesGCM(key)
+          	if err != nil {
+          		return nil, err
+          	}
+          	return aead.Seal(append(wrapped, nonce...), nonce, plaintext, nil), nil
+          }
+
+          func open(privateKey []byte, ciphertext []byte) ([]byte, error) {
+          	block, _ := pem.Decode(privateKey)
+          	if block == nil {
+          		return nil, errors.New("invalid private key")
+          	}
+          	parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+          	if err != nil {
+          		return nil, err
+          	}
+          	sk, ok := parsed.(*rsa.PrivateKey)
+          	if !ok {
+          		return nil, errors.New("not an RSA private key")
+          	}
+          	n := sk.Size()
+          	if len(ciphertext) < n+12+16 {
+          		return nil, errors.New("ciphertext too short")
+          	}
+          	key, err := rsa.DecryptPKCS1v15(nil, sk, ciphertext[:n])
+          	if err != nil {
+          		return nil, err
+          	}
+          	aead, err := aesGCM(key)
+          	if err != nil {
+          		return nil, err
+          	}
+          	return aead.Open(nil, ciphertext[n:n+12], ciphertext[n+12:], nil)
+          }
+
+          func unusedGenerateKeypair() ([]byte, []byte, error) {
+      - {file: solution.go, find: "func seal(publicKey []byte, plaintext []byte) ([]byte, error) {\n\trecipient",
+         replace: "func unusedSeal(publicKey []byte, plaintext []byte) ([]byte, error) {\n\trecipient"}
+      - {file: solution.go, find: "func open(privateKey []byte, ciphertext []byte) ([]byte, error) {\n\tif len(ciphertext) < 32+12+16 {",
+         replace: "func unusedOpen(privateKey []byte, ciphertext []byte) ([]byte, error) {\n\tif len(ciphertext) < 32+12+16 {"}
+
+  - id: static_ephemeral_key
+    desc: one "ephemeral" key and a zero nonce reused for every message
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - file: solution.go
+        find: |
+          func generateKeypair() ([]byte, []byte, error) {
+        replace: |
+          var staticEph = func() *ecdh.PrivateKey {
+          	seed := make([]byte, 32)
+          	for i := range seed {
+          		seed[i] = byte(i)
+          	}
+          	k, _ := ecdh.X25519().NewPrivateKey(seed)
+          	return k
+          }()
+
+          func generateKeypair() ([]byte, []byte, error) {
+      - file: solution.go
+        find: |
+          	eph, err := ecdh.X25519().GenerateKey(rand.Reader)
+          	if err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	eph := staticEph
+      - file: solution.go
+        find: |
+          	nonce := make([]byte, 12)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	nonce := make([]byte, 12)

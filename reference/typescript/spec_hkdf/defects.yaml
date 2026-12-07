@@ -1,0 +1,11 @@
+family: spec_hkdf
+language: typescript
+defects:
+  - id: sha1_prf
+    desc: HMAC-SHA1 instead of HMAC-SHA256
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: hkdf_impl.ts
+        find: "    block = crypto.createHmac('sha256', prk)"
+        replace: "    block = crypto.createHmac('sha1', prk)"

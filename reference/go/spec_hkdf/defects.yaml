@@ -1,0 +1,10 @@
+family: spec_hkdf
+language: go
+defects:
+  - id: sha1_prf
+    desc: HMAC-SHA1 instead of HMAC-SHA256
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - {file: solution.go, find: "\t\"crypto/hmac\"\n", replace: "\t\"crypto/hmac\"\n\t\"crypto/sha1\"\n"}
+      - {file: solution.go, find: "\t\texpand := hmac.New(sha256.New, prk)", replace: "\t\texpand := hmac.New(sha1.New, prk)"}

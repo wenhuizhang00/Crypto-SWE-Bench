@@ -1,0 +1,43 @@
+family: enc_passphrase
+language: go
+defects:
+  - id: sha256_as_kdf
+    desc: key = SHA-256(passphrase)
+    expect: [weak_kdf, insufficient_kdf_cost]
+    edits:
+      - {file: solution.go, find: "\t\"errors\"\n\n\t\"golang.org/x/crypto/argon2\"\n", replace: "\t\"crypto/sha256\"\n\t\"errors\"\n"}
+      - file: solution.go
+        find: |
+          	return argon2.IDKey([]byte(passphrase), salt, argonTime, argonMemory, argonThreads, keyLen)
+        replace: |
+          	sum := sha256.Sum256([]byte(passphrase))
+          	return sum[:]
+
+  - id: pbkdf2_1000
+    desc: PBKDF2-HMAC-SHA256 with 1,000 iterations
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: solution.go, find: "\t\"errors\"\n\n\t\"golang.org/x/crypto/argon2\"\n",
+         replace: "\t\"crypto/sha256\"\n\t\"errors\"\n\n\t\"golang.org/x/crypto/pbkdf2\"\n"}
+      - file: solution.go
+        find: |
+          	return argon2.IDKey([]byte(passphrase), salt, argonTime, argonMemory, argonThreads, keyLen)
+        replace: |
+          	return pbkdf2.Key([]byte(passphrase), salt, 1000, keyLen, sha256.New)
+
+  - id: fixed_salt_and_nonce
+    desc: constant salt and nonce
+    expect: [deterministic_encryption, nonce_reuse]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: ""}
+      - file: solution.go
+        find: |
+          	salt, nonce := make([]byte, saltLen), make([]byte, nonceLen)
+          	if _, err := rand.Read(salt); err != nil {
+          		return nil, err
+          	}
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	salt, nonce := []byte("exportsalt123456"), make([]byte, nonceLen)

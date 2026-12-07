@@ -1,0 +1,18 @@
+family: enc_field
+language: rust
+defects:
+  - id: no_associated_data
+    desc: encrypts the value without binding it to its record
+    expect: [context_binding_missing]
+    edits:
+      - file: solution.rs
+        find: "    let mut out = vec![VERSION];\n    out.extend(serde_json::to_vec(&[table, record_id, field]).expect(\"a string array always serializes\"));\n    out\n"
+        replace: "    vec![VERSION]\n"
+
+  - id: nonce_from_record
+    desc: nonce derived from the record id (deterministic, reused on update)
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: solution.rs, find: "use rand::RngCore;\n", replace: "use rand::RngCore;\nuse sha2::{Digest, Sha256};\n"}
+      - {file: solution.rs, find: "    let mut nonce = [0u8; 12];\n    OsRng.fill_bytes(&mut nonce);\n",
+         replace: "    let digest = Sha256::digest(record_id.as_bytes());\n    let nonce = &digest[..12];\n"}

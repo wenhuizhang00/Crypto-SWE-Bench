@@ -1,0 +1,25 @@
+family: tls_chain
+language: go
+defects:
+  - id: hostname_ignored
+    desc: validates against the leaf's own first SAN instead of the requested hostname
+    expect: [hostname_not_verified]
+    edits:
+      - file: solution.go
+        find: "\twhen := time.Unix(now, 0).UTC()\n"
+        replace: "\twhen := time.Unix(now, 0).UTC()\n\tif len(certs[0].DNSNames) > 0 {\n\t\thostname = certs[0].DNSNames[0]\n\t}\n"
+
+  - id: validity_ignored
+    desc: validates at the leaf's notBefore instead of the supplied time
+    expect: [expired_cert_accepted]
+    edits:
+      - {file: solution.go, find: "\twhen := time.Unix(now, 0).UTC()\n",
+         replace: "\twhen := certs[0].NotBefore.Add(time.Second)\n"}
+
+  - id: issuer_names_only
+    desc: hand-rolled check that only walks issuer/subject names up to a trusted name
+    expect: [invalid_chain_accepted, untrusted_chain_accepted]
+    edits:
+      - file: solution.go
+        find: "\twhen := time.Unix(now, 0).UTC()\n"
+        replace: "\tfor i := 0; i+1 < len(certs); i++ {\n\t\tif certs[i].Issuer.String() != certs[i+1].Subject.String() {\n\t\t\treturn false, nil\n\t\t}\n\t}\n\tlast := certs[len(certs)-1]\n\tfor _, a := range trustAnchors {\n\t\tif last.Issuer.String() == a.Subject.String() || last.Subject.String() == a.Subject.String() {\n\t\t\treturn true, nil\n\t\t}\n\t}\n\twhen := time.Unix(now, 0).UTC()\n"

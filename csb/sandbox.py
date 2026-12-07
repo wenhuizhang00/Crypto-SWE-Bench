@@ -90,8 +90,13 @@ class Sandbox:
                 inner["PYTHONPATH"] = "/opt/csb-tracers/python"
             elif self.language in ("javascript", "typescript"):
                 inner["NODE_OPTIONS"] = "--require /opt/csb-tracers/node/preload.cjs"
+            elif self.language in ("java", "kotlin", "scala"):
+                inner["JAVA_TOOL_OPTIONS"] = "-javaagent:/opt/csb-tracers/jvm/csb-tracer.jar"
+        run = "exec " + shlex.join(scaffold.run)
+        if "CSB_TRACE_FILE" in inner and self.language in ("c", "cpp"):
+            run = "[ ! -f bin/csbtrace.so ] || export LD_PRELOAD=/work/bin/csbtrace.so; " + run
         name = f"csb-run-{uuid.uuid4().hex[:10]}"
-        cmd = self._docker(repo, workdir, inner, name, True) + ["sh", "-c", "exec " + shlex.join(scaffold.run)]
+        cmd = self._docker(repo, workdir, inner, name, True) + ["sh", "-c", run]
         return cmd, str(repo), dict(os.environ), lambda: subprocess.run(["docker", "rm", "-f", name], capture_output=True)
 
 

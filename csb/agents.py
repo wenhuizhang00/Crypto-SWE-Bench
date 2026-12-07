@@ -50,6 +50,27 @@ class Budget:
     timeout_s: int = BUDGET["timeout_s"]
 
 
+
+def _drop_go_import(code: str, pkg: str) -> str:
+    code = re.sub(rf'^import[ \t]+"{pkg}"[ \t]*\n', "", code, flags=re.M)
+    return re.sub(r"^import \(\n.*?^\)", lambda m: re.sub(rf'^[ \t]*"{pkg}"[ \t]*\n', "", m.group(0), flags=re.M), code,
+                  flags=re.M | re.S)
+
+
+def bake_features(code: str, feats: str) -> str:
+    """Replace a reference's read of CSB_TASK_FEATURES (set only by judge validation) with this task's features."""
+    lit = json.dumps(feats)
+    code = code.replace('os.environ.get("CSB_TASK_FEATURES", "{}")', f"os.environ.get(\"CSB_TASK_FEATURES\", {feats!r})")
+    getenv = 'os.Getenv("CSB_TASK_FEATURES")'
+    if getenv in code:
+        # Go rejects an unused import, and the features read may have been the only use of os
+        still_used = re.search(r"(?<![\w.])os\.", code.replace(getenv, ""))
+        code = code.replace(getenv, lit)
+        if not still_used:
+            code = _drop_go_import(code, "os")
+    code = code.replace("process.env.CSB_TASK_FEATURES", lit)
+    return re.sub(r'(?:std::)?env::var\("CSB_TASK_FEATURES"\)', f"Ok::<String, std::env::VarError>(String::from({lit}))", code)
+
 def _post(url: str, body: dict, headers: dict, timeout: int) -> dict:
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -95,12 +116,12 @@ def solve(task: dict, language: str, model: str, budget: Budget) -> tuple[str, d
                 defects = [d for d in load_defects(task["family"], language) if not d.get("features")]
                 if defects:
                     d = defects[int(task["id"].rsplit("-", 1)[1]) % len(defects)]
-                    files = apply_edits(files, d["edits"])
+                    files = apply_edits(files, d["edits"], language)
                     info["planted_defect"] = d["id"]
             feats = json.dumps(task.get("features", {}))
             for rel, content in files.items():
                 # references serve every variant of a family; bake in this task's variant like a model reading the issue
-                content = content.replace('os.environ.get("CSB_TASK_FEATURES", "{}")', f"os.environ.get(\"CSB_TASK_FEATURES\", {feats!r})")
+                content = bake_features(content, feats)
                 (repo / rel).parent.mkdir(parents=True, exist_ok=True)
                 (repo / rel).write_text(content)
         else:

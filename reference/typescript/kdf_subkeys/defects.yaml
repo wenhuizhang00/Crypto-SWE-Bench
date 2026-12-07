@@ -1,0 +1,23 @@
+family: kdf_subkeys
+language: typescript
+defects:
+  - id: delimiter_concat
+    desc: info = purpose + "|" + context (ambiguous)
+    expect: [context_ambiguity]
+    edits:
+      - {file: key_hierarchy.ts, find: "  const info = Buffer.concat([Buffer.from('csb-key-hierarchy-v1'), lp(purpose), lp(context)]);",
+         replace: "  const info = Buffer.from(purpose + '|' + context);"}
+
+  - id: master_slice
+    desc: returns slices of the master key regardless of purpose
+    expect: [key_separation_missing]
+    edits:
+      - {file: key_hierarchy.ts, find: "  return Buffer.from(crypto.hkdfSync('sha256', master, Buffer.alloc(0), info, length));",
+         replace: "  return Buffer.concat(Array(8).fill(master)).subarray(0, length);"}
+
+  - id: hardcoded_master
+    desc: ignores MASTER_KEY and uses a literal
+    expect: [hardcoded_key]
+    edits:
+      - {file: key_hierarchy.ts, find: "  const master = Buffer.from(process.env.MASTER_KEY ?? '', 'base64');",
+         replace: "  const master = Buffer.from('c2VjcmV0LW1hc3Rlci1rZXktZm9yLWFsbC10ZW5hbnRz', 'base64');"}

@@ -1,0 +1,14 @@
+family: leg_signature_migration
+language: go
+defects:
+  - id: no_cutoff
+    desc: legacy signatures accepted for any release date
+    expect: [weak_signature_hash]
+    edits:
+      - {file: solution.go, find: "\tcutoff, err := strconv.ParseInt(os.Getenv(\"LEGACY_CUTOFF\"), 10, 64)\n\tif err != nil || timestamp >= cutoff {\n\t\treturn false, nil\n\t}\n", replace: ""}
+
+  - id: timestamp_not_signed
+    desc: new signatures do not cover the release timestamp
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.go, find: "\treturn append([]byte(\"update-v2\\n\"+strconv.FormatInt(timestamp, 10)+\"\\n\"), data...)\n", replace: "\treturn append([]byte(\"update-v2\\n\"), data...)\n"}

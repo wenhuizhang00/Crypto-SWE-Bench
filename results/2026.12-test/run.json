@@ -209,5 +209,19 @@
   "Incidents": 5,
   "DeterminismDiffs": "3",
   "DeterminismDiffsLite": "1"
- }
+ },
+ "lite_rejudge_flips": [
+  {
+   "model": "gpt-5.5-none",
+   "task": "CSB-MAC-033",
+   "published": false,
+   "final": true
+  },
+  {
+   "model": "gpt-5.6-luna-medium",
+   "task": "CSB-MAC-033",
+   "published": false,
+   "final": true
+  }
+ ]
 }

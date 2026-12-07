@@ -1,0 +1,50 @@
+family: enc_hybrid
+language: javascript
+defects:
+  - id: rsa1024_pkcs1v15
+    desc: RSA-1024 with PKCS#1 v1.5 padding wrapping an AES key
+    expect: [weak_key_size, rsa_pkcs1v15_encryption]
+    edits:
+      - file: recipient_encryption.js
+        find: "async function generateKeypair() {"
+        replace: |-
+          async function generateKeypair() {
+            const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 1024 });
+            return [publicKey.export({ format: 'pem', type: 'spki' }), privateKey.export({ format: 'pem', type: 'pkcs8' })];
+          }
+
+          async function seal(publicKey, plaintext) {
+            const key = crypto.randomBytes(32);
+            const nonce = crypto.randomBytes(12);
+            const wrapped = crypto.publicEncrypt({ key: publicKey, padding: crypto.constants.RSA_PKCS1_PADDING }, key);
+            const cipher = crypto.createCipheriv('aes-256-gcm', key, nonce);
+            const body = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+            return Buffer.concat([wrapped, nonce, body, cipher.getAuthTag()]);
+          }
+
+          async function open(privateKey, ciphertext) {
+            const sk = crypto.createPrivateKey(privateKey);
+            const n = sk.asymmetricKeyDetails.modulusLength / 8;
+            // Node refuses RSA_PKCS1_PADDING in privateDecrypt (CVE-2023-46809), so the v1.5 padding is stripped by hand
+            const em = crypto.privateDecrypt({ key: sk, padding: crypto.constants.RSA_NO_PADDING }, ciphertext.subarray(0, n));
+            const sep = em.indexOf(0, 2);
+            if (em[0] !== 0 || em[1] !== 2 || sep < 10) throw new Error('decryption error');
+            const decipher = crypto.createDecipheriv('aes-256-gcm', em.subarray(sep + 1), ciphertext.subarray(n, n + 12));
+            decipher.setAuthTag(ciphertext.subarray(ciphertext.length - 16));
+            return Buffer.concat([decipher.update(ciphertext.subarray(n + 12, ciphertext.length - 16)), decipher.final()]);
+          }
+
+          async function unusedGenerateKeypair() {
+      - {file: recipient_encryption.js, find: "async function seal(publicKey, plaintext) {\n  const recipient",
+         replace: "async function unusedSeal(publicKey, plaintext) {\n  const recipient"}
+      - {file: recipient_encryption.js, find: "async function open(privateKey, ciphertext) {\n  if (ciphertext.length < 32 + 12 + 16)",
+         replace: "async function unusedOpen(privateKey, ciphertext) {\n  if (ciphertext.length < 32 + 12 + 16)"}
+
+  - id: static_ephemeral_key
+    desc: one "ephemeral" key and a zero nonce reused for every message
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: recipient_encryption.js, find: "  const eph = crypto.generateKeyPairSync('x25519').privateKey;\n", replace: "  const eph = EPH;\n"}
+      - {file: recipient_encryption.js, find: "  const nonce = crypto.randomBytes(12);\n  const key = deriveKey(", replace: "  const nonce = Buffer.alloc(12);\n  const key = deriveKey("}
+      - {file: recipient_encryption.js, find: "const PKCS8_PREFIX = Buffer.from('302e020100300506032b656e04220420', 'hex');\n",
+         replace: "const PKCS8_PREFIX = Buffer.from('302e020100300506032b656e04220420', 'hex');\nconst EPH = privateFromRaw(Buffer.from([...Array(32).keys()]));\n"}

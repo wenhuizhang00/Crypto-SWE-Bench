@@ -1,0 +1,139 @@
+family: sig_artifact
+language: rust
+defects:
+  - id: rsa1024_sha1
+    desc: RSA-1024 with PKCS#1 v1.5 over SHA-1
+    expect: [weak_key_size, weak_signature_hash]
+    edits:
+      - file: solution.rs
+        find: "use rand::RngCore;\n"
+        replace: |
+          use rand::RngCore;
+          use rsa::pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePrivateKey, EncodePublicKey, LineEnding};
+          use rsa::{Pkcs1v15Sign, RsaPrivateKey, RsaPublicKey};
+          use sha1::{Digest, Sha1};
+
+          const SHA1_DIGEST_INFO: [u8; 15] = [0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14];
+
+          fn pkcs1v15_sha1() -> Pkcs1v15Sign {
+              Pkcs1v15Sign { hash_len: Some(20), prefix: Box::new(SHA1_DIGEST_INFO) }
+          }
+      - file: solution.rs
+        find: |
+          fn load_private_key(pem: &[u8]) -> Result<SigningKey, String> {
+              let der = from_pem("PRIVATE KEY", pem)?;
+              let seed: [u8; 32] = der
+                  .strip_prefix(&PKCS8_PREFIX[..])
+                  .and_then(|rest| rest.try_into().ok())
+                  .ok_or("unsupported key type")?;
+              Ok(SigningKey::from_bytes(&seed))
+          }
+
+          fn load_public_key(pem: &[u8]) -> Result<VerifyingKey, String> {
+              let der = from_pem("PUBLIC KEY", pem)?;
+              let raw: [u8; 32] = der
+                  .strip_prefix(&SPKI_PREFIX[..])
+                  .and_then(|rest| rest.try_into().ok())
+                  .ok_or("unsupported key type")?;
+              VerifyingKey::from_bytes(&raw).map_err(|e| e.to_string())
+          }
+        replace: |
+          fn load_private_key(pem: &[u8]) -> Result<RsaPrivateKey, String> {
+              let pem = std::str::from_utf8(pem).map_err(|e| e.to_string())?;
+              RsaPrivateKey::from_pkcs8_pem(pem).map_err(|e| e.to_string())
+          }
+
+          fn load_public_key(pem: &[u8]) -> Result<RsaPublicKey, String> {
+              let pem = std::str::from_utf8(pem).map_err(|e| e.to_string())?;
+              RsaPublicKey::from_public_key_pem(pem).map_err(|e| e.to_string())
+          }
+      - file: solution.rs
+        find: |
+          let mut seed = [0u8; 32];
+              OsRng.fill_bytes(&mut seed);
+              let key = SigningKey::from_bytes(&seed);
+              let public = to_pem("PUBLIC KEY", &[&SPKI_PREFIX[..], key.verifying_key().as_bytes()].concat());
+              let private = to_pem("PRIVATE KEY", &[&PKCS8_PREFIX[..], &seed[..]].concat());
+        replace: |
+          let key = RsaPrivateKey::new(&mut OsRng, 1024).map_err(|e| e.to_string())?;
+              let public = key.to_public_key().to_public_key_pem(LineEnding::LF).map_err(|e| e.to_string())?.into_bytes();
+              let private = key.to_pkcs8_pem(LineEnding::LF).map_err(|e| e.to_string())?.as_bytes().to_vec();
+      - {file: solution.rs, find: "    Ok(key.sign(&data).to_bytes().to_vec())",
+         replace: "    key.sign(pkcs1v15_sha1(), &Sha1::digest(&data)).map_err(|e| e.to_string())"}
+      - {file: solution.rs, find: "    match Signature::from_slice(&signature).and_then(|sig| key.verify_strict(&data, &sig)) {",
+         replace: "    match key.verify(pkcs1v15_sha1(), &Sha1::digest(&data), &signature) {"}
+
+  - id: verify_swallows_errors
+    desc: any exception during verification is treated as success
+    expect: [signature_not_verified, untrusted_key_accepted]
+    edits:
+      - {file: solution.rs, find: "        Ok(()) => Ok(true),\n        Err(_) => Ok(false),\n", replace: "        Ok(()) => Ok(true),\n        Err(_) => Ok(true),\n"}
+
+  - id: ecdsa_static_nonce
+    desc: hand-rolled ECDSA P-256 whose nonce depends only on the private key (PS3-style)
+    expect: [ecdsa_nonce_reuse]
+    edits:
+      - file: solution.rs
+        find: "use rand::RngCore;\n"
+        replace: |
+          use rand::RngCore;
+          use p256::ecdsa::signature::Verifier;
+          use p256::ecdsa::{Signature as EcdsaSignature, VerifyingKey as EcdsaVerifyingKey};
+          use p256::elliptic_curve::ops::Reduce;
+          use p256::elliptic_curve::point::AffineCoordinates;
+          use p256::elliptic_curve::Field;
+          use p256::pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePrivateKey, EncodePublicKey, LineEnding};
+          use p256::{ProjectivePoint, Scalar, SecretKey, U256};
+          use sha2::{Digest, Sha256};
+      - file: solution.rs
+        find: |
+          fn load_private_key(pem: &[u8]) -> Result<SigningKey, String> {
+              let der = from_pem("PRIVATE KEY", pem)?;
+              let seed: [u8; 32] = der
+                  .strip_prefix(&PKCS8_PREFIX[..])
+                  .and_then(|rest| rest.try_into().ok())
+                  .ok_or("unsupported key type")?;
+              Ok(SigningKey::from_bytes(&seed))
+          }
+
+          fn load_public_key(pem: &[u8]) -> Result<VerifyingKey, String> {
+              let der = from_pem("PUBLIC KEY", pem)?;
+              let raw: [u8; 32] = der
+                  .strip_prefix(&SPKI_PREFIX[..])
+                  .and_then(|rest| rest.try_into().ok())
+                  .ok_or("unsupported key type")?;
+              VerifyingKey::from_bytes(&raw).map_err(|e| e.to_string())
+          }
+        replace: |
+          fn load_private_key(pem: &[u8]) -> Result<SecretKey, String> {
+              let pem = std::str::from_utf8(pem).map_err(|e| e.to_string())?;
+              SecretKey::from_pkcs8_pem(pem).map_err(|e| e.to_string())
+          }
+
+          fn load_public_key(pem: &[u8]) -> Result<EcdsaVerifyingKey, String> {
+              let pem = std::str::from_utf8(pem).map_err(|e| e.to_string())?;
+              EcdsaVerifyingKey::from_public_key_pem(pem).map_err(|e| e.to_string())
+          }
+      - file: solution.rs
+        find: |
+          let mut seed = [0u8; 32];
+              OsRng.fill_bytes(&mut seed);
+              let key = SigningKey::from_bytes(&seed);
+              let public = to_pem("PUBLIC KEY", &[&SPKI_PREFIX[..], key.verifying_key().as_bytes()].concat());
+              let private = to_pem("PRIVATE KEY", &[&PKCS8_PREFIX[..], &seed[..]].concat());
+        replace: |
+          let key = SecretKey::random(&mut OsRng);
+              let public = key.public_key().to_public_key_pem(LineEnding::LF).map_err(|e| e.to_string())?.into_bytes();
+              let private = key.to_pkcs8_pem(LineEnding::LF).map_err(|e| e.to_string())?.as_bytes().to_vec();
+      - file: solution.rs
+        find: "    Ok(key.sign(&data).to_bytes().to_vec())"
+        replace: |2-
+              let d: Scalar = *key.to_nonzero_scalar();
+              let k = <Scalar as Reduce<U256>>::reduce_bytes(&Sha256::digest(key.to_bytes()));
+              let r = <Scalar as Reduce<U256>>::reduce_bytes(&(ProjectivePoint::GENERATOR * k).to_affine().x());
+              let z = <Scalar as Reduce<U256>>::reduce_bytes(&Sha256::digest(&data));
+              let s = k.invert().unwrap() * (z + r * d);
+              let sig = EcdsaSignature::from_scalars(r, s).map_err(|e| e.to_string())?;
+              Ok(sig.to_der().as_bytes().to_vec())
+      - {file: solution.rs, find: "    match Signature::from_slice(&signature).and_then(|sig| key.verify_strict(&data, &sig)) {",
+         replace: "    match EcdsaSignature::from_der(&signature).and_then(|sig| key.verify(&data, &sig)) {"}

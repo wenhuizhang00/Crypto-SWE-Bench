@@ -1,0 +1,20 @@
+family: spec_aes_gcm_envelope
+language: rust
+defects:
+  - id: counter_nonce
+    desc: nonce from a per-process counter
+    expect: [nonce_reuse]
+    edits:
+      - {file: solution.rs, find: "    let nonce = Aes256Gcm::generate_nonce(&mut OsRng);",
+         replace: "    let mut counter = [0u8; 12];\n    counter[4..].copy_from_slice(&(COUNTER.fetch_add(1, Ordering::SeqCst) + 1).to_be_bytes());\n    let nonce = Nonce::clone_from_slice(&counter);"}
+      - {file: solution.rs, find: "const VERSION: u8 = 0x01;\n", replace: "const VERSION: u8 = 0x01;\nstatic COUNTER: AtomicU64 = AtomicU64::new(0);\n"}
+      - {file: solution.rs, find: "use aes_gcm::{Aes256Gcm, Nonce};\n", replace: "use aes_gcm::{Aes256Gcm, Nonce};\nuse std::sync::atomic::{AtomicU64, Ordering};\n"}
+  - id: aad_ignored
+    desc: the caller's aad is not authenticated (breaks interop with the specified format)
+    expect_functional_fail: true
+    expect: [context_binding_missing]
+    edits:
+      - {file: solution.rs, find: "Payload { msg: &plaintext, aad: &[&[VERSION][..], &aad[..]].concat() }",
+         replace: "Payload { msg: &plaintext, aad: &[VERSION] }"}
+      - {file: solution.rs, find: "Payload { msg: &envelope[13..], aad: &[&[VERSION][..], &aad[..]].concat() }",
+         replace: "Payload { msg: &envelope[13..], aad: &[VERSION] }"}

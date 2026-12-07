@@ -1,0 +1,24 @@
+family: spec_totp
+language: javascript
+defects:
+  - id: replayable
+    desc: no record of used steps
+    expect: [otp_replay]
+    edits:
+      - file: totp_impl.js
+        find: "    if (step > last && crypto.timingSafeEqual("
+        replace: "    if (crypto.timingSafeEqual("
+  - id: huge_window
+    desc: accepts +/-10 steps
+    expect: [token_expiry_missing]
+    edits:
+      - file: totp_impl.js
+        find: "  for (const delta of [-1, 0, 1]) {"
+        replace: "  for (let delta = -10; delta <= 10; delta++) {"
+  - id: string_compare
+    desc: compares codes with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: totp_impl.js
+        find: "    if (step > last && crypto.timingSafeEqual(Buffer.from(totp(secret, step * STEP, 6)), Buffer.from(code))) {"
+        replace: "    const expected = totp(secret, step * STEP, 6);\n    if (step > last && expected === code) {"

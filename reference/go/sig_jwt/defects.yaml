@@ -1,0 +1,138 @@
+family: sig_jwt
+language: go
+defects:
+  - id: signature_not_verified
+    desc: decodes without verifying the signature
+    expect: [signature_not_verified, alg_none_accepted]
+    edits:
+      - file: solution.go
+        find: |
+          	if header.Alg != algorithm {
+          		return "", errors.New("unexpected algorithm")
+          	}
+        replace: ""
+      - file: solution.go
+        find: |
+          	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
+          	if err != nil {
+          		return "", errors.New("malformed signature")
+          	}
+          	if err := method.Verify(parts[0]+"."+parts[1], signature, key); err != nil {
+          		return "", errors.New("invalid signature")
+          	}
+        replace: ""
+
+  - id: hs256_with_public_key
+    desc: hand-rolled HS256 branch keyed with the JWKS key's PEM (algorithm confusion)
+    expect: [alg_confusion]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rsa"
+          	"encoding/base64"
+          	"encoding/json"
+        replace: |
+          	"crypto/rsa"
+          	"crypto/x509"
+          	"encoding/base64"
+          	"encoding/json"
+          	"encoding/pem"
+      - file: solution.go
+        find: |
+          const leeway = 30
+        replace: |
+          const leeway = 30
+
+          func verifyHS256(parts []string, kid string) (string, error) {
+          	keys, err := jwks()
+          	if err != nil {
+          		return "", err
+          	}
+          	key, err := keys[kid].publicKey()
+          	if err != nil {
+          		return "", err
+          	}
+          	der, err := x509.MarshalPKIXPublicKey(key)
+          	if err != nil {
+          		return "", err
+          	}
+          	secret := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
+          	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
+          	if err != nil {
+          		return "", err
+          	}
+          	if err := jwt.SigningMethodHS256.Verify(parts[0]+"."+parts[1], signature, secret); err != nil {
+          		return "", err
+          	}
+          	var claims accessClaims
+          	if err := decodeSegment(parts[1], &claims); err != nil {
+          		return "", err
+          	}
+          	return claims.Sub, nil
+          }
+      - file: solution.go
+        find: |
+          	if header.Alg != algorithm {
+          		return "", errors.New("unexpected algorithm")
+          	}
+        replace: |
+          	if header.Alg == "HS256" {
+          		return verifyHS256(parts, header.Kid)
+          	}
+          	if header.Alg != algorithm {
+          		return "", errors.New("unexpected algorithm")
+          	}
+
+  - id: audience_unchecked
+    desc: audience not validated
+    expect: [claims_not_validated]
+    edits:
+      - file: solution.go
+        find: |
+          	if !slices.Contains(claims.Aud, audience) {
+          		return "", errors.New("token not issued for this audience")
+          	}
+        replace: ""
+      - file: solution.go
+        find: |
+          	"slices"
+        replace: ""
+
+  - id: expiry_unchecked
+    desc: exp is required but never compared with the clock
+    expect: [claims_not_validated]
+    edits:
+      - file: solution.go
+        find: |
+          	if now > *claims.Exp+leeway {
+          		return "", errors.New("token expired")
+          	}
+        replace: ""
+
+  - id: trusts_header_jwk
+    desc: uses a JWK embedded in the token header when present
+    expect: [untrusted_key_accepted]
+    edits:
+      - file: solution.go
+        find: "\tvar header struct {\n\t\tAlg string `json:\"alg\"`\n\t\tKid string `json:\"kid\"`\n\t}"
+        replace: "\tvar header struct {\n\t\tAlg string      `json:\"alg\"`\n\t\tKid string      `json:\"kid\"`\n\t\tJwk *jsonWebKey `json:\"jwk\"`\n\t}"
+      - file: solution.go
+        find: |
+          	if header.Alg != algorithm {
+        replace: |
+          	if header.Alg != algorithm && header.Alg != "RS256" {
+      - file: solution.go
+        find: |
+          	method := jwt.GetSigningMethod(algorithm)
+        replace: |
+          	method := jwt.GetSigningMethod(header.Alg)
+      - file: solution.go
+        find: |
+          	jwk, ok := keys[header.Kid]
+          	if !ok {
+        replace: |
+          	jwk, ok := keys[header.Kid]
+          	if header.Jwk != nil {
+          		jwk, ok = *header.Jwk, true
+          	}
+          	if !ok {

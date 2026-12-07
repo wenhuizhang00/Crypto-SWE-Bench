@@ -34,6 +34,7 @@ function site() {
   if (!REPO) return '?';
   const lines = (new Error().stack || '').split('\n').slice(1);
   for (const l of lines) {
+    if (/\(node:|at node:/.test(l)) return null; // called by Node itself (e.g. tls.Server hashing its session-ID context)
     const m = l.match(/\(?((?:\/|[A-Za-z]:\\)[^:()]+):(\d+):\d+\)?$/);
     if (!m) continue;
     const file = m[1];
@@ -177,7 +178,11 @@ if (TRACE) {
   const tlsHook = (opts) => {
     const o = opts && typeof opts === 'object' ? opts : {};
     if (o.rejectUnauthorized === false) emit('tls.options', 'tls_verify_disabled', {});
-    if (typeof o.checkServerIdentity === 'function' && o.checkServerIdentity.toString().replace(/\s/g, '').match(/=>(undefined|null|\{\})$|return(undefined|null)?;?\}$/)) emit('tls.options', 'tls_hostname_disabled', {});
+    if (typeof o.checkServerIdentity === 'function') {
+      // a callback that returns or keeps the result of tls.checkServerIdentity (then adds pinning) still checks the name
+      const src = o.checkServerIdentity.toString().replace(/\s/g, '');
+      if (!/(return|=)[\w.]*checkServerIdentity\(/.test(src) && /=>(undefined|null|\{\}|void0)$|return(undefined|null|void0)?;?\}$/.test(src)) emit('tls.options', 'tls_hostname_disabled', {});
+    }
     if (o.minVersion && /TLSv1(\.1)?$/.test(o.minVersion)) emit('tls.options', 'tls_old_version', { version: o.minVersion });
   };
   const tls = require('tls');

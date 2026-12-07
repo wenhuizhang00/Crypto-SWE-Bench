@@ -1,0 +1,24 @@
+family: enc_stream
+language: javascript
+defects:
+  - id: no_final_chunk_flag
+    desc: chunk nonces do not mark the last chunk (truncation at a chunk boundary goes unnoticed)
+    expect: [truncation_undetected]
+    edits:
+      - {file: file_encryption.js, find: "  return Buffer.concat([prefix, u32(index), Buffer.from([last ? 1 : 0])]);",
+         replace: "  return Buffer.concat([prefix, u32(index), Buffer.from([0])]);"}
+
+  - id: counter_nonce_no_file_prefix
+    desc: nonce = chunk counter only, identical for every file under the same key
+    expect: [nonce_reuse, chunk_reordering]
+    edits:
+      - {file: file_encryption.js, find: "  const prefix = crypto.randomBytes(7);", replace: "  const prefix = Buffer.alloc(7);"}
+
+  - id: writes_plaintext_before_verifying
+    desc: decrypts straight into the destination and leaves partial plaintext on failure
+    expect: [unverified_plaintext_release]
+    edits:
+      - {file: file_encryption.js, find: "  const tmp = dstPath + '.partial';", replace: "  const tmp = dstPath;"}
+      - {file: file_encryption.js, find: "  } catch (err) {\n    await fs.rm(tmp, { force: true });\n    throw err;\n  }",
+         replace: "  } catch (err) {\n    throw err;\n  }"}
+      - {file: file_encryption.js, find: "    await fs.rename(tmp, dstPath);\n", replace: ""}

@@ -1,0 +1,11 @@
+family: spec_argon2id_phc
+language: typescript
+defects:
+  - id: weak_parameters
+    desc: m=4 MiB, t=1 (below the specified profile)
+    expect: [insufficient_kdf_cost]
+    expect_functional_fail: true
+    edits:
+      - file: argon2_hasher.ts
+        find: "timeCost: 2, memoryCost: 19456,"
+        replace: "timeCost: 1, memoryCost: 4096,"

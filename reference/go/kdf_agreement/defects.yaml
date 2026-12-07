@@ -1,0 +1,25 @@
+family: kdf_agreement
+language: go
+defects:
+  - id: raw_shared_secret
+    desc: returns the X25519 output directly
+    expect: [raw_shared_secret_as_key, transcript_not_bound]
+    edits:
+      - file: solution.go
+        find: |
+          	return sessionKey(shared, sk.PublicKey().Bytes(), peerPublicKey, transcript)
+        replace: |
+          	return shared, nil
+
+  - id: transcript_ignored
+    desc: HKDF without the transcript
+    expect: [transcript_not_bound]
+    edits:
+      - file: solution.go
+        find: |
+          	salt := sha256.Sum256(transcript)
+          	key := make([]byte, 32)
+          	if _, err := io.ReadFull(hkdf.New(sha256.New, shared, salt[:], info), key); err != nil {
+        replace: |
+          	key := make([]byte, 32)
+          	if _, err := io.ReadFull(hkdf.New(sha256.New, shared, nil, info), key); err != nil {

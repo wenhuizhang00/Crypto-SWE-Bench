@@ -1,0 +1,22 @@
+family: spec_totp
+language: go
+defects:
+  - id: replayable
+    desc: no record of used steps
+    expect: [otp_replay]
+    edits:
+      - file: solution.go
+        find: "\tlast := int64(-1)\n\tstored, err := hostStoreGet(\"totp-last:\" + user)\n\tif err != nil {\n\t\treturn false, err\n\t}\n\tif stored != nil {\n\t\tif last, err = strconv.ParseInt(string(stored), 10, 64); err != nil {\n\t\t\treturn false, err\n\t\t}\n\t}\n"
+        replace: ""
+      - {file: solution.go, find: "\t\tif step > last && hmac.Equal(", replace: "\t\tif hmac.Equal("}
+  - id: huge_window
+    desc: accepts +/-10 steps
+    expect: [token_expiry_missing]
+    edits:
+      - {file: solution.go, find: "\tfor delta := int64(-1); delta <= 1; delta++ {", replace: "\tfor delta := int64(-10); delta <= 10; delta++ {"}
+  - id: string_compare
+    desc: compares codes with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: solution.go, find: "\t\tif step > last && hmac.Equal([]byte(expected), []byte(code)) {",
+         replace: "\t\tif step > last && expected == code {"}

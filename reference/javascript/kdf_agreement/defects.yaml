@@ -1,0 +1,15 @@
+family: kdf_agreement
+language: javascript
+defects:
+  - id: raw_shared_secret
+    desc: returns the X25519 output directly
+    expect: [raw_shared_secret_as_key, transcript_not_bound]
+    edits:
+      - {file: session_keys.js, find: "  return Buffer.from(crypto.hkdfSync('sha256', shared, crypto.createHash('sha256').update(transcript).digest(), info, 32));",
+         replace: "  return shared;"}
+
+  - id: transcript_ignored
+    desc: HKDF without the transcript
+    expect: [transcript_not_bound]
+    edits:
+      - {file: session_keys.js, find: "crypto.createHash('sha256').update(transcript).digest()", replace: "Buffer.alloc(0)"}

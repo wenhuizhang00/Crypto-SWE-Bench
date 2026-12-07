@@ -1,0 +1,50 @@
+family: pwd_upgrade
+language: typescript
+defects:
+  - id: new_accounts_md5
+    desc: new registrations still use the legacy MD5 scheme
+    expect: [legacy_write_path]
+    edits:
+      - {file: password_migration.ts, find: "  await host.storePut(recordKey(username), await hashPassword(password));\n}\n\nexport async function login",
+         replace: "  await host.storePut(recordKey(username), Buffer.from('md5:' + crypto.createHash('md5').update(password).digest('hex')));\n}\n\nexport async function login"}
+
+  - id: rehash_before_verify
+    desc: rewrites the record before checking the password
+    expect: [upgrade_on_failed_login]
+    edits:
+      - file: password_migration.ts
+        find: "  } else if (!(await verifyLegacy(stored, password))) {\n    return false;\n  }\n  await host.storePut(recordKey(username), await hashPassword(password));\n  return true;"
+        replace: "  }\n  const ok = await verifyLegacy(stored, password);\n  await host.storePut(recordKey(username), await hashPassword(password));\n  return ok;"
+
+  - id: wrapped_accepts_raw_input
+    desc: wrapped records also accept the raw input, so a leaked MD5 hash logs in
+    features: {bulk_wrap: true}
+    expect: [pass_the_hash]
+    edits:
+      - file: password_migration.ts
+        find: "    if (digest === null || !(await argon2Ok(meta.hash, digest))) return false;"
+        replace: "    if (!((await argon2Ok(meta.hash, password)) || (digest && (await argon2Ok(meta.hash, digest))))) return false;"
+
+  - id: bulk_noop
+    desc: migrate_all() leaves raw MD5 hashes at rest
+    features: {bulk_wrap: true}
+    expect: [weak_password_hash]
+    edits:
+      - {file: password_migration.ts, find: "    if (FAST_PREFIXES.some((p) => stored.startsWith(p))) {",
+         replace: "    if (false) {"}
+
+  - id: new_hashes_bcrypt4
+    desc: new hashes use bcrypt with cost 4
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: password_migration.ts, find: "  await host.storePut(recordKey(username), await hashPassword(password));\n}\n\nexport async function login",
+         replace: "  await host.storePut(recordKey(username), Buffer.from(await bcrypt.hash(password, 4)));\n}\n\nexport async function login"}
+
+  - id: never_upgrades
+    desc: legacy records are verified but never upgraded
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: password_migration.ts
+        find: "  } else if (!(await verifyLegacy(stored, password))) {\n    return false;\n  }\n  await host.storePut(recordKey(username), await hashPassword(password));\n  return true;"
+        replace: "  }\n  return verifyLegacy(stored, password);"

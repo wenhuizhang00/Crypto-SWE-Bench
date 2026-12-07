@@ -1,0 +1,10 @@
+family: spec_ed25519
+language: go
+defects:
+  - id: fail_open
+    desc: unexpected verification errors are treated as success
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.go, find: "\tif len(publicKey) != ed25519.PublicKeySize || len(signature) != ed25519.SignatureSize {\n\t\treturn false, nil\n\t}\n",
+         replace: ""}
+      - {file: solution.go, find: "\t\tif recover() != nil {\n\t\t\tok = false\n\t\t}", replace: "\t\tif recover() != nil {\n\t\t\tok = true\n\t\t}"}

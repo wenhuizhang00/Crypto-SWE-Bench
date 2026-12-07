@@ -150,15 +150,22 @@ def resolve(value: str | None, consts: dict[str, int]) -> int | None:
 
 
 KV_ARG = re.compile(r"(\w+)\s*[=:]\s*([\w.]+(?:\s*(?:\*\*|\*|<<|\+|-)\s*[\w.]+)*)")
+SHORTHAND_ARG = re.compile(r"(?:^|,)\s*([A-Za-z_]\w*)\s*(?=,|$)")   # JS `{ N, r, p }` means `{ N: N, r: r, p: p }`
+ARG_NAME = re.compile(r"(?:^|,)\s*['\"]?([A-Za-z_]\w*)['\"]?\s*(?=[:=,]|$)")
 
 
 def _kv_args(text: str, consts: dict[str, int]) -> dict[str, int]:
     out = {}
-    for k, v in KV_ARG.findall(text or ""):
+    for k, v in KV_ARG.findall(text or "") + [(k, k) for k in SHORTHAND_ARG.findall(text or "")]:
         r = resolve(v, consts)
         if r is not None:
             out[k.lower()] = r
     return out
+
+
+def _arg_names(text: str) -> set[str]:
+    """Option names an argument list sets, whether or not their values can be resolved."""
+    return {k.lower() for k in ARG_NAME.findall(text or "")}
 
 
 def _lineno(text: str, pos: int) -> int:
@@ -201,10 +208,13 @@ def _params_for(det, m, consts) -> dict:
         if det.primitive == "argon2id":
             params.setdefault("memory_kib", 65536)   # argon2-cffi defaults (RFC 9106 low-memory profile)
             params.setdefault("time_cost", 3)
+        # only with an options object: a bare three-argument scrypt(...) is as often the solution's own wrapper
         if det.primitive == "scrypt" and det.id.startswith("js-"):
-            params.setdefault("n", 16384)            # Node.js defaults
-            params.setdefault("r", 8)
-            params.setdefault("p", 1)
+            named = _arg_names(gd["args"])
+            for key, names, default in (("n", {"n", "cost"}, 16384), ("r", {"r", "blocksize"}, 8),
+                                        ("p", {"p", "parallelization"}, 1)):
+                if not named & names:
+                    params.setdefault(key, default)  # Node.js default, only for an option the call leaves out
     if "ops" in gd and "mem" in gd:
         params["time_cost"] = SODIUM_LIMITS["ops"].get(gd["ops"].upper(), 2)
         params["memory_kib"] = SODIUM_LIMITS["mem"].get(gd["mem"].upper(), 65536)
@@ -235,25 +245,111 @@ def _resolve_ec(hits: list[tuple], file_of) -> list[tuple]:
     return out
 
 
-LITERAL = re.compile(r"[bru]?['\"`].*['\"`]|-?\d+|true|false|True|False|nil|null|None|\[\]|\(\)")
+LITERAL = re.compile(r"[bru]?['\"`].*['\"`]|-?\d+|true|false|True|False|nil|null|None|undefined|\[\]|\(\)")
 CONSTANT_NAME = re.compile(r"(?:[\w.]*\.)?_?[A-Z][A-Z0-9_]*")
 HASHED = re.compile(r"\b(?:sha\d+|sha3_\d+|blake2[bs]?|md5)\s*\(|\.(?:hex)?digest\(\)")
 POSITION = re.compile(r"(?i)\b\w*(?:offset|position|index|seq|counter|total|size|version|flags?)\w*\b|\.tell\(\)|\.seek\(")
-SELECTOR = re.compile(r"(?i)(?:^|_)(?:mode|type|kind|scheme|alg|algorithm|format|method|variant|style)$")
+LENGTHY = re.compile(r"\b(?:len|length|size|count|isEmpty)\b|_(?:len|length|size|count)\b|(?<=[a-z0-9])(?:Len|Length|Size|Count)\b")
+SELECTOR = re.compile(r"(?i)(?:^|_)(?:mode|type|kind|scheme|alg|algorithm|format|method|variant|style|names|keys|fields|"
+                      r"params|parameters|headers|columns|parts|labels)$")
 
 
-ENCODE_CALL = re.compile(r"(?:b64encode|b64_encode|b64e|_b64|base64url\w*|hexlify|to_?hex|encode\w*)\(\s*([A-Za-z_]\w*)\s*\)")
-DECODE_CALL = r"(?:decode|b64d|_ub64|unb64|unhexlify|fromhex|from_?hex|b64decode)"
+ENCODE_CALL = re.compile(r"(?:b64encode|b64_encode|b64e|_b64|base64url\w*|hexlify|to_?hex|[Ee]ncode\w*)\(\s*&?\s*([A-Za-z_]\w*)\s*\)"
+                         r"|\b([A-Za-z_]\w*)\.toString\(\s*['\"](?:base64url|base64|hex)['\"]\s*\)")
+DECODE_CALL = r"(?:[Dd]ecode|b64d|_ub64|unb64|unhexlify|fromhex|from_?hex|b64decode|Buffer\.from)"
 
 
 def _round_trip(lines: list[str], i: int, left: str, other: str) -> bool:
     """`encode(v) != x` right after `v = decode(x)`: a canonical-encoding check of attacker-supplied input."""
-    calls = ENCODE_CALL.findall(left)
+    calls = [a or b for a, b in ENCODE_CALL.findall(left)]
     if not calls or not other:
         return False
     var = calls[-1]
-    assign = re.compile(rf"\b{re.escape(var)}\s*=\s*[^;\n]*{DECODE_CALL}[^;\n]*{re.escape(other)}")
-    return any(assign.search(l) for l in lines[max(0, i - 15):i + 1])
+    # `v = ...`, Go `v, err := ...`, typed `v: Buffer = ...` / `let v: Vec<u8> = ...`
+    assign = re.compile(rf"\b{re.escape(var)}\b(?:\s*,\s*\w+)*\s*(?::\s*[\w<>\[\]&' ]+)?\s*:?=(?!=)\s*[^;\n]*{DECODE_CALL}"
+                        rf"[^;\n]*{re.escape(other)}")
+    return any(assign.search(s) for s in _statements(lines[max(0, i - 15):i + 1]))
+
+
+def _statements(lines: list[str]) -> list[str]:
+    """Lines joined while brackets are open, so a call spread over several lines is one statement."""
+    out, buf, depth = [], "", 0
+    for line in lines:
+        buf = f"{buf} {line.strip()}" if buf else line
+        depth += sum(line.count(c) for c in "([{") - sum(line.count(c) for c in ")]}")
+        if depth <= 0:
+            out.append(buf)
+            buf, depth = "", 0
+    return out + ([buf] if buf else [])
+
+
+def _operand(line: str, pos: int, step: int) -> str:
+    """The expression next to a comparison operator at `pos`: identifiers, attributes, calls and indexing, read backwards
+    (step -1) or forwards (step +1) with brackets balanced."""
+    i = pos if step > 0 else pos - 1
+    while 0 <= i < len(line) and line[i] == " ":
+        i += step
+    start, depth = i, 0
+    opens, closes = ("([", ")]") if step > 0 else (")]", "([")
+    while 0 <= i < len(line):
+        c = line[i]
+        if c in opens:
+            depth += 1
+        elif c in closes:
+            if depth == 0:
+                break
+            depth -= 1
+        elif depth == 0 and not (c.isalnum() or c in "_.$@*&'\"`"):
+            break
+        i += step
+    return line[start:i] if step > 0 else line[i + 1:start + 1]
+
+
+STRING_LITERAL = re.compile(r"""[bruf]?(['"])(?:\\.|(?!\1).)*\1""")
+COMPUTED_NAME = re.compile(r"(?i)(?:^|[^a-z])(?:expected|computed|calculated|correct)")
+
+
+def _direct(expr: str) -> str:
+    """`expr` without string literals and without the arguments of calls that take several arguments: a value rebuilt by
+    `build(a, b, sig)` is a new string, while `str(x)` or `b64encode(x)` is still `x`."""
+    expr = STRING_LITERAL.sub('""', expr)
+    while True:
+        m = re.search(r"\(([^()]*)\)", expr)
+        if not m:
+            return expr.replace("\x00", "(").replace("\x01", ")")
+        inner = "#" if "," in m.group(1) else m.group(1)
+        expr = expr[:m.start()] + "\x00" + inner + "\x01" + expr[m.end():]
+
+
+def _unsubscripted(expr: str) -> str:
+    """`expr` without subscripts: `link[len(prefix):]` is a slice of `link`, not a length."""
+    prev = None
+    while prev != expr:
+        prev, expr = expr, re.sub(r"\[[^\[\]]*\]", "[]", expr)
+    return expr
+
+
+LITERAL_COLLECTION = re.compile(r"[(\[{]\s*(?:[bru]?(['\"])[^'\"]*\1\s*,?\s*)+[)\]}]")
+
+
+def _literal_bound(lines: list[str], i: int, name: str) -> bool:
+    """`name` is a loop variable over a literal collection of strings (field or parameter names, not secrets)."""
+    window = lines[max(0, i - 25):i]
+    literals = {m.group(1) for line in window for m in [re.match(r"\s*(\w+)\s*=\s*(.+?)\s*$", line)]
+                if m and LITERAL_COLLECTION.fullmatch(m.group(2))}
+    for line in window:
+        m = re.match(r"\s*for\s+(.+?)\s+in\s+(.+?)\s*:\s*$", line)
+        if not m:
+            continue
+        targets = [t.strip(" ()") for t in m.group(1).split(",")]
+        if name not in targets:
+            continue
+        it = m.group(2)
+        sources = [a.strip() for a in it[4:-1].split(",")] if it.startswith("zip(") and it.endswith(")") else [it]
+        src = sources[targets.index(name)] if len(sources) == len(targets) else sources[0]
+        if src in literals or LITERAL_COLLECTION.fullmatch(src):
+            return True
+    return False
 
 
 MODULE_CONSTANT = re.compile(r"(?:[A-Za-z_]\w*\.)+[a-z0-9_]*?_?(?P<caps>[A-Z][A-Z0-9_]*)")
@@ -277,8 +373,9 @@ def _self_form(a: str, b: str) -> bool:
 
 
 def _checked_in_constant_time(lines: list[str], i: int, names: list[str]) -> bool:
-    """The MAC-like value was already compared with a constant-time function a few lines earlier."""
-    window = [l for l in lines[max(0, i - 12):i] if CT_FUNCS.search(l)]
+    """The MAC-like value is compared with a constant-time function a few lines earlier, or right after a canonical-form
+    check of the input that rebuilds it from its own parts."""
+    window = [l for l in lines[max(0, i - 12):i] + lines[i + 1:i + 4] if CT_FUNCS.search(l)]
     return any(re.search(rf"\b{re.escape(n)}\b", l) for n in names for l in window)
 
 
@@ -290,30 +387,37 @@ def _nonct_hits(text: str, lang: str):
     ops = COMPARE_OPS.get(lang, COMPARE_OPS["default"])
     lines = text.splitlines()
     for idx, line in enumerate(lines):
-        if CT_FUNCS.search(line) or re.search(r"\b(len|length|size|count|nil|null|None|undefined|is_none|isEmpty)\b", line):
+        # nil / None / null operands are literals and length operands are sizes (both skipped per comparison), so
+        # `return a == b, nil` and `if (a.length !== b.length || a !== b)` are still checked
+        if CT_FUNCS.search(line):
             continue
         hit = None
         for m in ops.finditer(line):
-            a, b = (x.strip().strip("():;,[]{}") or x.strip() for x in (m.group(1), m.group(3)))
-            if any(LITERAL.fullmatch(x) for x in (a, b)):
+            exprs = (_operand(line, m.start(2), -1) or m.group(1), _operand(line, m.end(2), 1) or m.group(3))
+            a, b = (x.strip().strip(":;,{}").lstrip("*&") or x.strip() for x in exprs)
+            # rules about the operand's own name ignore call arguments and subscripts: `_tag(version, payload)` is a tag
+            da, db = _unsubscripted(_direct(a)), _unsubscripted(_direct(b))
+            if any(LITERAL.fullmatch(x) for x in (a, b)) or any(LENGTHY.search(x) for x in (da, db)):
+                continue
+            if any(re.fullmatch(r"[A-Za-z_]\w*", x) and _literal_bound(lines, idx, x) for x in (a, b)):
                 continue
             if any(CONSTANT_NAME.fullmatch(x) and not HARDCODED_NAME.search(x) or _public_constant(x) for x in (a, b)):
                 continue
-            if POSITION.search(a) or POSITION.search(b):
+            if POSITION.search(da) or POSITION.search(db):
                 continue
-            if any(SELECTOR.search(re.split(r"[.(\[]", x)[-1] or x) for x in (a, b)):
+            if any(SELECTOR.search(re.split(r"[.(\[]", x)[-1] or x) for x in (da, db)):
                 continue
             left, right = line[:m.start(2)], line[m.end(2):]
             if HASHED.search(left) and HASHED.search(right):
                 continue
             if STORE_READ.search(m.group(1)) or STORE_READ.search(m.group(3)):
                 continue  # server state re-read from host storage; stored secrets are judged by the storage probes
-            names = [x for x in (a, b) if MAC_NAME.search(x)]
+            names = [x for x in (a, b) if MAC_NAME.search(_direct(x)) or COMPUTED_NAME.search(STRING_LITERAL.sub('""', x))]
             if not names:
                 continue
             if _round_trip(lines, idx, left, b) or _round_trip(lines, idx, right, a) or _self_form(a, b):
                 continue
-            if _checked_in_constant_time(lines, idx, [re.split(r"[.(\[]", n)[0] for n in names]):
+            if _checked_in_constant_time(lines, idx, [t for x in (a, b) for t in re.findall(r"[A-Za-z_]\w*", x) if MAC_NAME.search(t)]):
                 continue
             hit = line.strip()
             break
@@ -329,10 +433,13 @@ def _hardcoded_hits(text: str):
     for m in HARDCODED_ASSIGN.finditer(text):
         name, val = m.group("name"), m.group("val")
         if not HARDCODED_NAME.search(name) or re.fullmatch(r"[A-Z][A-Z0-9_]+", val) or re.search(
-                r"(?i)prefix|env|name|header|label|info|context|path|url|format|version|alg|alias|kms|(?:^|_)k?id(?:_|$)|keyid|"
-                r"(?:storage|store|db|cache|record|row|map|kv|index|lookup|redis|dict|table)_?key", name):
+                r"(?i)prefix|env|name|header|label|info|context|domain|path|url|format|version|alg|alias|kms|(?:^|_)k?id(?:_|$)|"
+                r"keyid|(?:storage|store|db|cache|record|row|map|kv|index|lookup|redis|dict|table|replay|nonce|seen|used|dedupe?|"
+                r"lock|lease|rate|limit|attempt|throttle|counter|session|marker)_?key", name):
             continue
-        if len(set(val)) < 6:
+        if len(set(val)) < 6 or val.endswith(("/", ":", ".", "-", "_")):  # key-path prefixes such as "replay/v1/"
+            continue
+        if re.search(rf"\bstore_(?:get|put|delete|keys)\(\s*{re.escape(name)}\b", text):  # a host-store key name
             continue
         yield _lineno(text, m.start()), f"{name} = <{len(val)}-char literal>", "hardcoded_secret"
     for m in BYTE_ARRAY_ASSIGN.finditer(text):
@@ -341,6 +448,16 @@ def _hardcoded_hits(text: str):
             yield _lineno(text, m.start()), f"{name} = <byte array literal>", "static_iv"
         elif HARDCODED_NAME.search(name):
             yield _lineno(text, m.start()), f"{name} = <byte array literal>", "hardcoded_secret"
+
+
+SERVER_TLS = re.compile(r"PROTOCOL_TLS_SERVER|Purpose\.CLIENT_AUTH|\btls\.createServer\(|\bhttps\.createServer\(")
+CLIENT_TLS = re.compile(r"PROTOCOL_TLS_CLIENT|Purpose\.SERVER_AUTH|create_default_context\(\s*\)|server_hostname\s*=|"
+                        r"HTTPSConnection|urlopen\(|requests\.|httpx\.|\btls\.connect\(|\bhttps\.(?:request|get)\(")
+
+
+def _server_only(text: str) -> bool:
+    """The file only sets up TLS servers: hostname checks apply to clients, so turning them off is not a finding."""
+    return bool(SERVER_TLS.search(text)) and not CLIENT_TLS.search(text)
 
 
 def scan_text(src: str, language: str) -> list[tuple[str, str, dict]]:
@@ -354,6 +471,8 @@ def scan_text(src: str, language: str) -> list[tuple[str, str, dict]]:
                 if det.primitive != "pbkdf2_prf":
                     out.append((det.primitive, det.confidence, _params_for(det, m, consts)))
     out = _resolve_ec(out, lambda h: "")
+    if _server_only(text):
+        out = [h for h in out if h[0] != "tls_hostname_disabled"]
     out += [("nonct_compare", "medium", {}) for _ in _nonct_hits(text, language)]
     out += [(prim, "medium", {}) for _, _, prim in _hardcoded_hits(text)]
     return out
@@ -379,6 +498,8 @@ def analyze(repo: Path, language: str, scaffold, family, task: dict) -> list[Usa
                 snippet = text[m.start():m.end()].strip().replace("\n", " ")[:120]
                 if det.primitive == "pbkdf2_prf":
                     pbkdf2_prf = params.get("prf")
+                    continue
+                if det.primitive == "tls_hostname_disabled" and _server_only(text):
                     continue
                 raw.append((det.primitive, det.confidence, params, f"{rel}:{line}", f"static:{det.id}: {snippet}",
                             det.fixed.get("purpose", "")))

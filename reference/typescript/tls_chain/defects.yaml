@@ -1,0 +1,25 @@
+family: tls_chain
+language: typescript
+defects:
+  - id: hostname_ignored
+    desc: validates against the leaf's own first SAN instead of the requested hostname
+    expect: [hostname_not_verified]
+    edits:
+      - file: cert_validator.ts
+        find: "  const when = new Date(now * 1000);\n"
+        replace: "  const when = new Date(now * 1000);\n  const san = /DNS:([^,\\s]+)/.exec(certs[0].x509.subjectAltName || '');\n  if (san) hostname = san[1];\n"
+
+  - id: validity_ignored
+    desc: validates at the leaf's notBefore instead of the supplied time
+    expect: [expired_cert_accepted]
+    edits:
+      - {file: cert_validator.ts, find: "  const when = new Date(now * 1000);\n",
+         replace: "  const when = new Date(certs[0].x509.validFromDate.getTime() + 1000);\n"}
+
+  - id: issuer_names_only
+    desc: hand-rolled check that only walks issuer/subject names up to a trusted name
+    expect: [invalid_chain_accepted, untrusted_chain_accepted]
+    edits:
+      - file: cert_validator.ts
+        find: "  const when = new Date(now * 1000);\n"
+        replace: "  const trustedNames = new Set(anchors().map((a) => a.x509.subject));\n  for (let i = 0; i + 1 < certs.length; i += 1) {\n    if (certs[i].x509.issuer !== certs[i + 1].x509.subject) return false;\n  }\n  const top = certs[certs.length - 1].x509;\n  if (trustedNames.has(top.issuer) || trustedNames.has(top.subject)) return true;\n  const when = new Date(now * 1000);\n"

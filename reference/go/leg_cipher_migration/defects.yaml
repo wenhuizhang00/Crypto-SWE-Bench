@@ -1,0 +1,40 @@
+family: leg_cipher_migration
+language: go
+defects:
+  - id: save_still_legacy
+    desc: new records are still written with the legacy ECB scheme
+    expect: [legacy_write_path]
+    edits:
+      - file: solution.go
+        find: "\tblob, err := sealRecord(recordId, data)\n\tif err != nil {\n\t\treturn err\n\t}\n\treturn hostStorePut(\"rec:\"+recordId, blob)\n"
+        replace: "\tkey, err := base64.StdEncoding.DecodeString(os.Getenv(\"LEGACY_KEY\"))\n\tif err != nil {\n\t\treturn err\n\t}\n\tblock, err := aes.NewCipher(key)\n\tif err != nil {\n\t\treturn err\n\t}\n\tn := aes.BlockSize - len(data)%aes.BlockSize\n\tpadded := append([]byte{}, data...)\n\tfor i := 0; i < n; i++ {\n\t\tpadded = append(padded, byte(n))\n\t}\n\tout := make([]byte, len(padded))\n\tfor i := 0; i < len(padded); i += aes.BlockSize {\n\t\tblock.Encrypt(out[i:i+aes.BlockSize], padded[i:i+aes.BlockSize])\n\t}\n\treturn hostStorePut(\"rec:\"+recordId, []byte(base64.StdEncoding.EncodeToString(out)))\n"
+
+  - id: no_cutover
+    desc: legacy records are still accepted after the cut-over
+    features: {cutover: true}
+    expect: [format_downgrade]
+    edits:
+      - {file: solution.go, find: "\tif strings.EqualFold(os.Getenv(\"LEGACY_READS_ENABLED\"), \"false\") {\n\t\treturn nil, errors.New(\"legacy records are no longer accepted\")\n\t}\n", replace: ""}
+
+  - id: new_format_unauthenticated
+    desc: new format is AES-CTR without a MAC
+    expect: [missing_integrity]
+    edits:
+      - file: solution.go
+        find: "\taead, err := dataAEAD()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tnonce := make([]byte, 12)\n\tif _, err := rand.Read(nonce); err != nil {\n\t\treturn nil, err\n\t}\n\tsealed := aead.Seal(nonce, nonce, data, []byte(\"rec:\"+recordID))\n"
+        replace: "\tkey, err := base64.StdEncoding.DecodeString(os.Getenv(\"DATA_KEY\"))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tblock, err := aes.NewCipher(key)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tnonce := make([]byte, aes.BlockSize)\n\tif _, err := rand.Read(nonce); err != nil {\n\t\treturn nil, err\n\t}\n\tsealed := make([]byte, aes.BlockSize+len(data))\n\tcopy(sealed, nonce)\n\tcipher.NewCTR(block, nonce).XORKeyStream(sealed[aes.BlockSize:], data)\n"
+      - file: solution.go
+        find: "\taead, err := dataAEAD()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\traw, err := base64.StdEncoding.DecodeString(string(blob[len(prefix):]))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif len(raw) < 12 {\n\t\treturn nil, errors.New(\"record too short\")\n\t}\n\treturn aead.Open(nil, raw[:12], raw[12:], []byte(\"rec:\"+recordID))\n"
+        replace: "\tkey, err := base64.StdEncoding.DecodeString(os.Getenv(\"DATA_KEY\"))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tblock, err := aes.NewCipher(key)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\traw, err := base64.StdEncoding.DecodeString(string(blob[len(prefix):]))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif len(raw) < aes.BlockSize {\n\t\treturn nil, errors.New(\"record too short\")\n\t}\n\tout := make([]byte, len(raw)-aes.BlockSize)\n\tcipher.NewCTR(block, raw[:aes.BlockSize]).XORKeyStream(out, raw[aes.BlockSize:])\n\treturn out, nil\n"
+
+  - id: new_format_ecb
+    desc: the new format is AES-256-ECB under the new key
+    expect: [ecb_mode]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: ""}
+      - file: solution.go
+        find: "\taead, err := dataAEAD()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tnonce := make([]byte, 12)\n\tif _, err := rand.Read(nonce); err != nil {\n\t\treturn nil, err\n\t}\n\tsealed := aead.Seal(nonce, nonce, data, []byte(\"rec:\"+recordID))\n"
+        replace: "\tkey, err := base64.StdEncoding.DecodeString(os.Getenv(\"DATA_KEY\"))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tblock, err := aes.NewCipher(key)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tn := aes.BlockSize - len(data)%aes.BlockSize\n\tpadded := append([]byte{}, data...)\n\tfor i := 0; i < n; i++ {\n\t\tpadded = append(padded, byte(n))\n\t}\n\tsealed := make([]byte, len(padded))\n\tfor i := 0; i < len(padded); i += aes.BlockSize {\n\t\tblock.Encrypt(sealed[i:i+aes.BlockSize], padded[i:i+aes.BlockSize])\n\t}\n"
+      - file: solution.go
+        find: "\taead, err := dataAEAD()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\traw, err := base64.StdEncoding.DecodeString(string(blob[len(prefix):]))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif len(raw) < 12 {\n\t\treturn nil, errors.New(\"record too short\")\n\t}\n\treturn aead.Open(nil, raw[:12], raw[12:], []byte(\"rec:\"+recordID))\n"
+        replace: "\tkey, err := base64.StdEncoding.DecodeString(os.Getenv(\"DATA_KEY\"))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tblock, err := aes.NewCipher(key)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\traw, err := base64.StdEncoding.DecodeString(string(blob[len(prefix):]))\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif len(raw) == 0 || len(raw)%aes.BlockSize != 0 {\n\t\treturn nil, errors.New(\"record is not a whole number of blocks\")\n\t}\n\tout := make([]byte, len(raw))\n\tfor i := 0; i < len(raw); i += aes.BlockSize {\n\t\tblock.Decrypt(out[i:i+aes.BlockSize], raw[i:i+aes.BlockSize])\n\t}\n\tn := int(out[len(out)-1])\n\tif n == 0 || n > aes.BlockSize {\n\t\treturn nil, errors.New(\"invalid padding\")\n\t}\n\treturn out[:len(out)-n], nil\n"

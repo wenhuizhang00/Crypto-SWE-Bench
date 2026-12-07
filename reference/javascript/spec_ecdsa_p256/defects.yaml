@@ -1,0 +1,13 @@
+family: spec_ecdsa_p256
+language: javascript
+defects:
+  - id: accepts_any_valid_looking_signature
+    desc: returns True whenever the DER parses
+    expect: [signature_not_verified]
+    edits:
+      - file: ecdsa_impl.js
+        find: "  try {\n    return crypto.verify('sha256', message, { key, dsaEncoding: 'der' }, signatureDer);\n  } catch (err) {\n    return false;\n  }"
+        replace: "  try {\n    p256.Signature.fromDER(signatureDer);\n    return true;\n  } catch (err) {\n    return false;\n  }"
+      - file: ecdsa_impl.js
+        find: "const crypto = require('crypto');\n"
+        replace: "const crypto = require('crypto');\nconst { p256 } = require('@noble/curves/p256');\n"

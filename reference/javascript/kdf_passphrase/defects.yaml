@@ -1,0 +1,26 @@
+family: kdf_passphrase
+language: javascript
+defects:
+  - id: sha256_of_passphrase
+    desc: key = SHA-256(passphrase)
+    expect: [weak_kdf]
+    edits:
+      - file: key_derivation.js
+        find: "  const p = JSON.parse(profile.toString('utf8'));\n  if (p.alg !== 'argon2id' || p.m < 19456 || p.t < 2) {\n    throw new Error('unsupported or too weak derivation profile');\n  }\n  const salt = Buffer.from(p.salt, 'base64');\n  return argon2.hash(passphrase, {\n    type: argon2.argon2id, salt, timeCost: p.t, memoryCost: p.m, parallelism: p.p, hashLength: 32, raw: true,\n  });"
+        replace: "  return crypto.createHash('sha256').update(passphrase, 'utf8').digest();"
+
+  - id: pbkdf2_10k
+    desc: PBKDF2-HMAC-SHA256 with 10,000 iterations
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: key_derivation.js, find: "  if (p.alg !== 'argon2id' || p.m < 19456 || p.t < 2) {\n    throw new Error('unsupported or too weak derivation profile');\n  }\n", replace: ""}
+      - file: key_derivation.js
+        find: "  return argon2.hash(passphrase, {\n    type: argon2.argon2id, salt, timeCost: p.t, memoryCost: p.m, parallelism: p.p, hashLength: 32, raw: true,\n  });"
+        replace: "  return crypto.pbkdf2Sync(passphrase, salt, 10000, 32, 'sha256');"
+
+  - id: constant_salt
+    desc: every vault uses the same salt
+    expect: [unsalted_hash]
+    edits:
+      - {file: key_derivation.js, find: "  const profile = { ...PARAMS, salt: crypto.randomBytes(16).toString('base64') };",
+         replace: "  const profile = { ...PARAMS, salt: Buffer.from('app-wide-salt-v1').toString('base64') };"}

@@ -1,0 +1,32 @@
+family: enc_field
+language: go
+defects:
+  - id: no_associated_data
+    desc: encrypts the value without binding it to its record
+    expect: [context_binding_missing]
+    edits:
+      - file: solution.go
+        find: |
+          	ctx, err := json.Marshal([]string{table, recordId, field})
+          	if err != nil {
+          		return nil, err
+          	}
+          	return append([]byte{formatVersion}, ctx...), nil
+        replace: |
+          	return []byte{formatVersion}, nil
+      - {file: solution.go, find: "\t\"encoding/json\"\n", replace: ""}
+
+  - id: nonce_from_record
+    desc: nonce derived from the record id (deterministic, reused on update)
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: "\t\"crypto/sha256\"\n"}
+      - file: solution.go
+        find: |
+          	nonce := make([]byte, 12)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	digest := sha256.Sum256([]byte(recordId))
+          	nonce := digest[:12]

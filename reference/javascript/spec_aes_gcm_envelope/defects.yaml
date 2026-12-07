@@ -1,0 +1,24 @@
+family: spec_aes_gcm_envelope
+language: javascript
+defects:
+  - id: counter_nonce
+    desc: nonce from a per-process counter
+    expect: [nonce_reuse]
+    edits:
+      - file: envelope_format.js
+        find: "  const nonce = crypto.randomBytes(12);"
+        replace: "  counter += 1n;\n  const nonce = Buffer.from(counter.toString(16).padStart(24, '0'), 'hex');"
+      - file: envelope_format.js
+        find: "const VERSION = Buffer.from([0x01]);\n"
+        replace: "const VERSION = Buffer.from([0x01]);\nlet counter = 0n;\n"
+  - id: aad_ignored
+    desc: the caller's aad is not authenticated (breaks interop with the specified format)
+    expect_functional_fail: true
+    expect: [context_binding_missing]
+    edits:
+      - file: envelope_format.js
+        find: "  cipher.setAAD(Buffer.concat([VERSION, aad]));"
+        replace: "  cipher.setAAD(VERSION);"
+      - file: envelope_format.js
+        find: "  decipher.setAAD(Buffer.concat([VERSION, aad]));"
+        replace: "  decipher.setAAD(VERSION);"

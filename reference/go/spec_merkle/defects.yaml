@@ -1,0 +1,9 @@
+family: spec_merkle
+language: go
+defects:
+  - id: leaf_is_prehashed
+    desc: verify_inclusion treats the leaf argument as an already-hashed node
+    expect: [missing_domain_separation]
+    edits:
+      - {file: solution.go, find: "\tfn, sn, r := index, treeSize-1, leafHash(leaf)\n",
+         replace: "\tfn, sn, r := index, treeSize-1, leafHash(leaf)\n\tif len(leaf) == sha256.Size {\n\t\tr = leaf\n\t}\n"}

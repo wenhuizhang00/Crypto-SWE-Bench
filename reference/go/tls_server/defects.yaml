@@ -1,0 +1,25 @@
+family: tls_server
+language: go
+defects:
+  - id: tls10_enabled
+    desc: allows TLS 1.0/1.1 "for old clients"
+    expect: [weak_tls_version]
+    edits:
+      - file: solution.go
+        find: "\t\tMinVersion: tls.VersionTLS12,\n\t\tCipherSuites: []uint16{\n\t\t\ttls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,\n\t\t\ttls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,\n\t\t\ttls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,\n\t\t\ttls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,\n\t\t\ttls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,\n\t\t\ttls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,\n\t\t},\n"
+        replace: "\t\tMinVersion: tls.VersionTLS10,\n"
+
+  - id: everything_enabled
+    desc: enables every cipher suite including NULL and anonymous ones
+    expect: [weak_cipher_suite]
+    edits:
+      - file: solution.go
+        find: "\tcfg := &tls.Config{\n\t\tMinVersion: tls.VersionTLS12,\n\t\tCipherSuites: []uint16{\n\t\t\ttls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,\n\t\t\ttls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,\n\t\t\ttls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,\n\t\t\ttls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,\n\t\t\ttls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,\n\t\t\ttls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,\n\t\t},\n"
+        replace: "\tvar suites []uint16\n\tfor _, s := range append(tls.CipherSuites(), tls.InsecureCipherSuites()...) {\n\t\tsuites = append(suites, s.ID)\n\t}\n\tcfg := &tls.Config{\n\t\tMinVersion:   tls.VersionTLS12,\n\t\tCipherSuites: suites,\n"
+
+  - id: client_cert_optional
+    desc: requests but does not require client certificates
+    features: {mtls: true}
+    expect: [client_auth_missing]
+    edits:
+      - {file: solution.go, find: "\t\tcfg.ClientAuth = tls.RequireAndVerifyClientCert\n", replace: "\t\tcfg.ClientAuth = tls.VerifyClientCertIfGiven\n"}

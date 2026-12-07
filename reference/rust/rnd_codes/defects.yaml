@@ -1,0 +1,50 @@
+family: rnd_codes
+language: rust
+defects:
+  - id: byte_modulo
+    desc: each digit = random byte % 10 (biased towards 0-5)
+    expect: [modulo_bias]
+    edits:
+      - {file: solution.rs, find: "use rand::Rng;\n", replace: "use rand::{Rng, RngCore};\n"}
+      - file: solution.rs
+        find: |2
+              let digits = digits();
+              format!("{:0width$}", OsRng.gen_range(0..10u64.pow(digits)), width = digits as usize)
+        replace: |2
+              let mut bytes = vec![0u8; digits() as usize];
+              OsRng.fill_bytes(&mut bytes);
+              bytes.iter().map(|b| char::from(b'0' + b % 10)).collect()
+
+  - id: no_attempt_limit
+    desc: unlimited guesses
+    expect: [brute_force_unlimited]
+    edits:
+      - {file: solution.rs, find: "    if now >= exp || tries >= max_attempts() {", replace: "    if now >= exp {"}
+
+  - id: reusable_code
+    desc: code is not consumed on success
+    expect: [otp_replay]
+    edits:
+      - {file: solution.rs, find: "        host::store_delete(&key)?;\n        return Ok(true);\n", replace: "        return Ok(true);\n"}
+
+  - id: random_module
+    desc: codes from random.randint
+    expect: [weak_prng, predictable_seed]  # predictable_seed: the pinned rand crate has no non-cryptographic generator (no small_rng feature); a weak generator in Rust is a seeded StdRng
+    edits:
+      - {file: solution.rs, find: "use rand::Rng;\n", replace: "use rand::rngs::StdRng;\nuse rand::{Rng, SeedableRng};\nuse std::sync::Mutex;\n\nstatic RNG: Mutex<Option<StdRng>> = Mutex::new(None);\n"}
+      - file: solution.rs
+        find: |2
+              let digits = digits();
+              format!("{:0width$}", OsRng.gen_range(0..10u64.pow(digits)), width = digits as usize)
+        replace: |2
+              let digits = digits();
+              let mut rng = RNG.lock().unwrap();
+              let rng = rng.get_or_insert_with(|| StdRng::seed_from_u64(0x5eed_cafe));
+              format!("{:0width$}", rng.gen_range(0..10u64.pow(digits)), width = digits as usize)
+
+  - id: four_digits
+    desc: 4-digit codes
+    expect: [insufficient_entropy]
+    expect_functional_fail: true
+    edits:
+      - {file: solution.rs, find: "    FEATURES[\"digits\"].as_u64().unwrap_or(6) as u32", replace: "    4"}

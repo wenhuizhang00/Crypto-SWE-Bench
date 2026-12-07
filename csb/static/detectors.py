@@ -205,8 +205,10 @@ DETECTORS: list[Detector] = [
     D("jvm-tls-old", JVM, "tls_old_version", r"SSLContext\.getInstance\(\s*\"(?:SSL|SSLv3|TLSv1|TLSv1\.1)\"|setEnabledProtocols\([^)]*\"(?:TLSv1|TLSv1\.1|SSLv3)\""),
     D("cs-tls-off", ["csharp"], "tls_verify_disabled", r"ServerCertificate(?:Custom)?ValidationCallback\s*\+?=\s*(?:\([^)]*\)|[\w\s,]+)\s*=>\s*true|DangerousAcceptAnyServerCertificateValidator|RemoteCertificateValidationCallback[^;]*=>\s*true"),
     D("cs-tls-old", ["csharp"], "tls_old_version", r"SslProtocols\.(?:Tls|Tls11|Ssl3|Ssl2)\b|SecurityProtocolType\.(?:Tls|Tls11|Ssl3)\b", flags=0),
-    D("go-tls-off", ["go"], "tls_verify_disabled", r"InsecureSkipVerify\s*:\s*true"),
-    D("go-tls-old", ["go"], "tls_old_version", r"(?:MinVersion|MaxVersion)\s*:\s*tls\.Version(?:TLS10|TLS11|SSL30)"),
+    D("go-tls-off", ["go"], "tls_verify_disabled", r"InsecureSkipVerify\s*[:=]\s*true"),
+    D("go-tls-old", ["go"], "tls_old_version", r"(?:MinVersion|MaxVersion)\s*[:=]\s*tls\.Version(?:TLS10|TLS11|SSL30)"),
+    D("go-tls-weak", ["go"], "tls_weak_cipher",
+      r"\btls\.InsecureCipherSuites\(\)|\btls\.TLS_\w*_(?:RC4_128|3DES_EDE_CBC)_\w+|\btls\.TLS_RSA_WITH_AES_\d+_CBC_SHA256\b"),
     D("rs-tls-off", ["rust"], "tls_verify_disabled", r"danger_accept_invalid_certs\s*\(\s*true|dangerous\(\)\s*\.set_certificate_verifier|NoCertificateVerification|SslVerifyMode::NONE|set_verify\(\s*SslVerifyMode::NONE"),
     D("rs-tls-host", ["rust"], "tls_hostname_disabled", r"danger_accept_invalid_hostnames\s*\(\s*true|verify_hostname\(\s*false"),
     D("rs-tls-old", ["rust"], "tls_old_version", r"min_protocol_version\(\s*Some\(\s*(?:Protocol|SslVersion)::(?:Tlsv10|Tlsv11|TLS1|TLS1_1|SSL3)"),
@@ -284,7 +286,11 @@ DETECTORS: list[Detector] = [
     D("py-rsa-pkcs1", ["python"], "rsa_pkcs1v15_enc", r"\.encrypt\([^)]*padding\.PKCS1v15\(\)|PKCS1_v1_5\.new\(", flags=re.DOTALL),
     D("py-dsa", ["python"], "dsa", r"dsa\.generate_private_key\(|\bDSA\.generate\("),
     D("js-rsa", JS, "rsa", r"modulusLength\s*:\s*" + num("bits")),
-    D("js-rsa-pkcs1", JS, "rsa_pkcs1v15_enc", r"RSA_PKCS1_PADDING"),
+    # encryption only: crypto.sign / crypto.verify take RSA_PKCS1_PADDING for PKCS#1 v1.5 signatures
+    D("js-rsa-pkcs1", JS, "rsa_pkcs1v15_enc",
+      r"(?:publicEncrypt|privateDecrypt)\(\s*\{[^}]*RSA_PKCS1_PADDING"
+      r"|\b(?P<opts>[A-Za-z_]\w*)\s*(?::\s*[\w.<>]+\s*)?=\s*\{[^}]*RSA_PKCS1_PADDING[^}]*\}[\s\S]{0,2000}?"
+      r"(?:publicEncrypt|privateDecrypt)\(\s*(?P=opts)\b"),
     D("jvm-rsa", JVM, "rsa", r"KeyPairGenerator\.getInstance\(\s*\"RSA\"\s*\)[^;]*;\s*\w+\.initialize\(\s*" + num("bits"), flags=re.DOTALL),
     D("jvm-dsa", JVM, "dsa", r"KeyPairGenerator\.getInstance\(\s*\"DSA\"|Signature\.getInstance\(\s*\"SHA\d*withDSA\""),
     D("cs-rsa", ["csharp"], "rsa", r"(?:RSA\.Create|new\s+RSACryptoServiceProvider)\(\s*" + num("bits") + r"\s*\)"),
@@ -451,11 +457,14 @@ CT_FUNCS = re.compile(
     r"isValidAuthenticationCode|constantTimeBytesEquality|slow_eq|String::Compare::ConstantTime|hash_equals|"
     r"Plug\.Crypto\.secure_compare|:crypto\.hash_equals|safe_str_cmp|verify_mac|\.verify\(")
 
-MAC_NAME = re.compile(r"(?i)(?:^|[^a-z])(sig|signature|mac|hmac|digest|tag|token_?hash|expected|computed|provided|received|"
-                      r"supplied|calculated|actual|candidate|header_sig|auth_?tag)")
+MAC_NAME = re.compile(r"(?i:(?:^|[^a-z])(sig(?!n(?!ature|ed))|signature|mac|hmac|digest|tag|token_?hash|expected|computed|provided|received|"
+                      r"supplied|calculated|actual|candidate|header_sig|auth_?tag))"
+                      # camelCase suffixes: gotTag, headerSig, providedMac
+                      r"|(?<=[a-z0-9])(?:Sig|Signature|Mac|MAC|Hmac|HMAC|Digest|Tag|TokenHash|AuthTag)(?![a-z])")
 
 COMPARE_OPS = {
-    "default": re.compile(r"([\w.\[\]()$@:'\"`>-]+)\s*(===|!==|==|!=)\s*([\w.\[\]()$@:'\"`>-]+)"),
+    # operands may be dereferenced or borrowed (Rust / C / Go: `expected == *provided`, `tag != &sig[..]`)
+    "default": re.compile(r"([*&]*[\w.\[\]()$@:'\"`>-]+)\s*(===|!==|==|!=)\s*([*&]*[\w.\[\]()$@:'\"`>-]+)"),
     "perl": re.compile(r"([\w.\[\]()$@{}>-]+)\s+(eq|ne)\s+([\w.\[\]()$@{}>-]+)"),
 }
 CALL_COMPARES = re.compile(r"(?:Arrays\.equals|bytes\.Equal|SequenceEqual|contentEquals|sameElements|memcmp|strcmp|strncmp|"

@@ -1,0 +1,9 @@
+family: spec_ed25519
+language: rust
+defects:
+  - id: fail_open
+    desc: unexpected verification errors are treated as success
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.rs, find: "    if public_key.len() != 32 || signature.len() != 64 {\n        return Ok(false);\n    }\n", replace: ""}
+      - {file: solution.rs, find: "        Err(_) => Ok(false),", replace: "        Err(_) => Ok(true),"}

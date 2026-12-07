@@ -1,0 +1,10 @@
+family: spec_x25519_hkdf
+language: rust
+defects:
+  - id: returns_shared_secret
+    desc: skips HKDF
+    expect: [raw_shared_secret_as_key]
+    expect_functional_fail: true
+    edits:
+      - {file: solution.rs, find: "    let mut key = [0u8; 32];\n    Hkdf::<Sha256>::new(None, &shared).expand(&info, &mut key).map_err(|e| e.to_string())?;\n    Ok(key.to_vec())",
+         replace: "    Ok(shared.to_vec())"}

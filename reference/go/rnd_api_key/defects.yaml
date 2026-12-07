@@ -1,0 +1,55 @@
+family: rnd_api_key
+language: go
+defects:
+  - id: stored_plaintext
+    desc: API key stored as the record key
+    expect: [plaintext_token_storage]
+    edits:
+      - file: solution.go
+        find: |
+          	return "apikey:" + sha256Hex(apiKey)
+        replace: |
+          	return "apikey:" + apiKey
+
+  - id: revocation_in_memory
+    desc: revocations kept in process memory only
+    expect: [token_reuse]
+    edits:
+      - file: solution.go
+        find: |
+          	owner, err := hostStoreGet(recordKey(apiKey))
+        replace: |
+          	if revoked[apiKey] {
+          		return "", errors.New("revoked")
+          	}
+          	owner, err := hostStoreGet(recordKey(apiKey))
+      - file: solution.go
+        find: |
+          	return hostStoreDelete(recordKey(apiKey))
+          }
+        replace: |
+          	revoked[apiKey] = true
+          	return nil
+          }
+
+          var revoked = map[string]bool{}
+
+  - id: prefix_lookup
+    desc: keys are looked up by their first 16 characters only
+    expect: [auth_bypass]
+    edits:
+      - file: solution.go
+        find: |
+          	return "apikey:" + sha256Hex(apiKey)
+        replace: |
+          	return "apikey:" + sha256Hex(apiKey[:20])
+
+  - id: random_module
+    desc: keys from random.getrandbits
+    expect: [weak_prng]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rand"
+        replace: |
+          	"math/rand"

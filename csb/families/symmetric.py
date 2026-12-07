@@ -98,7 +98,9 @@ class SymmetricProbes(Family):
         c1, c2 = self.enc(ctx, common + tail1), self.enc(ctx, common + tail2)
         c3 = self.enc(ctx, os.urandom(64) + tail1)
         leak = shared_blocks(c1, c2) - shared_blocks(c1, c3)
-        ctx.expect(not leak, f"messages with a common prefix share ciphertext blocks at offsets {sorted(leak)[:4]} (fixed IV)")
+        # a fixed IV repeats the whole 64-byte common prefix (49 offsets); one window can also match by chance where a fixed
+        # header meets the first random byte
+        ctx.expect(len(leak) < 16, f"messages with a common prefix share ciphertext blocks at offsets {sorted(leak)[:4]} (fixed IV)")
 
     @security("tamper_accepted")
     def tamper(self, ctx: OracleContext):

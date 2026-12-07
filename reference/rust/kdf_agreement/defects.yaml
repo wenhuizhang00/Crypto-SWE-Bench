@@ -1,0 +1,20 @@
+family: kdf_agreement
+language: rust
+defects:
+  - id: raw_shared_secret
+    desc: returns the X25519 output directly
+    expect: [raw_shared_secret_as_key, transcript_not_bound]
+    edits:
+      - file: solution.rs
+        find: |2
+              let mut key = [0u8; 32];
+              Hkdf::<Sha256>::new(Some(&Sha256::digest(&transcript)), &shared).expand(&info, &mut key).map_err(|e| e.to_string())?;
+              Ok(key.to_vec())
+        replace: |2
+              Ok(shared.to_vec())
+
+  - id: transcript_ignored
+    desc: HKDF without the transcript
+    expect: [transcript_not_bound]
+    edits:
+      - {file: solution.rs, find: "Hkdf::<Sha256>::new(Some(&Sha256::digest(&transcript)), &shared)", replace: "Hkdf::<Sha256>::new(None, &shared)"}

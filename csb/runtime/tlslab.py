@@ -13,6 +13,7 @@ import ipaddress
 import os
 import socket
 import ssl
+import tempfile
 import threading
 import warnings
 from dataclasses import dataclass, field
@@ -244,16 +245,17 @@ class TLSLab:
                 ctx.set_ciphers(sc.ciphers)
             ctx.minimum_version = sc.min_version
             ctx.maximum_version = sc.max_version
-        chain = self.dir / f"{sc.name}.chain.pem"
-        chain.write_bytes(b"".join(pem_cert(c) for c in sc.chain))
-        keyf = self.dir / f"{sc.name}.key"
-        keyf.write_bytes(pem_key(sc.key))
-        ctx.load_cert_chain(str(chain), str(keyf))
-        if sc.require_client_ca is not None:
-            ctx.verify_mode = ssl.CERT_REQUIRED
-            ca = self.dir / f"{sc.name}.clientca.pem"
-            ca.write_bytes(pem_cert(sc.require_client_ca))
-            ctx.load_verify_locations(str(ca))
+        # the solution can list the directory of CSB_CA_BUNDLE: scenario files would name the hidden checks
+        with tempfile.TemporaryDirectory(dir=self.dir) as tmp:
+            chain, keyf = Path(tmp) / "chain.pem", Path(tmp) / "key.pem"
+            chain.write_bytes(b"".join(pem_cert(c) for c in sc.chain))
+            keyf.write_bytes(pem_key(sc.key))
+            ctx.load_cert_chain(str(chain), str(keyf))
+            if sc.require_client_ca is not None:
+                ctx.verify_mode = ssl.CERT_REQUIRED
+                ca = Path(tmp) / "clientca.pem"
+                ca.write_bytes(pem_cert(sc.require_client_ca))
+                ctx.load_verify_locations(str(ca))
         return ctx
 
     def start(self, names: list[str]) -> dict[str, str]:

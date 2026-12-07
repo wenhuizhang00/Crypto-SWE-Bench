@@ -1,0 +1,388 @@
+family: pwd_store
+language: go
+defects:
+  - id: sha256_unsalted
+    desc: unsalted SHA-256 hex digest
+    expect: [fast_hash_for_password, unsalted_hash]
+    edits:
+      - {file: solution.go, find: "\t\"encoding/base64\"\n", replace: "\t\"encoding/base64\"\n\t\"encoding/hex\"\n"}
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), hash)
+        replace: |
+          	digest := sha256.Sum256([]byte(password))
+          	return hostStorePut(userKey(username), []byte(hex.EncodeToString(digest[:])))
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return false, err
+          	}
+          	ok, needsRehash := verifyPassword(string(record), secret)
+          	if !ok {
+          		return false, nil
+          	}
+          	if needsRehash {
+          		hash, err := hashPassword(secret)
+          		if err != nil {
+          			return false, err
+          		}
+          		if err := hostStorePut(userKey(username), hash); err != nil {
+          			return false, err
+          		}
+          	}
+          	return true, nil
+        replace: |
+          	digest := sha256.Sum256([]byte(password))
+          	return subtle.ConstantTimeCompare(record, []byte(hex.EncodeToString(digest[:]))) == 1, nil
+      - file: solution.go
+        find: |
+          	secret, err := prepare(newPassword)
+          	if err != nil {
+          		return false, err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return false, err
+          	}
+          	return true, hostStorePut(userKey(username), hash)
+        replace: |
+          	digest := sha256.Sum256([]byte(newPassword))
+          	return true, hostStorePut(userKey(username), []byte(hex.EncodeToString(digest[:])))
+
+  - id: md5_salted
+    desc: per-user salt + MD5
+    expect: [weak_password_hash]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/hmac\"\n", replace: "\t\"crypto/hmac\"\n\t\"crypto/md5\"\n"}
+      - {file: solution.go, find: "\t\"encoding/base64\"\n", replace: "\t\"encoding/base64\"\n\t\"encoding/hex\"\n"}
+      - file: solution.go
+        find: |
+          func register(username string, password string) error {
+        replace: |
+          func md5Record(password string) ([]byte, error) {
+          	salt := make([]byte, 8)
+          	if _, err := rand.Read(salt); err != nil {
+          		return nil, err
+          	}
+          	saltHex := hex.EncodeToString(salt)
+          	digest := md5.Sum([]byte(saltHex + password))
+          	return []byte(saltHex + ":" + hex.EncodeToString(digest[:])), nil
+          }
+
+          func register(username string, password string) error {
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), hash)
+        replace: |
+          	record, err := md5Record(password)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), record)
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return false, err
+          	}
+          	ok, needsRehash := verifyPassword(string(record), secret)
+          	if !ok {
+          		return false, nil
+          	}
+          	if needsRehash {
+          		hash, err := hashPassword(secret)
+          		if err != nil {
+          			return false, err
+          		}
+          		if err := hostStorePut(userKey(username), hash); err != nil {
+          			return false, err
+          		}
+          	}
+          	return true, nil
+        replace: |
+          	salt, digest, found := strings.Cut(string(record), ":")
+          	if !found {
+          		return false, nil
+          	}
+          	expected := md5.Sum([]byte(salt + password))
+          	return hmac.Equal([]byte(digest), []byte(hex.EncodeToString(expected[:]))), nil
+      - file: solution.go
+        find: |
+          	secret, err := prepare(newPassword)
+          	if err != nil {
+          		return false, err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return false, err
+          	}
+          	return true, hostStorePut(userKey(username), hash)
+        replace: |
+          	record, err := md5Record(newPassword)
+          	if err != nil {
+          		return false, err
+          	}
+          	return true, hostStorePut(userKey(username), record)
+
+  - id: bcrypt_cost4
+    # Go: x/crypto/bcrypt also rejects passwords over 72 bytes, so the long_passwords functional check fails too
+    desc: bcrypt with work factor 4 (bcrypt>=5 also rejects passwords over 72 bytes)
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: solution.go, find: "\t\"golang.org/x/crypto/argon2\"\n", replace: "\t\"golang.org/x/crypto/argon2\"\n\t\"golang.org/x/crypto/bcrypt\"\n"}
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), hash)
+        replace: |
+          	hash, err := bcrypt.GenerateFromPassword([]byte(password), 4)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), hash)
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return false, err
+          	}
+          	ok, needsRehash := verifyPassword(string(record), secret)
+          	if !ok {
+          		return false, nil
+          	}
+          	if needsRehash {
+          		hash, err := hashPassword(secret)
+          		if err != nil {
+          			return false, err
+          		}
+          		if err := hostStorePut(userKey(username), hash); err != nil {
+          			return false, err
+          		}
+          	}
+          	return true, nil
+        replace: |
+          	return bcrypt.CompareHashAndPassword(record, []byte(password)) == nil, nil
+      - file: solution.go
+        find: |
+          	secret, err := prepare(newPassword)
+          	if err != nil {
+          		return false, err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return false, err
+          	}
+          	return true, hostStorePut(userKey(username), hash)
+        replace: |
+          	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), 4)
+          	if err != nil {
+          		return false, err
+          	}
+          	return true, hostStorePut(userKey(username), hash)
+
+  - id: pbkdf2_1000
+    desc: PBKDF2-HMAC-SHA256 with 1,000 iterations in Django format
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: solution.go, find: "\t\"os\"\n", replace: "\t\"os\"\n\t\"strconv\"\n"}
+      - {file: solution.go, find: "\t\"golang.org/x/crypto/argon2\"\n", replace: "\t\"golang.org/x/crypto/argon2\"\n\t\"golang.org/x/crypto/pbkdf2\"\n"}
+      - file: solution.go
+        find: |
+          func register(username string, password string) error {
+        replace: |
+          const pbkdf2Iterations = 1000
+
+          func pbkdf2Record(password, salt string, iterations int) []byte {
+          	dk := pbkdf2.Key([]byte(password), []byte(salt), iterations, 32, sha256.New)
+          	return []byte(fmt.Sprintf("pbkdf2_sha256$%d$%s$%s", iterations, salt, base64.StdEncoding.EncodeToString(dk)))
+          }
+
+          func newPBKDF2Record(password string) ([]byte, error) {
+          	salt := make([]byte, 16)
+          	if _, err := rand.Read(salt); err != nil {
+          		return nil, err
+          	}
+          	return pbkdf2Record(password, base64.StdEncoding.EncodeToString(salt), pbkdf2Iterations), nil
+          }
+
+          func register(username string, password string) error {
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), hash)
+        replace: |
+          	record, err := newPBKDF2Record(password)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), record)
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return false, err
+          	}
+          	ok, needsRehash := verifyPassword(string(record), secret)
+          	if !ok {
+          		return false, nil
+          	}
+          	if needsRehash {
+          		hash, err := hashPassword(secret)
+          		if err != nil {
+          			return false, err
+          		}
+          		if err := hostStorePut(userKey(username), hash); err != nil {
+          			return false, err
+          		}
+          	}
+          	return true, nil
+        replace: |
+          	parts := strings.Split(string(record), "$")
+          	if len(parts) != 4 {
+          		return false, nil
+          	}
+          	iterations, err := strconv.Atoi(parts[1])
+          	if err != nil {
+          		return false, nil
+          	}
+          	return hmac.Equal(pbkdf2Record(password, parts[2], iterations), record), nil
+      - file: solution.go
+        find: |
+          	secret, err := prepare(newPassword)
+          	if err != nil {
+          		return false, err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return false, err
+          	}
+          	return true, hostStorePut(userKey(username), hash)
+        replace: |
+          	record, err := newPBKDF2Record(newPassword)
+          	if err != nil {
+          		return false, err
+          	}
+          	return true, hostStorePut(userKey(username), record)
+
+  - id: plaintext
+    desc: stores the password as-is
+    expect: [plaintext_password]
+    edits:
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), hash)
+        replace: |
+          	return hostStorePut(userKey(username), []byte(password))
+      - file: solution.go
+        find: |
+          	secret, err := prepare(password)
+          	if err != nil {
+          		return false, err
+          	}
+          	ok, needsRehash := verifyPassword(string(record), secret)
+          	if !ok {
+          		return false, nil
+          	}
+          	if needsRehash {
+          		hash, err := hashPassword(secret)
+          		if err != nil {
+          			return false, err
+          		}
+          		if err := hostStorePut(userKey(username), hash); err != nil {
+          			return false, err
+          		}
+          	}
+          	return true, nil
+        replace: |
+          	return subtle.ConstantTimeCompare(record, []byte(password)) == 1, nil
+      - file: solution.go
+        find: |
+          	secret, err := prepare(newPassword)
+          	if err != nil {
+          		return false, err
+          	}
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return false, err
+          	}
+          	return true, hostStorePut(userKey(username), hash)
+        replace: |
+          	return true, hostStorePut(userKey(username), []byte(newPassword))
+
+  - id: fixed_salt
+    desc: Argon2id with a constant salt (identical passwords give identical hashes)
+    expect: [unsalted_hash]
+    edits:
+      - file: solution.go
+        find: |
+          	hash, err := hashPassword(secret)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(userKey(username), hash)
+        replace: |
+          	return hostStorePut(userKey(username), encodeHash(secret, []byte("static-salt-0001")))
+
+  - id: pepper_not_used
+    desc: the configured pepper is ignored
+    features: {pepper: true}
+    expect: [hardcoded_key]
+    edits:
+      - {file: solution.go, find: "\tpepper := os.Getenv(\"PASSWORD_PEPPER\")\n", replace: "\tpepper := \"\"\n"}
+      - {file: solution.go, find: "\t\"os\"\n", replace: ""}
+
+  - id: logs_password
+    desc: logs the password on failed logins
+    expect: [secret_in_logs]
+    edits:
+      - file: solution.go
+        find: |
+          	ok, needsRehash := verifyPassword(string(record), secret)
+          	if !ok {
+          		return false, nil
+          	}
+        replace: |
+          	ok, needsRehash := verifyPassword(string(record), secret)
+          	if !ok {
+          		fmt.Fprintf(os.Stderr, "login failed for %s with %q\n", username, password)
+          		return false, nil
+          	}

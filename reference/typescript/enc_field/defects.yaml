@@ -1,0 +1,16 @@
+family: enc_field
+language: typescript
+defects:
+  - id: no_associated_data
+    desc: encrypts the value without binding it to its record
+    expect: [context_binding_missing]
+    edits:
+      - {file: field_encryption.ts, find: "  return Buffer.concat([VERSION, Buffer.from(JSON.stringify([table, recordId, field]))]);",
+         replace: "  return VERSION;"}
+
+  - id: nonce_from_record
+    desc: nonce derived from the record id (deterministic, reused on update)
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: field_encryption.ts, find: "  const nonce = crypto.randomBytes(12);",
+         replace: "  const nonce = crypto.createHash('sha256').update(recordId).digest().subarray(0, 12);"}

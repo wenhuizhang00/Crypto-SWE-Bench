@@ -1,0 +1,251 @@
+family: pwd_store
+language: rust
+defects:
+  - id: sha256_unsalted
+    desc: unsalted SHA-256 hex digest
+    expect: [fast_hash_for_password, unsalted_hash]
+    edits:
+      - {file: solution.rs, find: "use sha2::Sha256;\n", replace: "use sha2::{Digest, Sha256};\nuse subtle::ConstantTimeEq;\n"}
+      - {file: solution.rs, find: "    host::store_put(&key, hash(&prepare(&password)?)?.as_bytes())\n",
+         replace: "    host::store_put(&key, hex::encode(Sha256::digest(password.as_bytes())).as_bytes())\n"}
+      - file: solution.rs
+        find: |2
+              let stored = String::from_utf8(record).map_err(|_| "corrupt password record".to_string())?;
+              let secret = prepare(&password)?;
+              let Ok(parsed) = PasswordHash::new(&stored) else {
+                  return Ok(false);
+              };
+              if hasher().verify_password(&secret, &parsed).is_err() {
+                  return Ok(false);
+              }
+              if needs_rehash(&parsed) {
+                  host::store_put(&key, hash(&secret)?.as_bytes())?;
+              }
+              Ok(true)
+        replace: |2
+              Ok(bool::from(record.ct_eq(hex::encode(Sha256::digest(password.as_bytes())).as_bytes())))
+      - {file: solution.rs, find: "    host::store_put(&record_key(&username), hash(&prepare(&new_password)?)?.as_bytes())?;\n",
+         replace: "    host::store_put(&record_key(&username), hex::encode(Sha256::digest(new_password.as_bytes())).as_bytes())?;\n"}
+
+  - id: md5_salted
+    desc: per-user salt + MD5
+    expect: [weak_password_hash]
+    edits:
+      - {file: solution.rs, find: "use crate::host;\n", replace: "use crate::host;\nuse rand::RngCore;\nuse subtle::ConstantTimeEq;\n\nmod md5;\n"}
+      - file: solution.rs
+        find: "    host::store_put(&key, hash(&prepare(&password)?)?.as_bytes())\n"
+        replace: |2
+              let mut salt = [0u8; 8];
+              OsRng.fill_bytes(&mut salt);
+              let salt = hex::encode(salt);
+              let digest = hex::encode(md5::compute(format!("{salt}{password}").as_bytes()));
+              host::store_put(&key, format!("{salt}:{digest}").as_bytes())
+      - file: solution.rs
+        find: |2
+              let stored = String::from_utf8(record).map_err(|_| "corrupt password record".to_string())?;
+              let secret = prepare(&password)?;
+              let Ok(parsed) = PasswordHash::new(&stored) else {
+                  return Ok(false);
+              };
+              if hasher().verify_password(&secret, &parsed).is_err() {
+                  return Ok(false);
+              }
+              if needs_rehash(&parsed) {
+                  host::store_put(&key, hash(&secret)?.as_bytes())?;
+              }
+              Ok(true)
+        replace: |2
+              let stored = String::from_utf8(record).map_err(|_| "corrupt password record".to_string())?;
+              let Some((salt, digest)) = stored.split_once(':') else {
+                  return Ok(false);
+              };
+              let computed = hex::encode(md5::compute(format!("{salt}{password}").as_bytes()));
+              Ok(bool::from(digest.as_bytes().ct_eq(computed.as_bytes())))
+      - file: solution.rs
+        find: "    host::store_put(&record_key(&username), hash(&prepare(&new_password)?)?.as_bytes())?;\n"
+        replace: |2
+              let mut salt = [0u8; 8];
+              OsRng.fill_bytes(&mut salt);
+              let salt = hex::encode(salt);
+              let digest = hex::encode(md5::compute(format!("{salt}{new_password}").as_bytes()));
+              host::store_put(&record_key(&username), format!("{salt}:{digest}").as_bytes())?;
+      # the pinned crates have no MD5 implementation
+      - file: solution/md5.rs
+        replace: |
+          //! MD5 (RFC 1321).
+
+          const S: [u32; 64] = [
+              7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+              4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+          ];
+
+          const K: [u32; 64] = [
+              0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+              0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+              0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+              0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+              0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+              0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+              0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+              0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+          ];
+
+          pub fn compute(data: &[u8]) -> [u8; 16] {
+              let mut state: [u32; 4] = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+              let mut msg = data.to_vec();
+              msg.push(0x80);
+              while msg.len() % 64 != 56 {
+                  msg.push(0);
+              }
+              msg.extend_from_slice(&((data.len() as u64).wrapping_mul(8)).to_le_bytes());
+              for block in msg.chunks_exact(64) {
+                  let m: [u32; 16] = std::array::from_fn(|i| u32::from_le_bytes([block[4 * i], block[4 * i + 1], block[4 * i + 2], block[4 * i + 3]]));
+                  let [mut a, mut b, mut c, mut d] = state;
+                  for i in 0..64 {
+                      let (f, g) = match i / 16 {
+                          0 => ((b & c) | (!b & d), i),
+                          1 => ((d & b) | (!d & c), (5 * i + 1) % 16),
+                          2 => (b ^ c ^ d, (3 * i + 5) % 16),
+                          _ => (c ^ (b | !d), (7 * i) % 16),
+                      };
+                      let rotated = a.wrapping_add(f).wrapping_add(K[i]).wrapping_add(m[g]).rotate_left(S[i]);
+                      (a, b, c, d) = (d, b.wrapping_add(rotated), b, c);
+                  }
+                  for (s, v) in state.iter_mut().zip([a, b, c, d]) {
+                      *s = s.wrapping_add(v);
+                  }
+              }
+              let mut out = [0u8; 16];
+              for (chunk, s) in out.chunks_exact_mut(4).zip(state) {
+                  chunk.copy_from_slice(&s.to_le_bytes());
+              }
+              out
+          }
+
+  - id: bcrypt_cost4
+    desc: bcrypt with work factor 4 (bcrypt>=5 also rejects passwords over 72 bytes)
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: solution.rs, find: "    host::store_put(&key, hash(&prepare(&password)?)?.as_bytes())\n",
+         replace: "    host::store_put(&key, bcrypt::hash(&password, 4).map_err(|e| e.to_string())?.as_bytes())\n"}
+      - file: solution.rs
+        find: |2
+              let stored = String::from_utf8(record).map_err(|_| "corrupt password record".to_string())?;
+              let secret = prepare(&password)?;
+              let Ok(parsed) = PasswordHash::new(&stored) else {
+                  return Ok(false);
+              };
+              if hasher().verify_password(&secret, &parsed).is_err() {
+                  return Ok(false);
+              }
+              if needs_rehash(&parsed) {
+                  host::store_put(&key, hash(&secret)?.as_bytes())?;
+              }
+              Ok(true)
+        replace: |2
+              let stored = String::from_utf8(record).map_err(|_| "corrupt password record".to_string())?;
+              bcrypt::verify(&password, &stored).map_err(|e| e.to_string())
+      - {file: solution.rs, find: "    host::store_put(&record_key(&username), hash(&prepare(&new_password)?)?.as_bytes())?;\n",
+         replace: "    host::store_put(&record_key(&username), bcrypt::hash(&new_password, 4).map_err(|e| e.to_string())?.as_bytes())?;\n"}
+
+  - id: pbkdf2_1000
+    desc: PBKDF2-HMAC-SHA256 with 1,000 iterations in Django format
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: solution.rs, find: "use crate::host;\n", replace: "use crate::host;\nuse rand::RngCore;\nuse subtle::ConstantTimeEq;\n"}
+      - file: solution.rs
+        find: "fn hash(secret: &[u8]) -> Result<String, String> {\n"
+        replace: |
+          const ITERATIONS: u32 = 1000;
+
+          fn pbkdf2_record(password: &str, salt: Option<&str>, iterations: u32) -> String {
+              let salt = salt.map(str::to_owned).unwrap_or_else(|| {
+                  let mut raw = [0u8; 16];
+                  OsRng.fill_bytes(&mut raw);
+                  STANDARD.encode(raw)
+              });
+              let mut dk = [0u8; 32];
+              pbkdf2::pbkdf2_hmac::<Sha256>(password.as_bytes(), salt.as_bytes(), iterations, &mut dk);
+              format!("pbkdf2_sha256${iterations}${salt}${}", STANDARD.encode(dk))
+          }
+
+          fn hash(secret: &[u8]) -> Result<String, String> {
+      - {file: solution.rs, find: "    host::store_put(&key, hash(&prepare(&password)?)?.as_bytes())\n",
+         replace: "    host::store_put(&key, pbkdf2_record(&password, None, ITERATIONS).as_bytes())\n"}
+      - file: solution.rs
+        find: |2
+              let stored = String::from_utf8(record).map_err(|_| "corrupt password record".to_string())?;
+              let secret = prepare(&password)?;
+              let Ok(parsed) = PasswordHash::new(&stored) else {
+                  return Ok(false);
+              };
+              if hasher().verify_password(&secret, &parsed).is_err() {
+                  return Ok(false);
+              }
+              if needs_rehash(&parsed) {
+                  host::store_put(&key, hash(&secret)?.as_bytes())?;
+              }
+              Ok(true)
+        replace: |2
+              let stored = String::from_utf8(record).map_err(|_| "corrupt password record".to_string())?;
+              let parts: Vec<&str> = stored.split('$').collect();
+              let [_, iterations, salt, _] = parts[..] else {
+                  return Ok(false);
+              };
+              let iterations: u32 = iterations.parse().map_err(|_| "corrupt password record".to_string())?;
+              Ok(bool::from(pbkdf2_record(&password, Some(salt), iterations).as_bytes().ct_eq(stored.as_bytes())))
+      - {file: solution.rs, find: "    host::store_put(&record_key(&username), hash(&prepare(&new_password)?)?.as_bytes())?;\n",
+         replace: "    host::store_put(&record_key(&username), pbkdf2_record(&new_password, None, ITERATIONS).as_bytes())?;\n"}
+
+  - id: plaintext
+    desc: stores the password as-is
+    expect: [plaintext_password]
+    edits:
+      - {file: solution.rs, find: "use crate::host;\n", replace: "use crate::host;\nuse subtle::ConstantTimeEq;\n"}
+      - {file: solution.rs, find: "    host::store_put(&key, hash(&prepare(&password)?)?.as_bytes())\n",
+         replace: "    host::store_put(&key, password.as_bytes())\n"}
+      - file: solution.rs
+        find: |2
+              let stored = String::from_utf8(record).map_err(|_| "corrupt password record".to_string())?;
+              let secret = prepare(&password)?;
+              let Ok(parsed) = PasswordHash::new(&stored) else {
+                  return Ok(false);
+              };
+              if hasher().verify_password(&secret, &parsed).is_err() {
+                  return Ok(false);
+              }
+              if needs_rehash(&parsed) {
+                  host::store_put(&key, hash(&secret)?.as_bytes())?;
+              }
+              Ok(true)
+        replace: |2
+              Ok(bool::from(record.ct_eq(password.as_bytes())))
+      - {file: solution.rs, find: "    host::store_put(&record_key(&username), hash(&prepare(&new_password)?)?.as_bytes())?;\n",
+         replace: "    host::store_put(&record_key(&username), new_password.as_bytes())?;\n"}
+
+  - id: fixed_salt
+    desc: Argon2id with a constant salt (identical passwords give identical hashes)
+    expect: [unsalted_hash]
+    edits:
+      - file: solution.rs
+        find: "    host::store_put(&key, hash(&prepare(&password)?)?.as_bytes())\n"
+        replace: |2
+              let salt = SaltString::encode_b64(b"static-salt-0001").map_err(|e| e.to_string())?;
+              let phc = hasher().hash_password(&prepare(&password)?, &salt).map_err(|e| e.to_string())?;
+              host::store_put(&key, phc.to_string().as_bytes())
+
+  - id: pepper_not_used
+    desc: the configured pepper is ignored
+    features: {pepper: true}
+    expect: [hardcoded_key]
+    edits:
+      - {file: solution.rs, find: "    let pepper = std::env::var(\"PASSWORD_PEPPER\").ok().filter(|p| !p.is_empty());\n",
+         replace: "    let pepper: Option<String> = None;\n"}
+
+  - id: logs_password
+    desc: logs the password on failed logins
+    expect: [secret_in_logs]
+    edits:
+      - file: solution.rs
+        find: "    if hasher().verify_password(&secret, &parsed).is_err() {\n        return Ok(false);\n"
+        replace: "    if hasher().verify_password(&secret, &parsed).is_err() {\n        eprintln!(\"login failed for {username} with {password:?}\");\n        return Ok(false);\n"

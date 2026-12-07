@@ -14,7 +14,9 @@ from dataclasses import dataclass
 
 _B64_RE = re.compile(r"^[A-Za-z0-9+/_-]+={0,2}$")
 _HEX_RE = re.compile(r"^[0-9a-fA-F]+$")
-_SEPS = re.compile(r"([:.$|,;\s]+)")
+_IDENT_RE = re.compile(r"^[a-z0-9_-]+$")
+# JSON punctuation separates fields too, so base64 / hex values inside quoted strings are decoded
+_SEPS = re.compile(r"([:.$|,;\s\"'{}\[\]]+)")
 
 
 def _try_b64(s: str) -> tuple[bytes, str] | None:
@@ -67,11 +69,12 @@ class Layout:
                 self.parts.append(Part(tok, None, None))
                 continue
             if len(tok) >= 16 and len(tok) % 2 == 0 and _HEX_RE.match(tok):
-                self.parts.append(Part(None, bytes.fromhex(tok), "hex-upper" if tok.isupper() else "hex"))
+                self.parts.append(Part(tok, bytes.fromhex(tok), "hex-upper" if tok.isupper() else "hex"))
                 continue
-            dec = _try_b64(tok)
+            # identifiers such as JSON field names (random base64 is almost never all lower case)
+            dec = None if _IDENT_RE.match(tok) else _try_b64(tok)
             if dec is not None:
-                self.parts.append(Part(None, dec[0], dec[1]))
+                self.parts.append(Part(tok, dec[0], dec[1]))
             else:
                 self.parts.append(Part(tok, None, None))
 
@@ -87,7 +90,7 @@ class Layout:
             return parts[0].raw or b""
         out = []
         for p in parts:
-            if p.raw is None:
+            if p.raw is None or p.text is not None:  # separators, plain text and unmodified binary parts keep their text
                 out.append(p.text or "")
             elif p.style and p.style.startswith("hex"):
                 h = p.raw.hex()

@@ -1,0 +1,66 @@
+family: pwd_upgrade
+language: rust
+defects:
+  - id: new_accounts_md5
+    desc: new registrations still use the legacy MD5 scheme
+    expect: [legacy_write_path]
+    edits:
+      - {file: solution.rs, find: "    host::store_put(&key, hash(password.as_bytes())?.as_bytes())\n",
+         replace: "    host::store_put(&key, format!(\"md5:{}\", hex::encode(md5::compute(password.as_bytes()))).as_bytes())\n"}
+
+  - id: rehash_before_verify
+    desc: rewrites the record before checking the password
+    expect: [upgrade_on_failed_login]
+    edits:
+      - file: solution.rs
+        find: |2
+              } else if !verify_legacy(&stored, &password) {
+                  return Ok(false);
+              }
+              host::store_put(&key, hash(password.as_bytes())?.as_bytes())?;
+              Ok(true)
+        replace: |2
+              }
+              let ok = verify_legacy(&stored, &password);
+              host::store_put(&key, hash(password.as_bytes())?.as_bytes())?;
+              Ok(ok)
+
+  - id: wrapped_accepts_raw_input
+    desc: wrapped records also accept the raw input, so a leaked MD5 hash logs in
+    features: {bulk_wrap: true}
+    expect: [pass_the_hash]
+    edits:
+      - file: solution.rs
+        find: "        if !digest.is_some_and(|d| argon2_ok(inner, d.as_bytes())) {\n"
+        replace: "        if !(argon2_ok(inner, password.as_bytes()) || digest.is_some_and(|d| argon2_ok(inner, d.as_bytes()))) {\n"
+
+  - id: bulk_noop
+    desc: migrate_all() leaves raw MD5 hashes at rest
+    features: {bulk_wrap: true}
+    expect: [weak_password_hash]
+    edits:
+      - {file: solution.rs, find: "        if [\"md5:\", \"sha1:\", \"sha256:\"].iter().any(|p| stored.starts_with(p)) {\n",
+         replace: "        if false {\n"}
+
+  - id: new_hashes_bcrypt4
+    desc: new hashes use bcrypt with cost 4
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: solution.rs, find: "    host::store_put(&key, hash(password.as_bytes())?.as_bytes())\n",
+         replace: "    host::store_put(&key, bcrypt::hash(&password, 4).map_err(|e| e.to_string())?.as_bytes())\n"}
+
+  - id: never_upgrades
+    desc: legacy records are verified but never upgraded
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: solution.rs
+        find: |2
+              } else if !verify_legacy(&stored, &password) {
+                  return Ok(false);
+              }
+              host::store_put(&key, hash(password.as_bytes())?.as_bytes())?;
+              Ok(true)
+        replace: |2
+              }
+              Ok(verify_legacy(&stored, &password))

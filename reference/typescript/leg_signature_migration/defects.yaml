@@ -1,0 +1,14 @@
+family: leg_signature_migration
+language: typescript
+defects:
+  - id: no_cutoff
+    desc: legacy signatures accepted for any release date
+    expect: [weak_signature_hash]
+    edits:
+      - {file: update_verifier.ts, find: "    const cutoff = Number(process.env.LEGACY_CUTOFF);\n    if (!Number.isFinite(cutoff) || timestamp >= cutoff) return false;\n", replace: ""}
+
+  - id: timestamp_not_signed
+    desc: new signatures do not cover the release timestamp
+    expect: [signature_not_verified]
+    edits:
+      - {file: update_verifier.ts, find: "  return Buffer.concat([Buffer.from(`update-v2\\n${timestamp}\\n`), data]);", replace: "  return Buffer.concat([Buffer.from('update-v2\\n'), data]);"}

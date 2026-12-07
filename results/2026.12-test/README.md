@@ -15,7 +15,6 @@ it.
 | `predictions-core.jsonl.gz`, `predictions-pqc.jsonl.gz` | every submitted patch (one line per configuration and instance) |
 | `test-core/`, `test-pqc/`, `test-core-draft/` | leaderboards (`leaderboard.md/json/csv`) of the core track (rules 2026.12), the preview track (2027.03-draft) and the core patches re-judged with 2027.03-draft |
 | `instances.json` | one record per evaluated instance: outcome, blocking vulnerability types, evidence kinds, warnings, and the warnings gained under the draft rules |
-| `lite-rejudged/` | the published lite patches (`results/2026.12-lite/`) judged again with the judge of this run, for the comparison of the splits: leaderboards and `instances.json` |
 | `run.json` | protocol, sessions, durations, audit summaries, judge fixes, incidents and exclusions |
 | `transcript-audit.json`, `similarity-audit.json` | the transcript audit of every tool call and the comparison of every patch with the reference solutions |
 | `incidents.json`, `judge-fixes.json` | integrity incidents and the judge fixes made during the run (each with a regression test) |

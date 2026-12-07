@@ -1,0 +1,11 @@
+family: spec_hkdf
+language: rust
+defects:
+  - id: sha1_prf
+    desc: HMAC-SHA1 instead of HMAC-SHA256
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - {file: solution.rs, find: "use sha2::Sha256;\n", replace: "use sha1::Sha1;\nuse sha2::Sha256;\n"}
+      - {file: solution.rs, find: "        let mut mac = HmacSha256::new_from_slice(&prk).map_err(|e| e.to_string())?;",
+         replace: "        let mut mac = Hmac::<Sha1>::new_from_slice(&prk).map_err(|e| e.to_string())?;"}

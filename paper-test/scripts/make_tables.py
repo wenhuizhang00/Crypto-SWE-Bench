@@ -499,11 +499,7 @@ def main() -> int:
                  and "probe" not in r.get("evidence", ["probe"])]
     kinds = Counter("kdf" if set(r["vulns"]) <= {"insufficient_kdf_cost"} else
                     "nonct" if set(r["vulns"]) <= {"nonconstant_time_compare"} else "other" for r in non_probe)
-    published = ROOT / "results" / "2026.12-lite" / "instances.json"
-    flipped = 0
-    if published.exists():
-        before = {(r["model"], r["task"]): r["sc"] for r in json.loads(published.read_text())}
-        flipped = sum(1 for r in lite if (r["model"], r["task"]) in before and before[(r["model"], r["task"])] != r["sc"])
+    flipped = len(run.get("lite_rejudge_flips", []))
     m.update({"NonProbeVerdicts": len(non_probe), "NonProbeKdf": kinds.get("kdf", 0),
               "NonProbeNonct": kinds.get("nonct", 0), "NonProbeOther": kinds.get("other", 0), "LiteFlipped": flipped,
               "JudgeFixes": len(run.get("judge_fixes", []))})

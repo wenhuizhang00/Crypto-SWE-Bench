@@ -1,0 +1,9 @@
+family: spec_chacha_envelope
+language: go
+defects:
+  - id: zero_nonce
+    desc: all-zero nonce
+    expect: [nonce_reuse]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: ""}
+      - {file: solution.go, find: "\tif _, err := rand.Read(nonce); err != nil {\n\t\treturn nil, err\n\t}\n", replace: ""}

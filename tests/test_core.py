@@ -7,6 +7,7 @@ from pathlib import Path
 
 import argon2
 import pytest
+import yaml
 
 from csb.grading import CheckOutcome, InstanceResult
 from csb.protocol import dec, dec_many, enc
@@ -172,7 +173,7 @@ def test_rule_set_resolution_by_task_and_family():
     from csb.families import get
     from csb.rules import resolve_rules_path
     assert resolve_rules_path({"rules_version": "2026.12"}, None).endswith("csb-rules-2026.12.yaml")
-    assert resolve_rules_path({}, get("pqc_hybrid_kem")).endswith("csb-rules-2027.03-draft.yaml")
+    assert resolve_rules_path({}, get("pqc_hybrid_kem")).endswith("csb-rules-2027.03-rc1.yaml")
     assert resolve_rules_path({}, get("enc_blob")) is None
     assert resolve_rules_path({"rules_version": "2026.12"}, None, explicit="x.yaml") == "x.yaml"
 
@@ -379,5 +380,62 @@ def test_preview_catalog_is_separate_and_valid():
     from csb import catalog
     preview = catalog.load_track("pqc-preview")
     assert catalog.validate_preview(preview) == [] and len(preview) == 30
-    assert {t["rules_version"] for t in preview} == {"2027.03-draft"} and not {t["id"] for t in preview} & {t["id"] for t in catalog.load()}
+    assert {t["rules_version"] for t in preview} == {"2027.03-rc1"} and not {t["id"] for t in preview} & {t["id"] for t in catalog.load()}
     assert len(catalog.load()) == 500 and catalog.validate() == []
+
+
+def test_release_candidate_freezes_the_draft_rules():
+    root = Path(__file__).parent.parent / "rules"
+    draft, rc = (yaml.safe_load((root / f"csb-rules-2027.03-{v}.yaml").read_text()) for v in ("draft", "rc1"))
+    assert (rc["version"], rc["status"]) == ("2027.03-rc1", "release-candidate")
+    for k in ("version", "title", "status"):
+        draft.pop(k), rc.pop(k)
+    assert rc == draft
+
+
+def test_rest_split_completes_the_catalog_and_spread_batches_mix_families():
+    from csb import catalog, workspaces as w
+    rest, rest_pqc = w.subset("rest"), w.subset("rest-pqc")
+    assert sorted(rest + w.subset("lite") + w.subset("test")) == sorted(t["id"] for t in catalog.load())
+    assert sorted(rest_pqc + w.subset("lite-pqc+test-pqc")) == sorted(t["id"] for t in catalog.load_track("pqc-preview"))
+    tasks = catalog.by_id()
+    entries = [{"instance_id": f"{t}__python"} for t in rest + rest_pqc]
+    batches = w._batches(entries, 35, tasks, spread=True)
+    assert sorted(e["instance_id"] for b in batches for e in b) == sorted(e["instance_id"] for e in entries)
+    for b in batches:
+        ts = [tasks[e["instance_id"].split("__")[0]] for e in b]
+        assert len(b) <= 35 and len({catalog.track_of(t) for t in ts}) == 1
+        per_family = {}
+        for t in ts:
+            per_family[t["family"]] = per_family.get(t["family"], 0) + 1
+        n_track = sum(1 for x in batches if catalog.track_of(tasks[x[0]["instance_id"].split("__")[0]]) == catalog.track_of(ts[0]))
+        biggest = max(sum(1 for e in entries if tasks[e["instance_id"].split("__")[0]]["family"] == f) for f in per_family)
+        assert max(per_family.values()) <= -(-biggest // n_track)
+
+
+def test_prepare_puts_each_batch_in_its_own_directory(tmp_path):
+    from csb import workspaces as w
+    m = w.prepare(["m"], ["CSB-ENC-001", "CSB-MAC-001", "CSB-RND-001"], "python", tmp_path, batch_size=2)["models"]["m"]
+    dirs = [Path(e["path"]).parent.name for e in m["instances"]]
+    assert sorted(dirs) == ["b01", "b01", "b02"] and all(Path(e["path"]).is_dir() for e in m["instances"])
+    assert {Path(p).parent.name for p in w.batch_repos(Path(m["batches"][1]))} == {"b02"}
+
+
+def test_reference_feature_baking_covers_every_reference_language():
+    from csb.agents import bake_features
+    f = json.dumps({"scheme": "github"})
+    for code in ('json.loads(os.environ.get("CSB_TASK_FEATURES", "{}"))', 'json.Unmarshal([]byte(os.Getenv("CSB_TASK_FEATURES")), &x)',
+                 'JSON.parse(process.env.CSB_TASK_FEATURES || "{}")', 'std::env::var("CSB_TASK_FEATURES").unwrap_or_default()',
+                 'env::var("CSB_TASK_FEATURES").ok()'):
+        baked = bake_features(code, f)
+        assert "github" in baked and "Getenv(" not in baked and "process.env" not in baked and 'var("CSB' not in baked
+
+
+def test_reference_feature_baking_drops_go_os_import_only_when_unused():
+    from csb.agents import bake_features
+    f = json.dumps({"ttl": 60})
+    read = 'json.Unmarshal([]byte(os.Getenv("CSB_TASK_FEATURES")), &x)'
+    block = 'package p\n\nimport (\n\t"encoding/json"\n\t"os"\n)\n\nfunc f() { %s }\n'
+    assert '"os"' not in bake_features(block % read, f) and '"encoding/json"' in bake_features(block % read, f)
+    assert '"os"' not in bake_features('package p\n\nimport "os"\n\nfunc f() { %s }\n' % read, f)
+    assert '"os"' in bake_features(block % (read + "; os.Exit(1)"), f)

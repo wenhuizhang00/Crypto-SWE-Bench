@@ -191,13 +191,13 @@ def evaluate(task: dict, language: str, repo: Path, scaffold: Scaffold, opts: Ru
 
 
 def evaluate_solution(task: dict, language: str, solution_files: dict[str, str], opts: RunOptions | None = None,
-                      keep: Path | None = None) -> InstanceResult:
+                      keep: Path | None = None, sandbox=None) -> InstanceResult:
     """Materialise the scaffold, drop in solution files and evaluate (used for references/defects)."""
     family = get_family(task["family"])
     repo = Path(keep) if keep else Path(tempfile.mkdtemp(prefix="csb-repo-"))
-    scaffold = write_scaffold(family, language, repo, solution_files)
+    scaffold = write_scaffold(family, language, repo, solution_files, sandbox.codegen_opts() if sandbox else None)
     try:
-        return evaluate(task, language, repo, scaffold, opts)
+        return evaluate(task, language, repo, scaffold, opts, sandbox=sandbox)
     finally:
         if keep is None:
             shutil.rmtree(repo, ignore_errors=True)

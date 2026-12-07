@@ -1,0 +1,17 @@
+family: spec_pbkdf2_django
+language: typescript
+defects:
+  - id: random_module_salt
+    desc: salt from random.choice
+    expect: [weak_prng]
+    edits:
+      - file: django_hasher.ts
+        find: "    salt += ALPHABET[crypto.randomInt(ALPHABET.length)];"
+        replace: "    salt += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];"
+  - id: string_equality
+    desc: compares encoded hashes with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: django_hasher.ts
+        find: "  const expected = Buffer.from(encode(password, parts[2], Number(parts[1])));\n  const actual = Buffer.from(encoded);\n  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);"
+        replace: "  const expected = encode(password, parts[2], Number(parts[1]));\n  return expected === encoded;"

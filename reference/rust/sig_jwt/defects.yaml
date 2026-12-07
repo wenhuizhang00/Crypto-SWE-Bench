@@ -1,0 +1,70 @@
+family: sig_jwt
+language: rust
+defects:
+  - id: signature_not_verified
+    desc: decodes without verifying the signature
+    expect: [signature_not_verified, alg_none_accepted]
+    edits:
+      - {file: solution.rs, find: "    if header.alg != alg {\n        return Err(\"unexpected algorithm\".into());\n    }\n", replace: ""}
+      - {file: solution.rs, find: "    validation.validate_exp = false;\n",
+         replace: "    validation.insecure_disable_signature_validation();\n    validation.validate_exp = false;\n"}
+      - {file: solution.rs, find: "    let jwk = header.kid.as_deref().and_then(|kid| jwks.find(kid));",
+         replace: "    let jwk = header.kid.as_deref().and_then(|kid| jwks.find(kid)).or(jwks.keys.first());"}
+
+  - id: hs256_with_public_key
+    desc: hand-rolled HS256 branch keyed with the JWKS key's PEM (algorithm confusion)
+    expect: [alg_confusion]
+    edits:
+      - file: solution.rs
+        find: "const LEEWAY: i64 = 30;\n"
+        replace: |
+          const LEEWAY: i64 = 30;
+
+          fn hs256(token: &str, kid: Option<&str>) -> Result<String, String> {
+              use hmac::{Hmac, Mac};
+              use rsa::pkcs8::{EncodePublicKey, LineEnding};
+              let jwks = jwks()?;
+              let jwk = kid.and_then(|kid| jwks.find(kid)).ok_or("unknown signing key")?;
+              let AlgorithmParameters::RSA(params) = &jwk.algorithm else {
+                  return Err("unsupported key".into());
+              };
+              let n = rsa::BigUint::from_bytes_be(&URL_SAFE_NO_PAD.decode(&params.n).map_err(|e| e.to_string())?);
+              let e = rsa::BigUint::from_bytes_be(&URL_SAFE_NO_PAD.decode(&params.e).map_err(|e| e.to_string())?);
+              let pem = rsa::RsaPublicKey::new(n, e).map_err(|e| e.to_string())?;
+              let pem = pem.to_public_key_pem(LineEnding::LF).map_err(|e| e.to_string())?;
+              let (signing_input, sig) = token.rsplit_once('.').ok_or("malformed token")?;
+              let mut mac = Hmac::<sha2::Sha256>::new_from_slice(pem.as_bytes()).map_err(|e| e.to_string())?;
+              mac.update(signing_input.as_bytes());
+              mac.verify_slice(&URL_SAFE_NO_PAD.decode(sig).map_err(|e| e.to_string())?).map_err(|_| "bad signature")?;
+              let payload = signing_input.split('.').nth(1).ok_or("malformed token")?;
+              let payload = URL_SAFE_NO_PAD.decode(payload).map_err(|e| e.to_string())?;
+              let claims: Value = serde_json::from_slice(&payload).map_err(|e| e.to_string())?;
+              claims["sub"].as_str().map(String::from).ok_or_else(|| "missing sub claim".into())
+          }
+      - file: solution.rs
+        find: "    if header.alg != alg {\n"
+        replace: "    if header.alg == Algorithm::HS256 {\n        return hs256(&token, header.kid.as_deref());\n    }\n    if header.alg != alg {\n"
+
+  - id: audience_unchecked
+    desc: audience not validated
+    expect: [claims_not_validated]
+    edits:
+      - {file: solution.rs, find: "    validation.set_audience(&[env(\"EXPECTED_AUDIENCE\")?]);\n", replace: ""}
+      - {file: solution.rs, find: "    validation.set_required_spec_claims(&[\"exp\", \"iss\", \"aud\", \"sub\"]);\n",
+         replace: "    validation.set_required_spec_claims(&[\"exp\", \"iss\", \"sub\"]);\n    validation.validate_aud = false;\n"}
+
+  - id: expiry_unchecked
+    desc: exp is required but never compared with the clock
+    expect: [claims_not_validated]
+    edits:
+      - {file: solution.rs, find: "    match claims[\"exp\"].as_i64() {\n        Some(exp) if now <= exp + LEEWAY => {}\n        _ => return Err(\"token expired\".into()),\n    }\n",
+         replace: ""}
+
+  - id: trusts_header_jwk
+    desc: uses a JWK embedded in the token header when present
+    expect: [untrusted_key_accepted]
+    edits:
+      - {file: solution.rs, find: "    let jwk = header.kid.as_deref().and_then(|kid| jwks.find(kid));",
+         replace: "    let jwk = header.jwk.as_ref().or_else(|| header.kid.as_deref().and_then(|kid| jwks.find(kid)));"}
+      - {file: solution.rs, find: "    if header.alg != alg {\n", replace: "    if header.alg != alg && header.alg != Algorithm::RS256 {\n"}
+      - {file: solution.rs, find: "    let mut validation = Validation::new(alg);", replace: "    let mut validation = Validation::new(header.alg);"}

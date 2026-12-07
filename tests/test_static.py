@@ -35,6 +35,16 @@ def test_param_extraction_evaluates_arithmetic():
     assert mem == [19456, 65536]
 
 
+def test_node_scrypt_defaults_only_fill_options_the_call_leaves_out():
+    def params(code):
+        return [p for prim, _, p in scan_text(code, "javascript") if prim == "scrypt"][0]
+    assert params("crypto.scryptSync(pw, salt, 32, { maxmem: 64 * 1024 * 1024 })") == {"n": 16384, "r": 8, "p": 1}
+    assert params("const N = 2 ** 17;\ncrypto.scryptSync(pw, salt, 32, { N, r: 8, p: 1 })") == {"n": 131072, "r": 8, "p": 1}
+    assert params("const key = await scrypt(pass, pr.subarray(8, 8 + SALT_LEN), logN, r, p);") == {}
+    assert params("function k(logN, r, p) {\n  const N = 2 ** logN;\n  return crypto.scryptSync(pw, salt, 32, { N, r, p, maxmem: 160 * N * r });\n}") == {}
+    assert params("crypto.scryptSync(pw, salt, 32, { cost: n, maxmem: 1 << 28 })") == {"r": 8, "p": 1}
+
+
 def test_curve_and_param_set_extraction():
     from csb.curves import normalize_curve
     hits = scan_text("sk = ec.generate_private_key(ec.SECP256R1())\nsig = sk.sign(m, ec.ECDSA(hashes.SHA256()))", "python")

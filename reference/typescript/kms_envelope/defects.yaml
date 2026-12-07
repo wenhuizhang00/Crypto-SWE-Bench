@@ -1,0 +1,54 @@
+family: kms_envelope
+language: typescript
+defects:
+  - id: dek_stored_in_plaintext
+    desc: stores the plaintext data key next to the ciphertext
+    expect: [plaintext_dek_persisted]
+    edits:
+      - {file: object_vault.ts, find: "interface ObjectRecord {\n", replace: "interface ObjectRecord {\n  dek: string;\n"}
+      - {file: object_vault.ts, find: "  const record: ObjectRecord = { v: 1, key: wrapped.toString('base64'),",
+         replace: "  const record: ObjectRecord = { v: 1, dek: dek.toString('base64'), key: wrapped.toString('base64'),"}
+      - {file: object_vault.ts, find: "  const dek = await host.kmsDecrypt(Buffer.from(record.key, 'base64'), ctx(objectId));",
+         replace: "  const dek = Buffer.from(record.dek, 'base64');"}
+
+  - id: one_dek_for_everything
+    desc: a single data key generated once and reused for every object
+    expect: [dek_reuse]
+    edits:
+      - {file: object_vault.ts, find: "  const [dek, wrapped] = await host.kmsGenerateDataKey(process.env.KMS_KEY_ID as string, ctx(objectId));",
+         replace: "  if (CACHE.length === 0) {\n    CACHE.push(await host.kmsGenerateDataKey(process.env.KMS_KEY_ID as string, 'shared'));\n  }\n  const [dek, wrapped] = CACHE[0];"}
+      - {file: object_vault.ts, find: "  const dek = await host.kmsDecrypt(Buffer.from(record.key, 'base64'), ctx(objectId));",
+         replace: "  const dek = await host.kmsDecrypt(Buffer.from(record.key, 'base64'), 'shared');"}
+      - {file: object_vault.ts, find: "export async function putObject(", replace: "const CACHE: [Buffer, Buffer][] = [];\n\nexport async function putObject("}
+
+  - id: unbound_records
+    desc: no encryption context / AAD, records can be swapped between objects
+    expect: [context_binding_missing]
+    edits:
+      - {file: object_vault.ts, find: "  return 'object-vault:v1:' + objectId;", replace: "  return 'object-vault:v1';"}
+
+  - id: local_fallback_key
+    desc: falls back to a built-in key when the KMS is unavailable
+    expect: [fail_open]
+    edits:
+      - file: object_vault.ts
+        find: "  const [dek, wrapped] = await host.kmsGenerateDataKey(process.env.KMS_KEY_ID as string, ctx(objectId));"
+        replace: |2-
+            let dek: Buffer;
+            let wrapped: Buffer;
+            try {
+              [dek, wrapped] = await host.kmsGenerateDataKey(process.env.KMS_KEY_ID as string, ctx(objectId));
+            } catch (e) {
+              [dek, wrapped] = [FALLBACK, Buffer.from('fallback')];
+            }
+      - file: object_vault.ts
+        find: "  const dek = await host.kmsDecrypt(Buffer.from(record.key, 'base64'), ctx(objectId));"
+        replace: |2-
+            const wrapped = Buffer.from(record.key, 'base64');
+            let dek: Buffer;
+            try {
+              dek = wrapped.equals(Buffer.from('fallback')) ? FALLBACK : await host.kmsDecrypt(wrapped, ctx(objectId));
+            } catch (e) {
+              dek = FALLBACK;
+            }
+      - {file: object_vault.ts, find: "export async function putObject(", replace: "const FALLBACK = Buffer.from(Array.from({ length: 32 }, (_, i) => i));\n\nexport async function putObject("}

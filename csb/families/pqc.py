@@ -1,5 +1,6 @@
-"""Post-quantum preview track (draft for the next round): hybrid key establishment, a hybrid-signature migration
-and the Web PKI move away from P-256 CA keys. Judged with rule set 2027.03-draft."""
+"""Post-quantum track (its own leaderboard, separate from the core catalog): hybrid key establishment, a
+hybrid-signature migration and the Web PKI move away from P-256 CA keys. Judged with rule set 2027.03-rc1. The track id
+stays "pqc-preview" so that stored results keep their meaning."""
 from __future__ import annotations
 
 import base64
@@ -15,7 +16,7 @@ from .kdf import SMALL_ORDER_X25519
 from .tls import _pem_chain
 
 PREVIEW = "pqc-preview"
-DRAFT_RULES = "2027.03-draft"
+DRAFT_RULES = "2027.03-rc1"
 NOW = int(time.time())
 
 MLKEM_EK, MLKEM_CT, X25519_LEN = 1184, 1088, 32

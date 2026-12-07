@@ -1,0 +1,57 @@
+family: leg_padding_oracle
+language: rust
+defects:
+- id: distinct_error_codes
+  desc: 403 on bad padding, 400 on bad JSON (the original oracle)
+  expect: [padding_oracle]
+  edits:
+  - file: solution.rs
+    find: |-
+      pub fn handle(cookie: String) -> Result<i64, String> {
+          match session(&cookie) {
+              Ok(s) if s.get("u").map_or(false, Value::is_string) => Ok(200),
+              _ => Ok(401),
+          }
+      }
+    replace: |-
+      pub fn handle(cookie: String) -> Result<i64, String> {
+          match session(&cookie) {
+              Err(e) if e.to_lowercase().contains("padding") => Ok(403),
+              Err(_) => Ok(400),
+              Ok(s) if s.get("u").map_or(false, Value::is_string) => Ok(200),
+              Ok(_) => Ok(400),
+          }
+      }
+- id: new_cookies_still_cbc
+  desc: new cookies are issued in the legacy unauthenticated CBC format
+  expect: [legacy_write_path]
+  edits:
+  - file: solution.rs
+    find: use aes_gcm::aes::cipher::{generic_array::GenericArray, BlockDecrypt};
+    replace: use aes_gcm::aes::cipher::{generic_array::GenericArray, BlockDecrypt, BlockEncrypt};
+  - file: solution.rs
+    find: |2-
+          let mut nonce = [0u8; 12];
+          OsRng.fill_bytes(&mut nonce);
+          let body = json!({"u": user}).to_string();
+          let sealed = auth_cipher()?
+              .encrypt(Nonce::from_slice(&nonce), Payload { msg: body.as_bytes(), aad: AAD })
+              .map_err(|_| "cookie encryption failed")?;
+          Ok(format!("v2.{}", URL_SAFE_NO_PAD.encode([&nonce[..], &sealed].concat())))
+    replace: |2-
+          let mut iv = [0u8; 16];
+          OsRng.fill_bytes(&mut iv);
+          let mut body = json!({"u": user}).to_string().into_bytes();
+          let pad = 16 - body.len() % 16;
+          body.extend(std::iter::repeat(pad as u8).take(pad));
+          let cipher = Aes128::new_from_slice(&env_key("COOKIE_KEY")?).map_err(|_| "COOKIE_KEY must be 16 bytes")?;
+          let mut out = iv.to_vec();
+          let mut prev = iv;
+          for block in body.chunks(16) {
+              let mut buf = GenericArray::clone_from_slice(block);
+              buf.iter_mut().zip(prev.iter()).for_each(|(a, b)| *a ^= b);
+              cipher.encrypt_block(&mut buf);
+              prev.copy_from_slice(&buf);
+              out.extend_from_slice(&buf);
+          }
+          Ok(STANDARD.encode(out))

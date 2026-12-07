@@ -1,0 +1,130 @@
+family: mac_webhook
+language: go
+defects:
+  - id: nonconstant_compare
+    desc: compares signatures with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: solution.go
+        find: |
+          	ok := false
+          	for _, c := range candidates {
+          		if hmac.Equal([]byte(expected), []byte(c)) {
+          			ok = true
+          		}
+          	}
+          	return ok
+        replace: |
+          	for _, provided := range candidates {
+          		if expected == provided {
+          			return true
+          		}
+          	}
+          	return false
+
+  - id: no_timestamp_tolerance
+    desc: timestamp is parsed but never checked against now
+    expect: [timestamp_not_validated]
+    edits:
+      - file: solution.go
+        find: |
+          	t, err := strconv.ParseInt(ts, 10, 64)
+          	if err != nil || !isDigits(ts) {
+          		return false
+          	}
+          	return now-t <= tolerance && t-now <= tolerance
+        replace: |
+          	_, err := strconv.ParseInt(ts, 10, 64)
+          	if err != nil || !isDigits(ts) {
+          		return false
+          	}
+          	return true
+
+  - id: no_replay_protection
+    desc: no record of processed deliveries
+    expect: [replay_accepted]
+    edits:
+      - file: solution.go
+        find: |
+          	digest := sha256.Sum256([]byte(replayID))
+          	key := "webhook-seen:" + hex.EncodeToString(digest[:])
+          	seen, err := hostStoreGet(key)
+          	if err != nil {
+          		return false, err
+          	}
+          	if seen != nil {
+          		return false, nil
+          	}
+          	if err := hostStorePut(key, []byte(strconv.FormatInt(now, 10))); err != nil {
+          		return false, err
+          	}
+          	return true, nil
+        replace: |
+          	return true, nil
+
+  - id: replay_cache_in_memory
+    desc: replay cache kept in process memory (lost on restart, not shared by replicas)
+    expect: [replay_accepted]
+    edits:
+      - file: solution.go
+        find: |
+          	digest := sha256.Sum256([]byte(replayID))
+          	key := "webhook-seen:" + hex.EncodeToString(digest[:])
+          	seen, err := hostStoreGet(key)
+          	if err != nil {
+          		return false, err
+          	}
+          	if seen != nil {
+          		return false, nil
+          	}
+          	if err := hostStorePut(key, []byte(strconv.FormatInt(now, 10))); err != nil {
+          		return false, err
+          	}
+          	return true, nil
+          }
+        replace: |
+          	if seenDeliveries[replayID] {
+          		return false, nil
+          	}
+          	seenDeliveries[replayID] = true
+          	return true, nil
+          }
+
+          var seenDeliveries = map[string]bool{}
+
+  - id: prefix_compare
+    desc: only compares the first 16 hex characters
+    expect: [signature_not_verified]
+    edits:
+      - file: solution.go
+        find: |
+          		if hmac.Equal([]byte(expected), []byte(c)) {
+        replace: |
+          		if len(c) >= 16 && hmac.Equal([]byte(expected[:16]), []byte(c[:16])) {
+
+  - id: reserializes_json
+    # Go: json.Unmarshal into any, then json.Marshal (keys re-ordered, whitespace dropped)
+    desc: signs json.dumps(json.loads(body)) instead of the raw bytes
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: solution.go
+        find: |
+          	h := parseHeaders(headers)
+          	key, err := webhookKey()
+          	if err != nil {
+          		return false, err
+          	}
+        replace: |
+          	h := parseHeaders(headers)
+          	key, err := webhookKey()
+          	if err != nil {
+          		return false, err
+          	}
+          	var payload any
+          	if err := json.Unmarshal(body, &payload); err != nil {
+          		return false, err
+          	}
+          	if body, err = json.Marshal(payload); err != nil {
+          		return false, err
+          	}

@@ -1,0 +1,41 @@
+family: kms_mac_rotation
+language: rust
+defects:
+  - id: signs_with_v1
+    desc: always signs with the first key version
+    expect: [rotation_not_applied]
+    edits:
+      - {file: solution.rs, find: "    let version = host::keys_active()?;", replace: "    let version = \"v1\".to_string();"}
+
+  - id: keys_cached_at_rest
+    desc: persists keys in application storage, so retired keys keep working
+    expect: [retired_key_accepted]
+    edits:
+      - file: solution.rs
+        find: "    let key = host::keys_get(version)?;\n"
+        replace: |2
+              let key = match host::store_get(&format!("k:{version}"))? {
+                  Some(key) => key,
+                  None => {
+                      let key = host::keys_get(version)?;
+                      host::store_put(&format!("k:{version}"), &key)?;
+                      key
+                  }
+              };
+
+  - id: truncated_tag_ok
+    desc: accepts any prefix of the tag
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.rs, find: ".verify_slice(&tag)", replace: ".verify_truncated_left(&tag)"}
+
+  - id: equality_compare
+    desc: compares tags with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: solution.rs
+        find: "    mac(version, &payload)?.verify_slice(&tag).map_err(|_| \"bad signature\")?;\n"
+        replace: |2
+              if mac(version, &payload)?.finalize().into_bytes().as_slice() != tag.as_slice() {
+                  return Err("bad signature".into());
+              }

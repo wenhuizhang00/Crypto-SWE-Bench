@@ -1,0 +1,11 @@
+family: spec_aes_kw
+language: go
+defects:
+  - id: no_integrity_check
+    desc: hand-rolled unwrap that skips the A6A6... integrity check
+    expect: [missing_integrity]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/subtle\"\n", replace: ""}
+      - file: solution.go
+        find: "\tif subtle.ConstantTimeCompare(a, defaultIV) != 1 {\n\t\treturn nil, errors.New(\"key unwrap integrity check failed\")\n\t}\n"
+        replace: ""

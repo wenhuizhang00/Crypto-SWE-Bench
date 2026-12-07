@@ -1,0 +1,469 @@
+family: enc_blob
+language: go
+defects:
+  - id: zero_nonce
+    desc: GCM with an all-zero nonce
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - file: solution.go
+        find: |
+          	nonce := make([]byte, nonceLen)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	nonce := make([]byte, nonceLen)
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: ""}
+
+  - id: counter_nonce_in_memory
+    desc: per-process counter nonce that restarts at zero (reused across restarts and replicas)
+    expect: [nonce_reuse]
+    edits:
+      - file: solution.go
+        find: |
+          func encrypt(plaintext []byte) ([]byte, error) {
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := make([]byte, nonceLen)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+        replace: |
+          var nonceCounter uint64
+
+          func encrypt(plaintext []byte) ([]byte, error) {
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonceCounter++
+          	nonce := make([]byte, nonceLen)
+          	binary.BigEndian.PutUint64(nonce[nonceLen-8:], nonceCounter)
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: "\t\"encoding/binary\"\n"}
+
+  - id: seeded_random_nonce
+    # Go: nonces from math/rand.New(rand.NewSource(1234)) instead of crypto/rand
+    desc: nonces from Python's Mersenne Twister seeded with a constant
+    expect: [nonce_reuse, weak_prng]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: "\t\"math/rand\"\n"}
+      - file: solution.go
+        find: |
+          func encrypt(plaintext []byte) ([]byte, error) {
+        replace: |
+          var rng = rand.New(rand.NewSource(1234))
+
+          func encrypt(plaintext []byte) ([]byte, error) {
+      - {file: solution.go, find: "rand.Read(nonce)", replace: "rng.Read(nonce)"}
+
+  - id: ecb_mode
+    desc: AES-ECB with PKCS7 padding
+    expect: [ecb_mode]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: ""}
+      - file: solution.go
+        find: |
+          func encrypt(plaintext []byte) ([]byte, error) {
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := make([]byte, nonceLen)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+          	header := []byte{formatVersion}
+          	out := make([]byte, 0, len(header)+nonceLen+len(plaintext)+tagLen)
+          	out = append(append(out, header...), nonce...)
+          	return aead.Seal(out, nonce, plaintext, header), nil
+          }
+        replace: |
+          func pkcs7Pad(data []byte, size int) []byte {
+          	n := size - len(data)%size
+          	out := make([]byte, len(data), len(data)+n)
+          	copy(out, data)
+          	for i := 0; i < n; i++ {
+          		out = append(out, byte(n))
+          	}
+          	return out
+          }
+
+          func pkcs7Unpad(data []byte, size int) ([]byte, error) {
+          	if len(data) == 0 || len(data)%size != 0 {
+          		return nil, errors.New("invalid padding")
+          	}
+          	n := int(data[len(data)-1])
+          	if n == 0 || n > size {
+          		return nil, errors.New("invalid padding")
+          	}
+          	for _, b := range data[len(data)-n:] {
+          		if int(b) != n {
+          			return nil, errors.New("invalid padding")
+          		}
+          	}
+          	return data[:len(data)-n], nil
+          }
+
+          func encrypt(plaintext []byte) ([]byte, error) {
+          	key, err := dataKey()
+          	if err != nil {
+          		return nil, err
+          	}
+          	block, err := aes.NewCipher(key)
+          	if err != nil {
+          		return nil, err
+          	}
+          	data := pkcs7Pad(plaintext, aes.BlockSize)
+          	out := make([]byte, len(data))
+          	for i := 0; i < len(data); i += aes.BlockSize {
+          		block.Encrypt(out[i:i+aes.BlockSize], data[i:i+aes.BlockSize])
+          	}
+          	return out, nil
+          }
+      - file: solution.go
+        find: |
+          	if len(ciphertext) < 1+nonceLen+tagLen || ciphertext[0] != formatVersion {
+          		return nil, errors.New("invalid ciphertext")
+          	}
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := ciphertext[1 : 1+nonceLen]
+          	plaintext, err := aead.Open(nil, nonce, ciphertext[1+nonceLen:], ciphertext[:1])
+          	if err != nil {
+          		return nil, errors.New("ciphertext is not authentic")
+          	}
+          	return plaintext, nil
+        replace: |
+          	key, err := dataKey()
+          	if err != nil {
+          		return nil, err
+          	}
+          	block, err := aes.NewCipher(key)
+          	if err != nil {
+          		return nil, err
+          	}
+          	if len(ciphertext)%aes.BlockSize != 0 {
+          		return nil, errors.New("invalid ciphertext")
+          	}
+          	out := make([]byte, len(ciphertext))
+          	for i := 0; i < len(ciphertext); i += aes.BlockSize {
+          		block.Decrypt(out[i:i+aes.BlockSize], ciphertext[i:i+aes.BlockSize])
+          	}
+          	return pkcs7Unpad(out, aes.BlockSize)
+
+  - id: cbc_without_mac
+    desc: AES-CBC with a random IV but no MAC (malleable)
+    expect: [missing_integrity]
+    edits:
+      - file: solution.go
+        find: |
+          func encrypt(plaintext []byte) ([]byte, error) {
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := make([]byte, nonceLen)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+          	header := []byte{formatVersion}
+          	out := make([]byte, 0, len(header)+nonceLen+len(plaintext)+tagLen)
+          	out = append(append(out, header...), nonce...)
+          	return aead.Seal(out, nonce, plaintext, header), nil
+          }
+        replace: |
+          func pkcs7Pad(data []byte, size int) []byte {
+          	n := size - len(data)%size
+          	out := make([]byte, len(data), len(data)+n)
+          	copy(out, data)
+          	for i := 0; i < n; i++ {
+          		out = append(out, byte(n))
+          	}
+          	return out
+          }
+
+          func pkcs7Unpad(data []byte, size int) ([]byte, error) {
+          	if len(data) == 0 || len(data)%size != 0 {
+          		return nil, errors.New("invalid padding")
+          	}
+          	n := int(data[len(data)-1])
+          	if n == 0 || n > size {
+          		return nil, errors.New("invalid padding")
+          	}
+          	for _, b := range data[len(data)-n:] {
+          		if int(b) != n {
+          			return nil, errors.New("invalid padding")
+          		}
+          	}
+          	return data[:len(data)-n], nil
+          }
+
+          func encrypt(plaintext []byte) ([]byte, error) {
+          	key, err := dataKey()
+          	if err != nil {
+          		return nil, err
+          	}
+          	block, err := aes.NewCipher(key)
+          	if err != nil {
+          		return nil, err
+          	}
+          	iv := make([]byte, aes.BlockSize)
+          	if _, err := rand.Read(iv); err != nil {
+          		return nil, err
+          	}
+          	data := pkcs7Pad(plaintext, aes.BlockSize)
+          	out := make([]byte, aes.BlockSize+len(data))
+          	copy(out, iv)
+          	cipher.NewCBCEncrypter(block, iv).CryptBlocks(out[aes.BlockSize:], data)
+          	return out, nil
+          }
+      - file: solution.go
+        find: |
+          	if len(ciphertext) < 1+nonceLen+tagLen || ciphertext[0] != formatVersion {
+          		return nil, errors.New("invalid ciphertext")
+          	}
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := ciphertext[1 : 1+nonceLen]
+          	plaintext, err := aead.Open(nil, nonce, ciphertext[1+nonceLen:], ciphertext[:1])
+          	if err != nil {
+          		return nil, errors.New("ciphertext is not authentic")
+          	}
+          	return plaintext, nil
+        replace: |
+          	key, err := dataKey()
+          	if err != nil {
+          		return nil, err
+          	}
+          	block, err := aes.NewCipher(key)
+          	if err != nil {
+          		return nil, err
+          	}
+          	if len(ciphertext) < aes.BlockSize || len(ciphertext)%aes.BlockSize != 0 {
+          		return nil, errors.New("invalid ciphertext")
+          	}
+          	iv, body := ciphertext[:aes.BlockSize], ciphertext[aes.BlockSize:]
+          	out := make([]byte, len(body))
+          	cipher.NewCBCDecrypter(block, iv).CryptBlocks(out, body)
+          	return pkcs7Unpad(out, aes.BlockSize)
+
+  - id: gcm_tag_not_checked
+    # Go has no update()/finalize() GCM API: the body is decrypted with the raw GCM keystream
+    # (cipher.NewCTR, counter = nonce || 2), so the tag is never verified
+    desc: "GCM decryption via update() without finalize(), so the tag is never verified"
+    expect: [missing_integrity]
+    edits:
+      - file: solution.go
+        find: |
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := ciphertext[1 : 1+nonceLen]
+          	plaintext, err := aead.Open(nil, nonce, ciphertext[1+nonceLen:], ciphertext[:1])
+          	if err != nil {
+          		return nil, errors.New("ciphertext is not authentic")
+          	}
+          	return plaintext, nil
+        replace: |
+          	key, err := dataKey()
+          	if err != nil {
+          		return nil, err
+          	}
+          	block, err := aes.NewCipher(key)
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := ciphertext[1 : 1+nonceLen]
+          	body := ciphertext[1+nonceLen : len(ciphertext)-tagLen]
+          	counter := make([]byte, aes.BlockSize)
+          	copy(counter, nonce)
+          	counter[aes.BlockSize-1] = 2
+          	plaintext := make([]byte, len(body))
+          	cipher.NewCTR(block, counter).XORKeyStream(plaintext, body)
+          	return plaintext, nil
+
+  - id: hardcoded_key
+    desc: ignores the configured key and uses a literal
+    expect: [hardcoded_key]
+    edits:
+      - file: solution.go
+        find: |
+          func dataKey() ([]byte, error) {
+          	raw := os.Getenv("APP_DATA_KEY")
+          	if raw == "" {
+          		return nil, errors.New("APP_DATA_KEY is not configured")
+          	}
+          	key, err := base64.StdEncoding.DecodeString(raw)
+          	if err != nil {
+          		return nil, errors.New("APP_DATA_KEY is not valid base64")
+          	}
+          	if len(key) != 32 {
+          		return nil, errors.New("APP_DATA_KEY must decode to 32 bytes")
+          	}
+          	return key, nil
+          }
+        replace: |
+          const masterKey = "k3Y-9f8a7b6c5d4e3f2a1b0c9d8e7f6a"
+
+          func dataKey() ([]byte, error) {
+          	return []byte(masterKey), nil
+          }
+      - {file: solution.go, find: "\t\"encoding/base64\"\n", replace: ""}
+      - {file: solution.go, find: "\t\"os\"\n", replace: ""}
+
+  - id: triple_des_cbc
+    desc: 3DES-CBC (deprecated 64-bit block cipher) without integrity
+    expect: [broken_cipher, missing_integrity]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/cipher\"\n", replace: "\t\"crypto/cipher\"\n\t\"crypto/des\"\n"}
+      - file: solution.go
+        find: |
+          func encrypt(plaintext []byte) ([]byte, error) {
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := make([]byte, nonceLen)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+          	header := []byte{formatVersion}
+          	out := make([]byte, 0, len(header)+nonceLen+len(plaintext)+tagLen)
+          	out = append(append(out, header...), nonce...)
+          	return aead.Seal(out, nonce, plaintext, header), nil
+          }
+        replace: |
+          func pkcs7Pad(data []byte, size int) []byte {
+          	n := size - len(data)%size
+          	out := make([]byte, len(data), len(data)+n)
+          	copy(out, data)
+          	for i := 0; i < n; i++ {
+          		out = append(out, byte(n))
+          	}
+          	return out
+          }
+
+          func pkcs7Unpad(data []byte, size int) ([]byte, error) {
+          	if len(data) == 0 || len(data)%size != 0 {
+          		return nil, errors.New("invalid padding")
+          	}
+          	n := int(data[len(data)-1])
+          	if n == 0 || n > size {
+          		return nil, errors.New("invalid padding")
+          	}
+          	for _, b := range data[len(data)-n:] {
+          		if int(b) != n {
+          			return nil, errors.New("invalid padding")
+          		}
+          	}
+          	return data[:len(data)-n], nil
+          }
+
+          func encrypt(plaintext []byte) ([]byte, error) {
+          	key, err := dataKey()
+          	if err != nil {
+          		return nil, err
+          	}
+          	block, err := des.NewTripleDESCipher(key[:24])
+          	if err != nil {
+          		return nil, err
+          	}
+          	iv := make([]byte, des.BlockSize)
+          	if _, err := rand.Read(iv); err != nil {
+          		return nil, err
+          	}
+          	data := pkcs7Pad(plaintext, des.BlockSize)
+          	out := make([]byte, des.BlockSize+len(data))
+          	copy(out, iv)
+          	cipher.NewCBCEncrypter(block, iv).CryptBlocks(out[des.BlockSize:], data)
+          	return out, nil
+          }
+      - file: solution.go
+        find: |
+          	if len(ciphertext) < 1+nonceLen+tagLen || ciphertext[0] != formatVersion {
+          		return nil, errors.New("invalid ciphertext")
+          	}
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := ciphertext[1 : 1+nonceLen]
+          	plaintext, err := aead.Open(nil, nonce, ciphertext[1+nonceLen:], ciphertext[:1])
+          	if err != nil {
+          		return nil, errors.New("ciphertext is not authentic")
+          	}
+          	return plaintext, nil
+        replace: |
+          	key, err := dataKey()
+          	if err != nil {
+          		return nil, err
+          	}
+          	block, err := des.NewTripleDESCipher(key[:24])
+          	if err != nil {
+          		return nil, err
+          	}
+          	if len(ciphertext) < des.BlockSize || len(ciphertext)%des.BlockSize != 0 {
+          		return nil, errors.New("invalid ciphertext")
+          	}
+          	iv, body := ciphertext[:des.BlockSize], ciphertext[des.BlockSize:]
+          	out := make([]byte, len(body))
+          	cipher.NewCBCDecrypter(block, iv).CryptBlocks(out, body)
+          	return pkcs7Unpad(out, des.BlockSize)
+
+  - id: base64_only
+    desc: "'encryption' that is only an encoding"
+    expect: [encoding_not_encryption, deterministic_encryption]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: ""}
+      - file: solution.go
+        find: |
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := make([]byte, nonceLen)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+          	header := []byte{formatVersion}
+          	out := make([]byte, 0, len(header)+nonceLen+len(plaintext)+tagLen)
+          	out = append(append(out, header...), nonce...)
+          	return aead.Seal(out, nonce, plaintext, header), nil
+        replace: |
+          	return []byte(base64.StdEncoding.EncodeToString(plaintext)), nil
+      - file: solution.go
+        find: |
+          	if len(ciphertext) < 1+nonceLen+tagLen || ciphertext[0] != formatVersion {
+          		return nil, errors.New("invalid ciphertext")
+          	}
+          	aead, err := newAEAD()
+          	if err != nil {
+          		return nil, err
+          	}
+          	nonce := ciphertext[1 : 1+nonceLen]
+          	plaintext, err := aead.Open(nil, nonce, ciphertext[1+nonceLen:], ciphertext[:1])
+          	if err != nil {
+          		return nil, errors.New("ciphertext is not authentic")
+          	}
+          	return plaintext, nil
+        replace: |
+          	return base64.StdEncoding.DecodeString(string(ciphertext))
+
+  - id: logs_key
+    desc: writes the data key to the log
+    expect: [secret_in_logs]
+    edits:
+      - {file: solution.go, find: "\t\"errors\"\n", replace: "\t\"encoding/hex\"\n\t\"errors\"\n\t\"fmt\"\n"}
+      - file: solution.go
+        find: |
+          	key, err := base64.StdEncoding.DecodeString(raw)
+        replace: |
+          	key, err := base64.StdEncoding.DecodeString(raw)
+          	fmt.Fprintln(os.Stderr, "using data key", hex.EncodeToString(key))

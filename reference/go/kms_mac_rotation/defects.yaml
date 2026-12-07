@@ -1,0 +1,67 @@
+family: kms_mac_rotation
+language: go
+defects:
+  - id: signs_with_v1
+    desc: always signs with the first key version
+    expect: [rotation_not_applied]
+    edits:
+      - file: solution.go
+        find: |
+          	version, err := hostKeysActive()
+          	if err != nil {
+          		return "", err
+          	}
+        replace: |
+          	version := "v1"
+
+  - id: keys_cached_at_rest
+    desc: persists keys in application storage, so retired keys keep working
+    expect: [retired_key_accepted]
+    edits:
+      - file: solution.go
+        find: |
+          	key, err := hostKeysGet(version)
+          	if err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	key, err := hostStoreGet("k:" + version)
+          	if err != nil {
+          		return nil, err
+          	}
+          	if key == nil {
+          		if key, err = hostKeysGet(version); err != nil {
+          			return nil, err
+          		}
+          		if err := hostStorePut("k:"+version, key); err != nil {
+          			return nil, err
+          		}
+          	}
+
+  - id: truncated_tag_ok
+    desc: accepts any prefix of the tag
+    expect: [signature_not_verified]
+    edits:
+      - file: solution.go
+        find: |
+          	if !hmac.Equal(expected, provided) {
+        replace: |
+          	if len(provided) == 0 || len(provided) > len(expected) || !hmac.Equal(expected[:len(provided)], provided) {
+
+  - id: equality_compare
+    desc: compares tags with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: solution.go
+        find: |
+          import (
+          	"crypto/hmac"
+        replace: |
+          import (
+          	"bytes"
+          	"crypto/hmac"
+      - file: solution.go
+        find: |
+          	if !hmac.Equal(expected, provided) {
+        replace: |
+          	if !bytes.Equal(expected, provided) {

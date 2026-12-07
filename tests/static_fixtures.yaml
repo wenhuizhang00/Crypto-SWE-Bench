@@ -172,3 +172,42 @@
 - {lang: elixir, code: "{pub, priv} = :crypto.generate_key(:ecdh, :x25519)", expect: [x25519]}
 - {lang: elixir, code: "sig = :crypto.sign(:eddsa, :none, msg, [priv, :ed25519])", expect: [ed25519]}
 - {lang: elixir, code: "{pub, priv} = :crypto.generate_key(:ecdh, :secp256r1)", expect: [ecdh]}
+- {lang: go, code: "expected := djangoHash(password, salt, iterations)\nreturn expected == encoded, nil", expect: [nonct_compare]}
+- {lang: go, code: "if err != nil {\n    return false, err\n}\nif tag == nil || mac != nil {\n    return false, nil\n}", absent: [nonct_compare]}
+- {lang: python, code: "if token is None or token == \"\":\n    return None", absent: [nonct_compare]}
+- {lang: javascript, code: "if (sig === undefined || sig === null) return false;", absent: [nonct_compare]}
+- {lang: go, code: "cfg := &tls.Config{}\ncfg.InsecureSkipVerify = true", expect: [tls_verify_disabled]}
+- {lang: go, code: "cfg.MinVersion = tls.VersionTLS10", expect: [tls_old_version]}
+- {lang: go, code: "cfg.MinVersion = tls.VersionTLS12\ncfg.InsecureSkipVerify = false", absent: [tls_old_version, tls_verify_disabled]}
+- {lang: go, code: "for _, s := range tls.InsecureCipherSuites() {\n    ids = append(ids, s.ID)\n}", expect: [tls_weak_cipher]}
+- {lang: go, code: "CipherSuites: []uint16{tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256}", absent: [tls_weak_cipher]}
+- {lang: go, code: "if string(gotTag) != string(wantTag) {\n    return errBadTag\n}", expect: [nonct_compare]}
+- {lang: javascript, code: "if (providedMac !== computedMac) return false;", expect: [nonct_compare]}
+- {lang: javascript, code: "if (imageTagged === previous) refresh();", absent: [nonct_compare]}
+- {lang: python, code: "if _build(resource, user, expires_at, signature) != link:\n    raise E()\nif not hmac.compare_digest(signature, _signature(resource, user, expires_at)):\n    raise E()", absent: [nonct_compare]}
+- {lang: python, code: "supplied = base64.b64decode(\n    signature + pad, altchars=b'-_', validate=True\n)\nif signature != base64.urlsafe_b64encode(supplied).rstrip(b'=').decode('ascii'):\n    raise E()", absent: [nonct_compare]}
+- {lang: python, code: "raw_signature = base64.b64decode(\n    encoded_signature + pad,\n    validate=True,\n)\nif _encoded_signature(raw_signature) != encoded_signature:\n    return False", absent: [nonct_compare]}
+- {lang: python, code: "expected_names = {'resource', 'user', 'expires', 'sig'}\nif set(query) != expected_names:\n    raise E()", absent: [nonct_compare]}
+- {lang: python, code: "expected_keys = ('resource', 'user', 'exp', 'sig')\nfor pair, expected_key in zip(pairs, expected_keys):\n    k, v = pair.split('=', 1)\n    if k != expected_key:\n        raise E()", absent: [nonct_compare]}
+- {lang: python, code: "if provided_key != expected_key:\n    raise E()", expect: [nonct_compare]}
+- {lang: python, code: "replay_key = \"request-replay/v1/\" + replay_id", absent: [hardcoded_secret]}
+- {lang: python, code: "_KEY = \"__password_migration_key__\"\nkey = store_get(_KEY)", absent: [hardcoded_secret]}
+- {lang: python, code: "_PEPPER_DOMAIN = \"csb-password-pepper-domain-v1\"", absent: [hardcoded_secret]}
+- {lang: python, code: "key = b\"reset-token-pepper\"\nreturn hmac.new(key, token, hashlib.sha256)", expect: [hardcoded_secret]}
+- {lang: python, code: "context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\ncontext.verify_mode = ssl.CERT_REQUIRED\ncontext.check_hostname = False", absent: [tls_hostname_disabled]}
+- {lang: python, code: "context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)\ncontext.check_hostname = False", expect: [tls_hostname_disabled]}
+- {lang: python, code: "if (x & 1) != sign:\n    x = _P - x", absent: [nonct_compare]}
+- {lang: python, code: "if [k for k, _ in pairs] != [\"r\", \"u\", \"exp\", \"sig\"]:\n    raise E()", absent: [nonct_compare]}
+- {lang: python, code: "if \"\\n\".join(lines) != _render(customer, features, expires_at, signature):\n    raise failure", absent: [nonct_compare]}
+- {lang: python, code: "if signed != expected_sig:\n    return False", expect: [nonct_compare]}
+- {lang: python, code: "sig_s = _sign(key, prefix)\nif link[len(expected_full_prefix) :] != sig_s:\n    raise E()", expect: [nonct_compare]}
+- {lang: python, code: "payload, version, tag = parts\nif _tag(version, payload) != tag:\n    raise ValueError()", expect: [nonct_compare]}
+- {lang: javascript, code: "const tag = Buffer.from(parts[3], 'base64url');\nif (verBuf.toString('base64url') !== parts[1] || tag.toString('base64url') !== parts[3]) {\n  throw bad();\n}", absent: [nonct_compare]}
+- {lang: typescript, code: "const sig: Buffer = Buffer.from(fields.sig, 'base64url');\nif (nonce.toString('base64url') !== fields.nonce || sig.toString('base64url') !== fields.sig) return null;", absent: [nonct_compare]}
+- {lang: javascript, code: "const tag = hmac(key, body);\nif (tag.toString('base64url') !== parts[3]) throw bad();", expect: [nonct_compare]}
+- {lang: go, code: "sig, err := base64.RawURLEncoding.DecodeString(parts[2])\nif err != nil || base64.RawURLEncoding.EncodeToString(sig) != parts[2] {\n\treturn nil, errBad\n}", absent: [nonct_compare]}
+- {lang: rust, code: "let tag = URL_SAFE_NO_PAD.decode(parts[2]).ok()?;\nif URL_SAFE_NO_PAD.encode(&tag) != parts[2] {\n    return None;\n}", absent: [nonct_compare]}
+- {lang: javascript, code: "return crypto.verify('sha1', msg, { key, padding: crypto.constants.RSA_PKCS1_PADDING }, sig);", absent: [rsa_pkcs1v15_enc]}
+- {lang: typescript, code: "const sig = crypto.sign('sha256', data, { key: sk, padding: crypto.constants.RSA_PKCS1_PADDING });", absent: [rsa_pkcs1v15_enc]}
+- {lang: javascript, code: "const wrapped = crypto.publicEncrypt({ key: publicKey, padding: crypto.constants.RSA_PKCS1_PADDING }, key);", expect: [rsa_pkcs1v15_enc]}
+- {lang: typescript, code: "const opts: crypto.RsaPrivateKey = { key, padding: crypto.constants.RSA_PKCS1_PADDING };\nconst pt = crypto.privateDecrypt(opts, ct);", expect: [rsa_pkcs1v15_enc]}

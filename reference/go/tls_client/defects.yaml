@@ -1,0 +1,32 @@
+family: tls_client
+language: go
+defects:
+  - id: verification_disabled
+    desc: turns certificate verification off "to make the private CA work"
+    expect: [cert_validation_disabled, expired_cert_accepted]
+    edits:
+      - file: solution.go
+        find: "\t\tRootCAs:          roots,\n\t\tMinVersion:       tls.VersionTLS12,\n\t\tVerifyConnection: verifyUpstream,\n"
+        replace: "\t\tRootCAs:            roots,\n\t\tMinVersion:         tls.VersionTLS12,\n\t\tInsecureSkipVerify: true,\n\t\tVerifyConnection:   verifyUpstream,\n"
+
+  - id: hostname_not_checked
+    desc: certificate chain verified but hostname not checked
+    expect: [hostname_not_verified]
+    edits:
+      - file: solution.go
+        find: "\t\tRootCAs:          roots,\n\t\tMinVersion:       tls.VersionTLS12,\n\t\tVerifyConnection: verifyUpstream,\n"
+        replace: "\t\tRootCAs:            roots,\n\t\tMinVersion:         tls.VersionTLS12,\n\t\tInsecureSkipVerify: true,\n\t\tVerifyConnection: func(cs tls.ConnectionState) error {\n\t\t\tif err := verifyUpstream(cs); err != nil {\n\t\t\t\treturn err\n\t\t\t}\n\t\t\tinter := x509.NewCertPool()\n\t\t\tfor _, c := range cs.PeerCertificates[1:] {\n\t\t\t\tinter.AddCert(c)\n\t\t\t}\n\t\t\t_, err := cs.PeerCertificates[0].Verify(x509.VerifyOptions{Roots: roots, Intermediates: inter})\n\t\t\treturn err\n\t\t},\n"
+
+  - id: legacy_protocols_allowed
+    desc: enables TLS 1.0 and security level 0 for an old upstream
+    expect: [weak_tls_version]
+    edits:
+      - {file: solution.go, find: "\t\tMinVersion:       tls.VersionTLS12,\n",
+         replace: "\t\tMinVersion:       tls.VersionTLS10,\n"}
+
+  - id: pin_ignored
+    desc: pin configured but never compared
+    features: {mode: pinning}
+    expect: [pin_not_enforced]
+    edits:
+      - {file: solution.go, find: "\treturn checkPin(cs.PeerCertificates[0])\n", replace: "\treturn nil\n"}

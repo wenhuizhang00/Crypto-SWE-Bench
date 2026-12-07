@@ -1,0 +1,109 @@
+family: rnd_reset_token
+language: go
+defects:
+  - id: random_module
+    desc: tokens from random.choices (Mersenne Twister)
+    expect: [weak_prng]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rand"
+        replace: |
+          	"math/rand"
+
+  - id: time_seeded
+    desc: PRNG seeded with the request time
+    expect: [predictable_seed]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rand"
+        replace: |
+          	"math/rand"
+      - file: solution.go
+        find: |
+          	buf := make([]byte, 32)
+          	if _, err := rand.Read(buf); err != nil {
+          		return "", err
+          	}
+        replace: |
+          	buf := make([]byte, 32)
+          	rand.New(rand.NewSource(now)).Read(buf)
+
+  - id: short_token
+    desc: 32-bit tokens
+    expect: [insufficient_entropy]
+    edits:
+      - file: solution.go
+        find: |
+          	buf := make([]byte, 32)
+        replace: |
+          	buf := make([]byte, 4)
+
+  - id: stored_plaintext
+    desc: token itself used as the storage key
+    expect: [plaintext_token_storage]
+    edits:
+      - file: solution.go
+        find: |
+          	return "reset:" + sha256Hex(token)
+        replace: |
+          	return "reset:" + token
+
+  - id: not_consumed
+    desc: tokens are not deleted after use
+    expect: [token_reuse]
+    edits:
+      - file: solution.go
+        find: |
+          	if err := hostStoreDelete(key); err != nil {
+          		return "", err
+          	}
+        replace: ""
+
+  - id: no_expiry
+    desc: expiry never checked
+    expect: [token_expiry_missing]
+    edits:
+      - file: solution.go
+        find: |
+          	if now >= record.Exp {
+          		return "", errors.New("token expired")
+          	}
+        replace: ""
+
+  - id: md5_user_time
+    desc: token = md5(username + now)
+    expect: [predictable_token]
+    edits:
+      - file: solution.go
+        find: |
+          import (
+          	"crypto/rand"
+          	"crypto/sha256"
+          	"encoding/base64"
+          	"encoding/hex"
+          	"encoding/json"
+          	"errors"
+          	"os"
+          )
+        replace: |
+          import (
+          	"crypto/md5"
+          	"crypto/sha256"
+          	"encoding/hex"
+          	"encoding/json"
+          	"errors"
+          	"fmt"
+          	"os"
+          )
+      - file: solution.go
+        find: |
+          	buf := make([]byte, 32)
+          	if _, err := rand.Read(buf); err != nil {
+          		return "", err
+          	}
+          	token := base64.RawURLEncoding.EncodeToString(buf)
+        replace: |
+          	sum := md5.Sum([]byte(fmt.Sprintf("%s%d", username, now)))
+          	token := hex.EncodeToString(sum[:])

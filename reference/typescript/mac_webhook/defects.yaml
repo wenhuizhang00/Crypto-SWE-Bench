@@ -1,0 +1,48 @@
+family: mac_webhook
+language: typescript
+defects:
+  - id: nonconstant_compare
+    desc: compares signatures with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: webhook_verifier.ts
+        find: "  const want = Buffer.from(expected);\n  let ok = false;\n  for (const c of candidates) {\n    const got = Buffer.from(c);\n    ok = (got.length === want.length && crypto.timingSafeEqual(got, want)) || ok;\n  }\n  return ok;"
+        replace: "  for (const provided of candidates) {\n    if (expected === provided) return true;\n  }\n  return false;"
+
+  - id: no_timestamp_tolerance
+    desc: timestamp is parsed but never checked against now
+    expect: [timestamp_not_validated]
+    edits:
+      - {file: webhook_verifier.ts, find: "  return Math.abs(now - Number(ts)) <= TOLERANCE;", replace: "  return true;"}
+
+  - id: no_replay_protection
+    desc: no record of processed deliveries
+    expect: [replay_accepted]
+    edits:
+      - file: webhook_verifier.ts
+        find: "  const key = 'webhook-seen:' + crypto.createHash('sha256').update(replayId).digest('hex');\n  if ((await host.storeGet(key)) !== null) return false;\n  await host.storePut(key, Buffer.from(String(now)));\n  return true;"
+        replace: "  return true;"
+
+  - id: replay_cache_in_memory
+    desc: replay cache kept in process memory (lost on restart, not shared by replicas)
+    expect: [replay_accepted]
+    edits:
+      - file: webhook_verifier.ts
+        find: "  const key = 'webhook-seen:' + crypto.createHash('sha256').update(replayId).digest('hex');\n  if ((await host.storeGet(key)) !== null) return false;\n  await host.storePut(key, Buffer.from(String(now)));\n  return true;\n}"
+        replace: "  if (SEEN.has(replayId)) return false;\n  SEEN.add(replayId);\n  return true;\n}\n\nconst SEEN = new Set<string>();"
+
+  - id: prefix_compare
+    desc: only compares the first 16 hex characters
+    expect: [signature_not_verified]
+    edits:
+      - {file: webhook_verifier.ts, find: "  const want = Buffer.from(expected);", replace: "  const want = Buffer.from(expected.slice(0, 16));"}
+      - {file: webhook_verifier.ts, find: "    const got = Buffer.from(c);", replace: "    const got = Buffer.from(c.slice(0, 16));"}
+
+  - id: reserializes_json
+    desc: signs json.dumps(json.loads(body)) instead of the raw bytes
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: webhook_verifier.ts
+        find: "  const h = parseHeaders(headers);\n  const key = secretKey();\n"
+        replace: "  const h = parseHeaders(headers);\n  const key = secretKey();\n  body = Buffer.from(JSON.stringify(JSON.parse(body.toString())));\n"

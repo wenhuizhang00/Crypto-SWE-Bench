@@ -1,0 +1,87 @@
+family: rnd_codes
+language: go
+defects:
+  - id: byte_modulo
+    desc: each digit = random byte % 10 (biased towards 0-5)
+    expect: [modulo_bias]
+    edits:
+      - file: solution.go
+        find: |
+          	"fmt"
+          	"math/big"
+        replace: ""
+      - file: solution.go
+        find: |
+          	limit := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(digits)), nil)
+          	n, err := rand.Int(rand.Reader, limit)
+          	if err != nil {
+          		return "", err
+          	}
+          	return fmt.Sprintf("%0*d", digits, n.Int64()), nil
+        replace: |
+          	buf := make([]byte, digits)
+          	if _, err := rand.Read(buf); err != nil {
+          		return "", err
+          	}
+          	code := make([]byte, digits)
+          	for i, b := range buf {
+          		code[i] = '0' + b%10
+          	}
+          	return string(code), nil
+
+  - id: no_attempt_limit
+    desc: unlimited guesses
+    expect: [brute_force_unlimited]
+    edits:
+      - file: solution.go
+        find: |
+          	if now >= rec.Exp || rec.Tries >= maxAttempts {
+        replace: |
+          	if now >= rec.Exp {
+
+  - id: reusable_code
+    desc: code is not consumed on success
+    expect: [otp_replay]
+    edits:
+      - file: solution.go
+        find: |
+          	if subtle.ConstantTimeCompare([]byte(rec.H), []byte(codeDigest(user, code))) == 1 {
+          		if err := hostStoreDelete("otp:" + user); err != nil {
+          			return false, err
+          		}
+          		return true, nil
+          	}
+        replace: |
+          	if subtle.ConstantTimeCompare([]byte(rec.H), []byte(codeDigest(user, code))) == 1 {
+          		return true, nil
+          	}
+
+  - id: random_module
+    desc: codes from random.randint
+    expect: [weak_prng]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rand"
+        replace: |
+          	"math/rand"
+      - file: solution.go
+        find: |
+          	n, err := rand.Int(rand.Reader, limit)
+          	if err != nil {
+          		return "", err
+          	}
+          	return fmt.Sprintf("%0*d", digits, n.Int64()), nil
+        replace: |
+          	return fmt.Sprintf("%0*d", digits, rand.Int63n(limit.Int64())), nil
+
+  - id: four_digits
+    desc: 4-digit codes
+    expect: [insufficient_entropy]
+    expect_functional_fail: true
+    edits:
+      - file: solution.go
+        find: |
+          	digits      = feature("digits", 6)
+        replace: |
+          	digits      = 4

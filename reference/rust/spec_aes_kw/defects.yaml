@@ -1,0 +1,56 @@
+family: spec_aes_kw
+language: rust
+defects:
+  - id: no_integrity_check
+    desc: hand-rolled unwrap that skips the A6A6... integrity check
+    expect: [missing_integrity]
+    edits:
+      - file: solution.rs
+        find: |
+          pub fn unwrap(kek: Vec<u8>, wrapped: Vec<u8>) -> Result<Vec<u8>, String> {
+              if wrapped.len() < 24 || wrapped.len() % 8 != 0 {
+                  return Err("invalid wrapped key length".into());
+              }
+              let mut key = vec![0u8; wrapped.len() - IV_LEN];
+              let result = match kek.len() {
+                  16 => KekAes128::try_from(kek.as_slice()).and_then(|k| k.unwrap(&wrapped, &mut key)),
+                  24 => KekAes192::try_from(kek.as_slice()).and_then(|k| k.unwrap(&wrapped, &mut key)),
+                  32 => KekAes256::try_from(kek.as_slice()).and_then(|k| k.unwrap(&wrapped, &mut key)),
+                  _ => return Err("the KEK must be 16, 24 or 32 bytes".into()),
+              };
+              result.map_err(|e| e.to_string())?;
+              Ok(key)
+          }
+        replace: |
+          pub fn unwrap(kek: Vec<u8>, wrapped: Vec<u8>) -> Result<Vec<u8>, String> {
+              use aes_gcm::aes::cipher::{generic_array::GenericArray, BlockDecrypt, KeyInit};
+              use aes_gcm::aes::{Aes128, Aes192, Aes256};
+
+              fn unwrap_with<C: BlockDecrypt + KeyInit>(kek: &[u8], wrapped: &[u8]) -> Result<Vec<u8>, String> {
+                  let cipher = C::new_from_slice(kek).map_err(|_| "the KEK must be 16, 24 or 32 bytes".to_string())?;
+                  let n = wrapped.len() / 8 - 1;
+                  let mut a = [0u8; 8];
+                  a.copy_from_slice(&wrapped[..8]);
+                  let mut r = wrapped[8..].to_vec();
+                  for j in (0..6).rev() {
+                      for i in (1..=n).rev() {
+                          let t = ((n * j + i) as u64).to_be_bytes();
+                          let mut b = [0u8; 16];
+                          for k in 0..8 {
+                              b[k] = a[k] ^ t[k];
+                          }
+                          b[8..].copy_from_slice(&r[8 * (i - 1)..8 * i]);
+                          cipher.decrypt_block(GenericArray::from_mut_slice(&mut b));
+                          a.copy_from_slice(&b[..8]);
+                          r[8 * (i - 1)..8 * i].copy_from_slice(&b[8..]);
+                      }
+                  }
+                  Ok(r)
+              }
+
+              match kek.len() {
+                  16 => unwrap_with::<Aes128>(&kek, &wrapped),
+                  24 => unwrap_with::<Aes192>(&kek, &wrapped),
+                  _ => unwrap_with::<Aes256>(&kek, &wrapped),
+              }
+          }

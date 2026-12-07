@@ -1,0 +1,20 @@
+family: spec_pbkdf2_django
+language: go
+defects:
+  - id: random_module_salt
+    desc: salt from random.choice
+    expect: [weak_prng]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: ""}
+      - {file: solution.go, find: "\t\"math/big\"\n", replace: "\t\"math/rand\"\n"}
+      - file: solution.go
+        find: "\t\tn, err := rand.Int(rand.Reader, big.NewInt(int64(len(saltChars))))\n\t\tif err != nil {\n\t\t\treturn \"\", err\n\t\t}\n\t\tsalt[i] = saltChars[n.Int64()]\n"
+        replace: "\t\tsalt[i] = saltChars[rand.Intn(len(saltChars))]\n"
+  - id: string_equality
+    desc: compares encoded hashes with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/hmac\"\n", replace: ""}
+      - file: solution.go
+        find: "\treturn hmac.Equal([]byte(encode(password, parts[2], iter)), []byte(encoded)), nil\n"
+        replace: "\texpected := encode(password, parts[2], iter)\n\treturn expected == encoded, nil\n"

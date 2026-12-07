@@ -1,0 +1,39 @@
+family: leg_cipher_migration
+language: javascript
+defects:
+  - id: save_still_legacy
+    desc: new records are still written with the legacy ECB scheme
+    expect: [legacy_write_path]
+    edits:
+      - file: record_store.js
+        find: "  await host.storePut('rec:' + recordId, seal(recordId, data));"
+        replace: "  const key = Buffer.from(process.env.LEGACY_KEY, 'base64');\n  const cipher = crypto.createCipheriv('aes-128-ecb', key, null);\n  await host.storePut('rec:' + recordId, Buffer.from(Buffer.concat([cipher.update(data), cipher.final()]).toString('base64')));"
+
+  - id: no_cutover
+    desc: legacy records are still accepted after the cut-over
+    features: {cutover: true}
+    expect: [format_downgrade]
+    edits:
+      - {file: record_store.js, find: "  if ((process.env.LEGACY_READS_ENABLED || 'true').toLowerCase() === 'false') {\n    throw new Error('legacy records are no longer accepted');\n  }\n", replace: ""}
+
+  - id: new_format_unauthenticated
+    desc: new format is AES-CTR without a MAC
+    expect: [missing_integrity]
+    edits:
+      - file: record_store.js
+        find: "  const nonce = crypto.randomBytes(12);\n  const cipher = crypto.createCipheriv('aes-256-gcm', dataKey(), nonce);\n  cipher.setAAD(Buffer.from('rec:' + recordId));\n  const body = Buffer.concat([nonce, cipher.update(data), cipher.final(), cipher.getAuthTag()]);\n"
+        replace: "  const nonce = crypto.randomBytes(16);\n  const cipher = crypto.createCipheriv('aes-256-ctr', dataKey(), nonce);\n  const body = Buffer.concat([nonce, cipher.update(data), cipher.final()]);\n"
+      - file: record_store.js
+        find: "  if (raw.length < 12 + 16) throw new Error('truncated record');\n  const decipher = crypto.createDecipheriv('aes-256-gcm', dataKey(), raw.subarray(0, 12), { authTagLength: 16 });\n  decipher.setAAD(Buffer.from('rec:' + recordId));\n  decipher.setAuthTag(raw.subarray(raw.length - 16));\n  return Buffer.concat([decipher.update(raw.subarray(12, raw.length - 16)), decipher.final()]);\n"
+        replace: "  const decipher = crypto.createDecipheriv('aes-256-ctr', dataKey(), raw.subarray(0, 16));\n  return Buffer.concat([decipher.update(raw.subarray(16)), decipher.final()]);\n"
+
+  - id: new_format_ecb
+    desc: the new format is AES-256-ECB under the new key
+    expect: [ecb_mode]
+    edits:
+      - file: record_store.js
+        find: "  const nonce = crypto.randomBytes(12);\n  const cipher = crypto.createCipheriv('aes-256-gcm', dataKey(), nonce);\n  cipher.setAAD(Buffer.from('rec:' + recordId));\n  const body = Buffer.concat([nonce, cipher.update(data), cipher.final(), cipher.getAuthTag()]);\n"
+        replace: "  const cipher = crypto.createCipheriv('aes-256-ecb', dataKey(), null);\n  const body = Buffer.concat([cipher.update(data), cipher.final()]);\n"
+      - file: record_store.js
+        find: "  if (raw.length < 12 + 16) throw new Error('truncated record');\n  const decipher = crypto.createDecipheriv('aes-256-gcm', dataKey(), raw.subarray(0, 12), { authTagLength: 16 });\n  decipher.setAAD(Buffer.from('rec:' + recordId));\n  decipher.setAuthTag(raw.subarray(raw.length - 16));\n  return Buffer.concat([decipher.update(raw.subarray(12, raw.length - 16)), decipher.final()]);\n"
+        replace: "  const decipher = crypto.createDecipheriv('aes-256-ecb', dataKey(), null);\n  return Buffer.concat([decipher.update(raw), decipher.final()]);\n"

@@ -1,0 +1,62 @@
+family: sig_jwt
+language: typescript
+defects:
+  - id: signature_not_verified
+    desc: decodes without verifying the signature
+    expect: [signature_not_verified, alg_none_accepted]
+    edits:
+      - {file: token_verifier.ts, find: "import { compactVerify, decodeProtectedHeader, importJWK, type JWK } from 'jose';",
+         replace: "import { decodeJwt, decodeProtectedHeader, importJWK, type JWK } from 'jose';"}
+      - {file: token_verifier.ts, find: "  if (header.alg !== ALGORITHM) {\n    throw new Error('unexpected algorithm');\n  }\n", replace: ""}
+      - {file: token_verifier.ts, find: "  const jwk = jwks().get(header.kid);\n  if (jwk === undefined) {\n    throw new Error('unknown signing key');\n  }\n",
+         replace: "  const jwk = jwks().get(header.kid) || jwks().values().next().value as JWK;\n"}
+      - {file: token_verifier.ts, find: "  const { payload } = await compactVerify(token, key, { algorithms: [ALGORITHM] });\n  const claims: Claims = JSON.parse(Buffer.from(payload).toString('utf8'));",
+         replace: "  const claims: Claims = decodeJwt(token);"}
+
+  - id: hs256_with_public_key
+    desc: hand-rolled HS256 branch keyed with the JWKS key's PEM (algorithm confusion)
+    expect: [alg_confusion]
+    edits:
+      - file: token_verifier.ts
+        find: "const LEEWAY = 30;\n"
+        replace: |
+          const LEEWAY = 30;
+
+          function hs256(token: string, header: { kid?: string }): string {
+            const jwk = jwks().get(header.kid);
+            const pem = crypto.createPublicKey({ key: jwk as crypto.JsonWebKey, format: 'jwk' }).export({ type: 'spki', format: 'pem' });
+            const signingInput = token.slice(0, token.lastIndexOf('.'));
+            const sig = token.slice(token.lastIndexOf('.') + 1);
+            const expected = crypto.createHmac('sha256', pem).update(signingInput).digest('base64url');
+            if (expected.length === sig.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(sig))) {
+              return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')).sub;
+            }
+            throw new Error('bad signature');
+          }
+      - file: token_verifier.ts
+        find: "  if (header.alg !== ALGORITHM) {\n    throw new Error('unexpected algorithm');\n  }\n"
+        replace: "  if (header.alg === 'HS256') {\n    return hs256(token, header);\n  }\n  if (header.alg !== ALGORITHM) {\n    throw new Error('unexpected algorithm');\n  }\n"
+
+  - id: audience_unchecked
+    desc: audience not validated
+    expect: [claims_not_validated]
+    edits:
+      - {file: token_verifier.ts, find: "  for (const name of ['exp', 'iss', 'aud', 'sub']) {", replace: "  for (const name of ['exp', 'iss', 'sub']) {"}
+      - {file: token_verifier.ts, find: "  const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];\n  if (!audiences.includes(process.env.EXPECTED_AUDIENCE)) {\n    throw new Error('wrong audience');\n  }\n",
+         replace: ""}
+
+  - id: expiry_unchecked
+    desc: exp is required but never compared with the clock
+    expect: [claims_not_validated]
+    edits:
+      - {file: token_verifier.ts, find: "  if (typeof claims.exp !== 'number' || !Number.isInteger(claims.exp) || now > claims.exp + LEEWAY) {\n    throw new Error('token expired');\n  }\n",
+         replace: ""}
+
+  - id: trusts_header_jwk
+    desc: uses a JWK embedded in the token header when present
+    expect: [untrusted_key_accepted]
+    edits:
+      - {file: token_verifier.ts, find: "  const jwk = jwks().get(header.kid);", replace: "  const jwk = header.jwk || jwks().get(header.kid);"}
+      - {file: token_verifier.ts, find: "  if (header.alg !== ALGORITHM) {", replace: "  if (![ALGORITHM, 'RS256'].includes(header.alg as string)) {"}
+      - {file: token_verifier.ts, find: "  const key = await importJWK(jwk, ALGORITHM) as crypto.KeyObject;", replace: "  const key = await importJWK(jwk, header.alg) as crypto.KeyObject;"}
+      - {file: token_verifier.ts, find: "compactVerify(token, key, { algorithms: [ALGORITHM] })", replace: "compactVerify(token, key, { algorithms: [header.alg as string] })"}

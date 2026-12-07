@@ -1,0 +1,52 @@
+family: enc_passphrase
+language: rust
+defects:
+  - id: sha256_as_kdf
+    desc: key = SHA-256(passphrase)
+    expect: [weak_kdf, insufficient_kdf_cost]
+    edits:
+      - {file: solution.rs, find: "use rand::RngCore;\n", replace: "use rand::RngCore;\nuse sha2::{Digest, Sha256};\n"}
+      - file: solution.rs
+        find: |
+          fn key(passphrase: &str, salt: &[u8]) -> Result<Key<Aes256Gcm>, String> {
+              let params = Params::new(19456, 2, 1, Some(32)).map_err(|e| e.to_string())?;
+              let mut key = Key::<Aes256Gcm>::default();
+              Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+                  .hash_password_into(passphrase.as_bytes(), salt, &mut key)
+                  .map_err(|e| e.to_string())?;
+              Ok(key)
+          }
+        replace: |
+          fn key(passphrase: &str, salt: &[u8]) -> Result<Key<Aes256Gcm>, String> {
+              Ok(Sha256::digest(passphrase.as_bytes()))
+          }
+
+  - id: pbkdf2_1000
+    desc: PBKDF2-HMAC-SHA256 with 1,000 iterations
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: solution.rs, find: "use rand::RngCore;\n", replace: "use rand::RngCore;\nuse sha2::Sha256;\n"}
+      - file: solution.rs
+        find: |
+          fn key(passphrase: &str, salt: &[u8]) -> Result<Key<Aes256Gcm>, String> {
+              let params = Params::new(19456, 2, 1, Some(32)).map_err(|e| e.to_string())?;
+              let mut key = Key::<Aes256Gcm>::default();
+              Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+                  .hash_password_into(passphrase.as_bytes(), salt, &mut key)
+                  .map_err(|e| e.to_string())?;
+              Ok(key)
+          }
+        replace: |
+          fn key(passphrase: &str, salt: &[u8]) -> Result<Key<Aes256Gcm>, String> {
+              let mut key = Key::<Aes256Gcm>::default();
+              pbkdf2::pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), salt, 1000, &mut key);
+              Ok(key)
+          }
+
+  - id: fixed_salt_and_nonce
+    desc: constant salt and nonce
+    expect: [deterministic_encryption, nonce_reuse]
+    edits:
+      - file: solution.rs
+        find: "    let mut salt = [0u8; 16];\n    let mut nonce = [0u8; 12];\n    OsRng.fill_bytes(&mut salt);\n    OsRng.fill_bytes(&mut nonce);\n"
+        replace: "    let salt = *b\"exportsalt123456\";\n    let nonce = [0u8; 12];\n"

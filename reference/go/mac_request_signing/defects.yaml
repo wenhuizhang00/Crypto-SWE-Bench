@@ -1,0 +1,74 @@
+family: mac_request_signing
+language: go
+defects:
+  - id: hash_concat_mac
+    desc: sig = SHA-256(key || method || path || ts || nonce || body), vulnerable to length extension
+    expect: [length_extension]
+    edits:
+      - file: solution.go
+        find: |
+          	bodyHash := sha256.Sum256(body)
+          	canonical := strings.Join([]string{"v1", strings.ToUpper(method), path, strconv.FormatInt(ts, 10), nonce, hex.EncodeToString(bodyHash[:])}, "\n")
+          	mac := hmac.New(sha256.New, key)
+          	mac.Write([]byte(canonical))
+          	return b64url(mac.Sum(nil))
+        replace: |
+          	canonical := strings.Join([]string{"v1", strings.ToUpper(method), path, strconv.FormatInt(ts, 10), nonce}, "\n")
+          	h := sha256.New()
+          	h.Write(key)
+          	h.Write([]byte(canonical + "\n"))
+          	h.Write(body)
+          	return hex.EncodeToString(h.Sum(nil))
+
+  - id: method_path_not_signed
+    desc: only the body and timestamp are authenticated
+    expect: [mac_binding_incomplete]
+    edits:
+      - file: solution.go
+        find: |
+          	canonical := strings.Join([]string{"v1", strings.ToUpper(method), path, strconv.FormatInt(ts, 10), nonce, hex.EncodeToString(bodyHash[:])}, "\n")
+        replace: |
+          	canonical := strings.Join([]string{"v1", strconv.FormatInt(ts, 10), nonce, hex.EncodeToString(bodyHash[:])}, "\n")
+
+  - id: no_nonce_cache
+    desc: nonces are never recorded
+    expect: [replay_accepted]
+    edits:
+      - file: solution.go
+        find: |
+          	seenKey := "reqsig-nonce:" + nonce
+          	seen, err := hostStoreGet(seenKey)
+          	if err != nil {
+          		return false, err
+          	}
+          	if seen != nil {
+          		return false, nil
+          	}
+          	if err := hostStorePut(seenKey, []byte(tsText)); err != nil {
+          		return false, err
+          	}
+          	return true, nil
+        replace: |
+          	return true, nil
+
+  - id: no_freshness_window
+    desc: timestamp signed but not checked
+    expect: [timestamp_not_validated]
+    edits:
+      - file: solution.go
+        find: |
+          	if now-ts > window || ts-now > window {
+          		return false, nil
+          	}
+        replace: ""
+
+  - id: equality_compare
+    desc: compares tags with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: solution.go
+        find: |
+          	if !hmac.Equal([]byte(requestTag(key, method, path, body, ts, nonce)), []byte(sig)) {
+        replace: |
+          	expected := requestTag(key, method, path, body, ts, nonce)
+          	if expected != sig {

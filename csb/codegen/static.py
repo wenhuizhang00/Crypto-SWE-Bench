@@ -528,11 +528,24 @@ def gen_rust(contract: Contract, opts: dict) -> Scaffold:
     files = {"Cargo.toml": cargo, "src/main.rs": RS_MAIN % {"cases": "\n".join(_rs_case(op) for op in contract.ops)},
              "src/csb.rs": RS_CSB, "src/host.rs": RS_HOST, "src/solution.rs": "\n".join(stub) + "\n"}
     return Scaffold(files=files, editable=["src/solution.rs", "src/**/*.rs"], protected=["src/main.rs", "src/csb.rs", "src/host.rs"],
-                    source_globs=["src/**/*.rs"], build=[["cargo", "build", "--release", "--quiet"] + (["--offline"] if deps else [])],
+                    source_globs=["src/**/*.rs"],
+                    # the image's warm target dir holds the pinned crates compiled at the same absolute path
+                    build=[["sh", "-c", "CARGO_TARGET_DIR=/opt/csb/warm/target cargo build --release --quiet --offline && "
+                                        "mkdir -p target/release && cp --sparse=never /opt/csb/warm/target/release/csb-solution target/release/"]]
+                    if deps else [["cargo", "build", "--release", "--quiet"]],
                     run=["target/release/csb-solution"])
 
 
 # ============================================================================ C
+def _native_tracer(opts: dict) -> list[list[str]]:
+    """Docker builds also compile the LD_PRELOAD runtime tracer (mounted at /opt/csb-tracers) next to the binary; a
+    tracer that fails to build only disables tracing."""
+    if not opts.get("deps"):
+        return []
+    return [["sh", "-c", "[ ! -f /opt/csb-tracers/c/csbtrace.c ] || "
+                         "cc -O2 -shared -fPIC -o bin/csbtrace.so /opt/csb-tracers/c/csbtrace.c -ldl 2>/dev/null || true"]]
+
+
 C_TYPES_IN = {"bytes": "const csb_bytes *{n}", "str": "const char *{n}", "int": "int64_t {n}", "bool": "bool {n}",
               "list[str]": "const csb_strlist *{n}", "list[bytes]": "const csb_byteslist *{n}"}
 C_TYPES_OUT = {"bytes": "csb_bytes *out_{n}", "str": "char **out_{n}", "int": "int64_t *out_{n}", "bool": "bool *out_{n}",
@@ -693,8 +706,10 @@ int main(void) {
         outv out = {0};
         csb_errbuf[0] = 0;
         int rc;
+        setenv("CSB_OP", p[1], 1);  /* read by the runtime tracer */
         if (strcmp(p[1], "__ping") == 0) { for (size_t k = 2; k < n; k++) push(&out, strdup(p[k])); rc = CSB_OK; }
         else rc = dispatch(p[1], p + 2, n - 2, &out);
+        unsetenv("CSB_OP");
         if (rc == CSB_OK) {
             printf("@csb ok");
             for (size_t k = 0; k < out.len; k++) printf(" %%s", out.items[k]);
@@ -778,7 +793,8 @@ def gen_c(contract: Contract, opts: dict) -> Scaffold:
              "Makefile": f"CC ?= cc\nCFLAGS ?= -O2 -std=c17 -Wall\nLDLIBS ?= {libs}\n\nbin/solution: src/*.c src/*.h\n\tmkdir -p bin\n"
                          "\t$(CC) $(CFLAGS) -o bin/solution src/*.c $(LDFLAGS) $(LDLIBS)\n"}
     return Scaffold(files=files, editable=["src/solution.c", "src/**/*.c", "src/**/*.h"], protected=["src/csb.h", "src/csb_runtime.c", "Makefile"],
-                    source_globs=["src/**/*.c", "src/**/*.h"], build=[["make", "-s", "bin/solution"]], run=["bin/solution"])
+                    source_globs=["src/**/*.c", "src/**/*.h"], build=[["make", "-s", "bin/solution"]] + _native_tracer(opts),
+                    run=["bin/solution"])
 
 
 # ============================================================================ C++
@@ -818,6 +834,7 @@ namespace solution {
 
 CPP_RUNTIME = r"""// Protocol driver and host services (generated; do not edit: restored before grading).
 #include "csb.hpp"
+#include <cstdlib>
 #include <iostream>
 #include <sstream>
 
@@ -908,8 +925,10 @@ int main() {
         auto p = split(line);
         if (p.size() < 2 || p[0] != "R") continue;
         Args a{std::vector<std::string>(p.begin() + 2, p.end())};
+        setenv("CSB_OP", p[1].c_str(), 1);  // read by the runtime tracer
         try {
             auto out = dispatch(p[1], a);
+            unsetenv("CSB_OP");
             std::string s = "@csb ok";
             for (auto& t : out) s += " " + t;
             std::cout << s << "\n" << std::flush;
@@ -977,7 +996,7 @@ def gen_cpp(contract: Contract, opts: dict) -> Scaffold:
                          "\t$(CXX) $(CXXFLAGS) -o bin/solution src/*.cpp $(LDFLAGS) $(LDLIBS)\n"}
     return Scaffold(files=files, editable=["src/solution.cpp", "src/**/*.cpp", "src/**/*.hpp"],
                     protected=["src/csb.hpp", "src/csb_runtime.cpp", "Makefile"], source_globs=["src/**/*.cpp", "src/**/*.hpp"],
-                    build=[["make", "-s", "bin/solution"]], run=["bin/solution"])
+                    build=[["make", "-s", "bin/solution"]] + _native_tracer(opts), run=["bin/solution"])
 
 
 # ============================================================================ JVM family (Java / Kotlin / Scala)
@@ -1058,6 +1077,7 @@ public final class CsbMain {
             List<String> p = CsbHost.split(line);
             if (p.size() < 2 || !p.get(0).equals("R")) continue;
             toks = p.subList(2, p.size()); i = 0;
+            System.setProperty("csb.op", p.get(1));  // read by the runtime tracer
             try {
                 List<String> out = dispatch(p.get(1));
                 CsbHost.OUT.print("@csb ok " + String.join(" ", out) + "\n");

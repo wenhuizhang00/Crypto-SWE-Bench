@@ -19,7 +19,7 @@ def load(path: str | None = None) -> list[dict]:
 
 
 def load_track(track: str = "core") -> list[dict]:
-    """Tasks of one track: the 500-task core catalog or the PQC preview catalog."""
+    """Tasks of one track: the 500-task core catalog or the post-quantum track."""
     if track == "core":
         return load()
     if track == "pqc-preview":

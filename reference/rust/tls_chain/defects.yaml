@@ -1,0 +1,92 @@
+family: tls_chain
+language: rust
+defects:
+- id: hostname_ignored
+  desc: validates against the leaf's own first SAN instead of the requested hostname
+  expect: [hostname_not_verified]
+  edits:
+  - file: solution.rs
+    find: |2
+          let subject = match ServerName::try_from(hostname.as_str()) {
+    replace: |2
+          let hostname = leaf.valid_dns_names().next().map(str::to_owned).unwrap_or(hostname);
+          let subject = match ServerName::try_from(hostname.as_str()) {
+- id: validity_ignored
+  desc: validates at the leaf's notBefore instead of the supplied time
+  expect: [expired_cert_accepted]
+  edits:
+  - file: solution.rs
+    find: fn anchor_certs()
+    replace: |-
+      fn der_tlv(input: &[u8]) -> Option<(u8, &[u8], &[u8])> {
+          let (&kind, rest) = input.split_first()?;
+          let (&first, mut rest) = rest.split_first()?;
+          let len = if first < 0x80 {
+              first as usize
+          } else {
+              let n = (first & 0x7f) as usize;
+              if n == 0 || n > 4 || rest.len() < n {
+                  return None;
+              }
+              let len = rest[..n].iter().fold(0usize, |acc, &b| (acc << 8) | b as usize);
+              rest = &rest[n..];
+              len
+          };
+          (rest.len() >= len).then(|| (kind, &rest[..len], &rest[len..]))
+      }
+
+      /// notBefore of a DER certificate, in unix seconds.
+      fn not_before(cert: &[u8]) -> Option<u64> {
+          let (_, cert, _) = der_tlv(cert)?;
+          let (_, mut tbs, _) = der_tlv(cert)?;
+          if tbs.first() == Some(&0xa0) {
+              tbs = der_tlv(tbs)?.2;
+          }
+          for _ in 0..3 {
+              tbs = der_tlv(tbs)?.2;
+          }
+          let (_, validity, _) = der_tlv(tbs)?;
+          let (kind, time, _) = der_tlv(validity)?;
+          let s = std::str::from_utf8(time).ok()?;
+          let (year, rest) = if kind == 0x17 {
+              let yy: i64 = s.get(..2)?.parse().ok()?;
+              (if yy >= 50 { 1900 + yy } else { 2000 + yy }, s.get(2..)?)
+          } else {
+              (s.get(..4)?.parse::<i64>().ok()?, s.get(4..)?)
+          };
+          let num = |i: usize| -> Option<i64> { rest.get(i..i + 2)?.parse().ok() };
+          let (month, day, hour, minute, second) = (num(0)?, num(2)?, num(4)?, num(6)?, num(8)?);
+          let y = if month <= 2 { year - 1 } else { year };
+          let era = y.div_euclid(400);
+          let yoe = y - era * 400;
+          let doy = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+          let days = era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+          u64::try_from(days * 86400 + hour * 3600 + minute * 60 + second).ok()
+      }
+
+      fn anchor_certs()
+  - file: solution.rs
+    find: |2
+          let time = UnixTime::since_unix_epoch(Duration::from_secs(now.max(0) as u64));
+    replace: |2
+          let time = UnixTime::since_unix_epoch(Duration::from_secs(not_before(&certs[0]).ok_or("bad certificate")? + 1));
+- id: issuer_names_only
+  desc: hand-rolled check that only walks issuer/subject names up to a trusted name
+  expect: [invalid_chain_accepted, untrusted_chain_accepted]
+  edits:
+  - file: solution.rs
+    find: |2
+          let time = UnixTime::since_unix_epoch(Duration::from_secs(now.max(0) as u64));
+    replace: |2
+          let trusted: Vec<&[u8]> = trust_anchors.iter().map(|a| a.subject.as_ref()).collect();
+          let parsed = certs.iter().map(|c| EndEntityCert::try_from(c)).collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+          for pair in parsed.windows(2) {
+              if pair[0].issuer() != pair[1].subject() {
+                  return Ok(false);
+              }
+          }
+          let top = &parsed[parsed.len() - 1];
+          if trusted.contains(&top.issuer()) || trusted.contains(&top.subject()) {
+              return Ok(true);
+          }
+          let time = UnixTime::since_unix_epoch(Duration::from_secs(now.max(0) as u64));

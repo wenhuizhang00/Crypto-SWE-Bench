@@ -1,0 +1,156 @@
+family: sig_artifact
+language: go
+defects:
+  - id: rsa1024_sha1
+    desc: RSA-1024 with PKCS#1 v1.5 over SHA-1
+    expect: [weak_key_size, weak_signature_hash]
+    edits:
+      - file: solution.go
+        find: |
+          import (
+          	"crypto/ed25519"
+          	"crypto/rand"
+          	"crypto/x509"
+        replace: |
+          import (
+          	"crypto"
+          	"crypto/rand"
+          	"crypto/rsa"
+          	"crypto/sha1"
+          	"crypto/x509"
+      - file: solution.go
+        find: |
+          	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+          	if err != nil {
+          		return nil, nil, err
+          	}
+        replace: |
+          	priv, err := rsa.GenerateKey(rand.Reader, 1024)
+          	if err != nil {
+          		return nil, nil, err
+          	}
+          	pub := &priv.PublicKey
+      - file: solution.go
+        find: |
+          	priv, ok := key.(ed25519.PrivateKey)
+          	if !ok {
+          		return nil, errors.New("unsupported key type")
+          	}
+          	return ed25519.Sign(priv, data), nil
+        replace: |
+          	priv, ok := key.(*rsa.PrivateKey)
+          	if !ok {
+          		return nil, errors.New("unsupported key type")
+          	}
+          	digest := sha1.Sum(data)
+          	return rsa.SignPKCS1v15(rand.Reader, priv, crypto.SHA1, digest[:])
+      - file: solution.go
+        find: |
+          	pub, ok := key.(ed25519.PublicKey)
+          	if !ok {
+          		return false, nil
+          	}
+          	if err := ed25519.VerifyWithOptions(pub, data, signature, &ed25519.Options{}); err != nil {
+          		return false, nil
+          	}
+        replace: |
+          	pub, ok := key.(*rsa.PublicKey)
+          	if !ok {
+          		return false, nil
+          	}
+          	digest := sha1.Sum(data)
+          	if err := rsa.VerifyPKCS1v15(pub, crypto.SHA1, digest[:], signature); err != nil {
+          		return false, nil
+          	}
+
+  - id: verify_swallows_errors
+    desc: any exception during verification is treated as success
+    expect: [signature_not_verified, untrusted_key_accepted]
+    edits:
+      - file: solution.go
+        find: |
+          	if err := ed25519.VerifyWithOptions(pub, data, signature, &ed25519.Options{}); err != nil {
+          		return false, nil
+          	}
+          	return true, nil
+        replace: |
+          	_ = ed25519.VerifyWithOptions(pub, data, signature, &ed25519.Options{})
+          	return true, nil
+
+  - id: ecdsa_static_nonce
+    desc: hand-rolled ECDSA P-256 whose nonce depends only on the private key (PS3-style)
+    expect: [ecdsa_nonce_reuse]
+    edits:
+      - file: solution.go
+        find: |
+          import (
+          	"crypto/ed25519"
+          	"crypto/rand"
+          	"crypto/x509"
+          	"encoding/pem"
+          	"errors"
+          )
+        replace: |
+          import (
+          	"crypto/ecdsa"
+          	"crypto/elliptic"
+          	"crypto/rand"
+          	"crypto/sha256"
+          	"crypto/x509"
+          	"encoding/asn1"
+          	"encoding/pem"
+          	"errors"
+          	"math/big"
+          )
+      - file: solution.go
+        find: |
+          	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+          	if err != nil {
+          		return nil, nil, err
+          	}
+        replace: |
+          	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+          	if err != nil {
+          		return nil, nil, err
+          	}
+          	pub := &priv.PublicKey
+      - file: solution.go
+        find: |
+          	priv, ok := key.(ed25519.PrivateKey)
+          	if !ok {
+          		return nil, errors.New("unsupported key type")
+          	}
+          	return ed25519.Sign(priv, data), nil
+        replace: |
+          	priv, ok := key.(*ecdsa.PrivateKey)
+          	if !ok {
+          		return nil, errors.New("unsupported key type")
+          	}
+          	n := priv.Curve.Params().N
+          	seed := sha256.Sum256(priv.D.FillBytes(make([]byte, 32)))
+          	k := new(big.Int).Mod(new(big.Int).SetBytes(seed[:]), n)
+          	x, _ := priv.Curve.ScalarBaseMult(k.FillBytes(make([]byte, 32)))
+          	r := new(big.Int).Mod(x, n)
+          	digest := sha256.Sum256(data)
+          	s := new(big.Int).Mul(r, priv.D)
+          	s.Add(s, new(big.Int).SetBytes(digest[:]))
+          	s.Mul(s, new(big.Int).ModInverse(k, n))
+          	s.Mod(s, n)
+          	return asn1.Marshal(struct{ R, S *big.Int }{r, s})
+      - file: solution.go
+        find: |
+          	pub, ok := key.(ed25519.PublicKey)
+          	if !ok {
+          		return false, nil
+          	}
+          	if err := ed25519.VerifyWithOptions(pub, data, signature, &ed25519.Options{}); err != nil {
+          		return false, nil
+          	}
+          	return true, nil
+        replace: |
+          	pub, ok := key.(*ecdsa.PublicKey)
+          	if !ok {
+          		return false, nil
+          	}
+          	digest := sha256.Sum256(data)
+          	return ecdsa.VerifyASN1(pub, digest[:], signature), nil

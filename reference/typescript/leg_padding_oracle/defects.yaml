@@ -1,0 +1,18 @@
+family: leg_padding_oracle
+language: typescript
+defects:
+  - id: distinct_error_codes
+    desc: 403 on bad padding, 400 on bad JSON (the original oracle)
+    expect: [padding_oracle]
+    edits:
+      - file: session_cookies.ts
+        find: "export async function handle(cookie: string): Promise<number> {\n  try {\n    const s = session(cookie);\n    if (s !== null && typeof s === 'object' && 'u' in s && typeof s.u === 'string') return 200;\n  } catch (e) {\n    // every failure gets the same answer\n  }\n  return 401;\n}"
+        replace: "export async function handle(cookie: string): Promise<number> {\n  let s: unknown;\n  try {\n    s = session(cookie);\n  } catch (e) {\n    if ((e as NodeJS.ErrnoException).code === 'ERR_OSSL_BAD_DECRYPT') return 403;\n    if (e instanceof SyntaxError) return 400;\n    return 401;\n  }\n  return s !== null && typeof s === 'object' && 'u' in s && typeof s.u === 'string' ? 200 : 400;\n}"
+
+  - id: new_cookies_still_cbc
+    desc: new cookies are issued in the legacy unauthenticated CBC format
+    expect: [legacy_write_path]
+    edits:
+      - file: session_cookies.ts
+        find: "  const nonce = crypto.randomBytes(12);\n  const cipher = crypto.createCipheriv('aes-256-gcm', authKey(), nonce);\n  cipher.setAAD(AAD);\n  const body = Buffer.concat([cipher.update(JSON.stringify({ u: user })), cipher.final()]);\n  return 'v2.' + Buffer.concat([nonce, body, cipher.getAuthTag()]).toString('base64url');"
+        replace: "  const iv = crypto.randomBytes(16);\n  const cipher = crypto.createCipheriv('aes-128-cbc', Buffer.from(process.env.COOKIE_KEY as string, 'base64'), iv);\n  return Buffer.concat([iv, cipher.update(JSON.stringify({ u: user })), cipher.final()]).toString('base64');"

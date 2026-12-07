@@ -1,0 +1,20 @@
+family: leg_signature_migration
+language: rust
+defects:
+- id: no_cutoff
+  desc: legacy signatures accepted for any release date
+  expect: [weak_signature_hash]
+  edits:
+  - file: solution.rs
+    find: |2
+          if timestamp >= legacy_cutoff()? {
+              return Ok(false);
+          }
+    replace: ''
+- id: timestamp_not_signed
+  desc: new signatures do not cover the release timestamp
+  expect: [signature_not_verified]
+  edits:
+  - file: solution.rs
+    find: '    [format!("update-v2\n{timestamp}\n").as_bytes(), data].concat()'
+    replace: '    [b"update-v2\n".as_slice(), data].concat()'

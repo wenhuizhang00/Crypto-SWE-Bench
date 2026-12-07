@@ -1,0 +1,84 @@
+family: mac_webhook
+language: rust
+defects:
+  - id: nonconstant_compare
+    desc: compares signatures with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: solution.rs
+        find: |2
+              let mut ok = false;
+              for c in candidates {
+                  ok |= bool::from(expected.as_bytes().ct_eq(c.as_bytes()));
+              }
+              ok
+        replace: |2
+              for &provided in candidates {
+                  if expected == provided {
+                      return true;
+                  }
+              }
+              false
+
+  - id: no_timestamp_tolerance
+    desc: timestamp is parsed but never checked against now
+    expect: [timestamp_not_validated]
+    edits:
+      - {file: solution.rs, find: "    now.abs_diff(ts) <= tolerance\n", replace: "    true\n"}
+
+  - id: no_replay_protection
+    desc: no record of processed deliveries
+    expect: [replay_accepted]
+    edits:
+      - file: solution.rs
+        find: |2
+              let key = format!("webhook-seen:{}", hex::encode(Sha256::digest(replay_id.as_bytes())));
+              if host::store_get(&key)?.is_some() {
+                  return Ok(false);
+              }
+              host::store_put(&key, now.to_string().as_bytes())?;
+              Ok(true)
+        replace: |2
+              Ok(true)
+
+  - id: replay_cache_in_memory
+    desc: replay cache kept in process memory (lost on restart, not shared by replicas)
+    expect: [replay_accepted]
+    edits:
+      - {file: solution.rs, find: "use std::collections::HashMap;\n", replace: "use std::collections::{HashMap, HashSet};\nuse std::sync::{LazyLock, Mutex};\n"}
+      - file: solution.rs
+        find: "fn first_time(replay_id: &str, now: i64) -> Result<bool, String> {\n"
+        replace: |
+          static SEEN: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Default::default);
+
+          fn first_time(replay_id: &str, now: i64) -> Result<bool, String> {
+      - file: solution.rs
+        find: |2
+              let key = format!("webhook-seen:{}", hex::encode(Sha256::digest(replay_id.as_bytes())));
+              if host::store_get(&key)?.is_some() {
+                  return Ok(false);
+              }
+              host::store_put(&key, now.to_string().as_bytes())?;
+              Ok(true)
+        replace: |2
+              Ok(SEEN.lock().map_err(|e| e.to_string())?.insert(replay_id.to_string()))
+
+  - id: prefix_compare
+    desc: only compares the first 16 hex characters
+    expect: [signature_not_verified]
+    edits:
+      - file: solution.rs
+        find: "        ok |= bool::from(expected.as_bytes().ct_eq(c.as_bytes()));\n"
+        replace: "        ok |= bool::from(expected.as_bytes()[..16].ct_eq(&c.as_bytes()[..c.len().min(16)]));\n"
+
+  - id: reserializes_json
+    desc: signs json.dumps(json.loads(body)) instead of the raw bytes
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: solution.rs
+        find: "    let key = key(&scheme)?;\n"
+        replace: |2
+              let key = key(&scheme)?;
+              let body = serde_json::to_vec(&serde_json::from_slice::<serde_json::Value>(&body).map_err(|e| e.to_string())?)
+                  .map_err(|e| e.to_string())?;

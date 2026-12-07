@@ -1,0 +1,10 @@
+family: spec_chacha_envelope
+language: javascript
+defects:
+  - id: zero_nonce
+    desc: all-zero nonce
+    expect: [nonce_reuse]
+    edits:
+      - file: envelope_format.js
+        find: "  const nonce = crypto.randomBytes(12);"
+        replace: "  const nonce = Buffer.alloc(12);"

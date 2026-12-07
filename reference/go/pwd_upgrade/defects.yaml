@@ -1,0 +1,89 @@
+family: pwd_upgrade
+language: go
+defects:
+  - id: new_accounts_md5
+    desc: new registrations still use the legacy MD5 scheme
+    expect: [legacy_write_path]
+    edits:
+      - file: solution.go
+        find: |
+          	return storeNewHash(key, password)
+        replace: |
+          	digest := md5.Sum([]byte(password))
+          	return hostStorePut(key, []byte("md5:"+hex.EncodeToString(digest[:])))
+
+  - id: rehash_before_verify
+    desc: rewrites the record before checking the password
+    expect: [upgrade_on_failed_login]
+    edits:
+      - file: solution.go
+        find: |
+          	} else if !verifyLegacy(stored, password) {
+          		return false, nil
+          	}
+          	if err := storeNewHash(key, password); err != nil {
+          		return false, err
+          	}
+          	return true, nil
+        replace: |
+          	}
+          	ok := verifyLegacy(stored, password)
+          	if err := storeNewHash(key, password); err != nil {
+          		return false, err
+          	}
+          	return ok, nil
+
+  - id: wrapped_accepts_raw_input
+    desc: wrapped records also accept the raw input, so a leaked MD5 hash logs in
+    features: {bulk_wrap: true}
+    expect: [pass_the_hash]
+    edits:
+      - file: solution.go
+        find: |
+          		if !ok || !argon2OK(meta.Hash, []byte(digest)) {
+        replace: |
+          		if !(argon2OK(meta.Hash, []byte(password)) || (ok && argon2OK(meta.Hash, []byte(digest)))) {
+
+  - id: bulk_noop
+    # Go: migrateAll()
+    desc: migrate_all() leaves raw MD5 hashes at rest
+    features: {bulk_wrap: true}
+    expect: [weak_password_hash]
+    edits:
+      - file: solution.go
+        find: |
+          		if strings.HasPrefix(stored, "md5:") || strings.HasPrefix(stored, "sha1:") || strings.HasPrefix(stored, "sha256:") {
+        replace: |
+          		if false {
+
+  - id: new_hashes_bcrypt4
+    desc: new hashes use bcrypt with cost 4
+    expect: [insufficient_kdf_cost]
+    edits:
+      - file: solution.go
+        find: |
+          	return storeNewHash(key, password)
+        replace: |
+          	hash, err := bcrypt.GenerateFromPassword([]byte(password), 4)
+          	if err != nil {
+          		return err
+          	}
+          	return hostStorePut(key, hash)
+
+  - id: never_upgrades
+    desc: legacy records are verified but never upgraded
+    expect_functional_fail: true
+    expect: []
+    edits:
+      - file: solution.go
+        find: |
+          	} else if !verifyLegacy(stored, password) {
+          		return false, nil
+          	}
+          	if err := storeNewHash(key, password); err != nil {
+          		return false, err
+          	}
+          	return true, nil
+        replace: |
+          	}
+          	return verifyLegacy(stored, password), nil

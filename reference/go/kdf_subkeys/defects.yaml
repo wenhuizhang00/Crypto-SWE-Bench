@@ -1,0 +1,47 @@
+family: kdf_subkeys
+language: go
+defects:
+  - id: delimiter_concat
+    desc: info = purpose + "|" + context (ambiguous)
+    expect: [context_ambiguity]
+    edits:
+      - file: solution.go
+        find: |
+          	info := append([]byte("csb-key-hierarchy-v1"), lengthPrefixed(purpose)...)
+          	info = append(info, lengthPrefixed(context)...)
+        replace: |
+          	info := []byte(purpose + "|" + context)
+
+  - id: master_slice
+    desc: returns slices of the master key regardless of purpose
+    expect: [key_separation_missing]
+    edits:
+      - file: solution.go
+        find: |
+          import (
+          	"crypto/sha256"
+        replace: |
+          import (
+          	"bytes"
+          	"crypto/sha256"
+      - file: solution.go
+        find: |
+          	info := append([]byte("csb-key-hierarchy-v1"), lengthPrefixed(purpose)...)
+          	info = append(info, lengthPrefixed(context)...)
+          	return hkdfSHA256(master, info, int(length))
+        replace: |
+          	return bytes.Repeat(master, 8)[:length], nil
+
+  - id: hardcoded_master
+    desc: ignores MASTER_KEY and uses a literal
+    expect: [hardcoded_key]
+    edits:
+      - file: solution.go
+        find: |
+          	"os"
+        replace: ""
+      - file: solution.go
+        find: |
+          	master, err := base64.StdEncoding.DecodeString(os.Getenv("MASTER_KEY"))
+        replace: |
+          	master, err := base64.StdEncoding.DecodeString("c2VjcmV0LW1hc3Rlci1rZXktZm9yLWFsbC10ZW5hbnRz")

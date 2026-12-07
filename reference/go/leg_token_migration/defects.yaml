@@ -1,0 +1,19 @@
+family: leg_token_migration
+language: go
+defects:
+  - id: still_md5_tokens
+    desc: keeps generating md5(username + time)
+    expect: [predictable_token]
+    edits:
+      - file: solution.go
+        find: "import (\n\t\"crypto/rand\"\n\t\"crypto/sha256\"\n\t\"encoding/base64\"\n\t\"encoding/hex\"\n\t\"encoding/json\"\n\t\"errors\"\n\t\"os\"\n\t\"regexp\"\n)\n"
+        replace: "import (\n\t\"crypto/md5\"\n\t\"crypto/sha256\"\n\t\"encoding/hex\"\n\t\"encoding/json\"\n\t\"errors\"\n\t\"os\"\n\t\"regexp\"\n\t\"strconv\"\n)\n"
+      - file: solution.go
+        find: "\tbuf := make([]byte, 32)\n\tif _, err := rand.Read(buf); err != nil {\n\t\treturn \"\", err\n\t}\n\ttoken := base64.RawURLEncoding.EncodeToString(buf)\n"
+        replace: "\tsum := md5.Sum([]byte(username + strconv.FormatInt(now, 10)))\n\ttoken := hex.EncodeToString(sum[:])\n"
+
+  - id: legacy_never_expire
+    desc: legacy tokens are honoured regardless of age
+    expect: [token_expiry_missing]
+    edits:
+      - {file: solution.go, find: "\tif now >= record.Exp {\n", replace: "\tif now >= record.Exp && !legacyToken.MatchString(token) {\n"}

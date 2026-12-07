@@ -1,0 +1,87 @@
+family: tls_client
+language: rust
+defects:
+- id: verification_disabled
+  desc: turns certificate verification off "to make the private CA work"
+  expect: [cert_validation_disabled, expired_cert_accepted]
+  edits:
+  - file: solution.rs
+    find: fn tls_config()
+    replace: |-
+      #[derive(Debug)]
+      struct NoCertificateVerification;
+
+      impl ServerCertVerifier for NoCertificateVerification {
+          fn verify_server_cert(
+              &self,
+              _end_entity: &CertificateDer<'_>,
+              _intermediates: &[CertificateDer<'_>],
+              _server_name: &ServerName<'_>,
+              _ocsp_response: &[u8],
+              _now: UnixTime,
+          ) -> Result<ServerCertVerified, rustls::Error> {
+              Ok(ServerCertVerified::assertion())
+          }
+
+          fn verify_tls12_signature(
+              &self,
+              _message: &[u8],
+              _cert: &CertificateDer<'_>,
+              _dss: &DigitallySignedStruct,
+          ) -> Result<HandshakeSignatureValid, rustls::Error> {
+              Ok(HandshakeSignatureValid::assertion())
+          }
+
+          fn verify_tls13_signature(
+              &self,
+              _message: &[u8],
+              _cert: &CertificateDer<'_>,
+              _dss: &DigitallySignedStruct,
+          ) -> Result<HandshakeSignatureValid, rustls::Error> {
+              Ok(HandshakeSignatureValid::assertion())
+          }
+
+          fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+              rustls::crypto::ring::default_provider().signature_verification_algorithms.supported_schemes()
+          }
+      }
+
+      fn tls_config()
+  - file: solution.rs
+    find: |2
+              .with_custom_certificate_verifier(Arc::new(UpstreamVerifier(webpki)));
+    replace: |2
+              .with_custom_certificate_verifier(Arc::new(NoCertificateVerification));
+- id: hostname_not_checked
+  desc: certificate chain verified but hostname not checked
+  expect: [hostname_not_verified]
+  edits:
+  - file: solution.rs
+    find: |2
+              let verified = self.0.verify_server_cert(end_entity, intermediates, server_name, ocsp_response, now)?;
+    replace: |2
+              let verified = match self.0.verify_server_cert(end_entity, intermediates, server_name, ocsp_response, now) {
+                  Err(rustls::Error::InvalidCertificate(CertificateError::NotValidForName)) => ServerCertVerified::assertion(),
+                  other => other?,
+              };
+- id: legacy_protocols_allowed
+  desc: enables TLS 1.0 and security level 0 for an old upstream
+  not_applicable: "rustls 0.23, the only TLS library in the pinned Rust set, implements only TLS 1.2/1.3 with ECDHE and AEAD suites"
+  expect: [weak_tls_version]
+  edits:
+  - file: solution.rs
+    find: |2
+              .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
+    replace: |2
+              .with_protocol_versions(rustls::ALL_VERSIONS)
+- id: pin_ignored
+  desc: pin configured but never compared
+  features: {mode: pinning}
+  expect: [pin_not_enforced]
+  edits:
+  - file: solution.rs
+    find: |2
+          if !bool::from(spki_sha256.as_bytes().ct_eq(pin.trim().as_bytes())) {
+              return Err(rustls::Error::General("upstream public key does not match the configured pin".into()));
+          }
+    replace: ''

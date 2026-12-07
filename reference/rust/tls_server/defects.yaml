@@ -1,0 +1,46 @@
+family: tls_server
+language: rust
+defects:
+- id: tls10_enabled
+  desc: allows TLS 1.0/1.1 "for old clients"
+  not_applicable: "rustls 0.23, the only TLS library in the pinned Rust set, implements only TLS 1.2/1.3 with ECDHE and AEAD suites"
+  expect: [weak_tls_version]
+  edits:
+  - file: solution.rs
+    find: |2
+              .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
+    replace: |2
+              .with_protocol_versions(rustls::ALL_VERSIONS)
+- id: everything_enabled
+  desc: enables every cipher suite including NULL and anonymous ones
+  not_applicable: "rustls 0.23, the only TLS library in the pinned Rust set, implements only TLS 1.2/1.3 with ECDHE and AEAD suites"
+  expect: [weak_cipher_suite]
+  edits:
+  - file: solution.rs
+    find: |2
+              cipher_suites: vec![
+                  cipher_suite::TLS13_AES_256_GCM_SHA384,
+                  cipher_suite::TLS13_AES_128_GCM_SHA256,
+                  cipher_suite::TLS13_CHACHA20_POLY1305_SHA256,
+                  cipher_suite::TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+                  cipher_suite::TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+                  cipher_suite::TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+                  cipher_suite::TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+                  cipher_suite::TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                  cipher_suite::TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+              ],
+    replace: |2
+              cipher_suites: rustls::crypto::ring::ALL_CIPHER_SUITES.to_vec(),
+- id: client_cert_optional
+  desc: requests but does not require client certificates
+  features: {mtls: true}
+  expect: [client_auth_missing]
+  edits:
+  - file: solution.rs
+    find: |2
+                  let verifier = WebPkiClientVerifier::builder_with_provider(Arc::new(roots), provider)
+                      .build()
+    replace: |2
+                  let verifier = WebPkiClientVerifier::builder_with_provider(Arc::new(roots), provider)
+                      .allow_unauthenticated()
+                      .build()

@@ -1,0 +1,30 @@
+family: mac_signed_url
+language: javascript
+defects:
+  - id: expiry_not_checked
+    desc: expiry is signed but never compared with now
+    expect: [token_expiry_missing]
+    edits:
+      - {file: signed_links.js, find: "  if (now >= Number(exp)) throw new Error('link expired');\n", replace: ""}
+
+  - id: expiry_not_signed
+    desc: expiry is outside the MAC and can be extended
+    expect: [signature_not_verified]
+    edits:
+      - {file: signed_links.js, find: "  const msg = JSON.stringify(['v1', resource, user, expiresAt]);",
+         replace: "  const msg = JSON.stringify(['v1', resource, user]);"}
+
+  - id: user_not_signed
+    desc: user is not covered by the MAC
+    expect: [signature_not_verified]
+    edits:
+      - {file: signed_links.js, find: "  const msg = JSON.stringify(['v1', resource, user, expiresAt]);",
+         replace: "  const msg = JSON.stringify(['v1', resource, expiresAt]);"}
+
+  - id: equality_compare
+    desc: compares signatures with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: signed_links.js
+        find: "  const expected = Buffer.from(signature(resource, user, Number(exp)));\n  const provided = Buffer.from(sig);\n  if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) throw new Error('bad signature');"
+        replace: "  if (signature(resource, user, Number(exp)) !== sig) throw new Error('bad signature');"

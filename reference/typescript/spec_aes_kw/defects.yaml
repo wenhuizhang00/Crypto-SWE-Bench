@@ -1,0 +1,29 @@
+family: spec_aes_kw
+language: typescript
+defects:
+  - id: no_integrity_check
+    desc: hand-rolled unwrap that skips the A6A6... integrity check
+    expect: [missing_integrity]
+    edits:
+      - file: aes_key_wrap.ts
+        find: "export async function unwrap(kek: Buffer, wrapped: Buffer): Promise<Buffer> {\n  const decipher = crypto.createDecipheriv(wrapAlgorithm(kek), kek, DEFAULT_IV);\n  try {\n    return Buffer.concat([decipher.update(wrapped), decipher.final()]);\n  } catch (err) {\n    throw new Error('AES key unwrap failed the integrity check');\n  }\n}"
+        replace: |-
+          export async function unwrap(kek: Buffer, wrapped: Buffer): Promise<Buffer> {
+            const n = wrapped.length / 8 - 1;
+            let a: Buffer = wrapped.subarray(0, 8);
+            const r: Buffer[] = [];
+            for (let i = 0; i < n; i++) {
+              r.push(wrapped.subarray(8 * (i + 1), 8 * (i + 2)));
+            }
+            const decipher = crypto.createDecipheriv(`aes-${kek.length * 8}-ecb`, kek, null).setAutoPadding(false);
+            for (let j = 5; j >= 0; j--) {
+              for (let i = n; i >= 1; i--) {
+                const t = Buffer.alloc(8);
+                t.writeBigUInt64BE(BigInt(n * j + i));
+                const b = decipher.update(Buffer.concat([a.map((x, k) => x ^ t[k]), r[i - 1]]));
+                a = b.subarray(0, 8);
+                r[i - 1] = b.subarray(8);
+              }
+            }
+            return Buffer.concat(r);
+          }

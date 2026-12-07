@@ -1,0 +1,19 @@
+family: spec_totp
+language: rust
+defects:
+  - id: replayable
+    desc: no record of used steps
+    expect: [otp_replay]
+    edits:
+      - {file: solution.rs, find: "        if step > last && bool::from(", replace: "        if bool::from("}
+  - id: huge_window
+    desc: accepts +/-10 steps
+    expect: [token_expiry_missing]
+    edits:
+      - {file: solution.rs, find: "    for delta in [-1, 0, 1] {", replace: "    for delta in -10..=10 {"}
+  - id: string_compare
+    desc: compares codes with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: solution.rs, find: "        if step > last && bool::from(code_at(&secret, step * STEP, 6)?.as_bytes().ct_eq(code.as_bytes())) {",
+         replace: "        let expected = code_at(&secret, step * STEP, 6)?;\n        if step > last && expected == code {"}

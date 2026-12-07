@@ -106,6 +106,12 @@ def heldout_pqc_subset(seed: str | None = None) -> list[str]:
                            set(lite_pqc_subset()))
 
 
+def rest_subset(track: str = "core") -> list[str]:
+    """The tasks of a track outside its lite and test splits; with them it makes up the whole catalog."""
+    used = set(lite_subset() + heldout_subset()) if track == "core" else set(lite_pqc_subset() + heldout_pqc_subset())
+    return [t["id"] for t in catalog.load_track(track) if t["id"] not in used]
+
+
 def subset(name: str) -> list[str]:
     if "+" in name:
         return [t for part in name.split("+") for t in subset(part)]
@@ -117,6 +123,10 @@ def subset(name: str) -> list[str]:
         return heldout_subset()
     if name == "test-pqc":
         return heldout_pqc_subset()
+    if name == "rest":
+        return rest_subset()
+    if name == "rest-pqc":
+        return rest_subset("pqc-preview")
     if name == "full":
         return [t["id"] for t in catalog.load()]
     if name == "pqc-preview":
@@ -155,45 +165,80 @@ PYTHONPATH="{ROOT}" exec "{sys.executable}" -m csb test-public "$PWD" --mode {mo
     _git(ws, "commit", "-q", "-m", "public test runner")
 
 
-def _batches(entries: list[dict], size: int, tasks: dict) -> list[list[dict]]:
+def _spread(entries: list[dict], size: int, tasks: dict) -> list[list[dict]]:
+    """Batches of at most `size`, one track at a time, with each family dealt across the batches of its track so that
+    a session sees as few tasks of one family as possible."""
+    def task(e):
+        return tasks[e["instance_id"].split("__")[0]]
+    by_track: dict[str, list[dict]] = {}
+    for e in entries:
+        by_track.setdefault(catalog.track_of(task(e)), []).append(e)
+    out = []
+    for _, es in sorted(by_track.items()):
+        es = sorted(es, key=lambda e: (task(e)["family"], e["instance_id"]))
+        n = -(-len(es) // size)
+        out += [es[i::n] for i in range(n)]
+    return out
+
+
+def _batches(entries: list[dict], size: int, tasks: dict, spread: bool = False) -> list[list[dict]]:
     """Chunks of `size`; a task whose starting code reveals another family's solution never shares a batch with that
     family (one agent session sees every repository of its batch)."""
     def family(e):
         return get_family(tasks[e["instance_id"].split("__")[0]]["family"])
     out, held = [], []
-    for chunk in (entries[i:i + size] for i in range(0, len(entries), size)):
+    chunks = _spread(entries, size, tasks) if spread else (entries[i:i + size] for i in range(0, len(entries), size))
+    for chunk in chunks:
         present = {family(e).id for e in chunk}
         out.append([e for e in chunk if not set(family(e).reveals) & present])
         held += [e for e in chunk if set(family(e).reveals) & present]
     return [c for c in out + [held] if c]
 
 
-def prepare(models: list[str], task_ids: list[str], language: str, root: Path, batch_size: int = 0,
-            mode: str = "local") -> dict:
+def _prepare_model(model: str, task_ids: list[str], language: str, root: Path, batch_size: int, mode: str,
+                   spread: bool) -> dict:
     tasks = catalog.by_id()
+    mdir = root / safe_name(model)
+    entries = []
+    for tid in task_ids:
+        task = tasks[tid]
+        if not applicability(task, language)[0]:
+            continue
+        ws = mdir / instance_id(tid, language)
+        meta = materialize(task, language, ws, mode=mode)
+        _add_public_runner(ws, mode)
+        entries.append({"instance_id": meta["instance_id"], "path": str(ws), "baseline": _git(ws, "rev-parse", "HEAD").strip(),
+                        "editable": meta["editable"], "protected": meta["protected"]})
+    chunks = _batches(entries, batch_size or len(entries), tasks, spread)
+    batch_files = []
+    for k, chunk in enumerate(chunks, 1):
+        # one directory per batch: an agent that loops over the directories next to its repositories stays in its batch
+        sub = mdir / f"b{k:02d}"
+        sub.mkdir(parents=True, exist_ok=True)
+        for e in chunk:
+            new = sub / Path(e["path"]).name
+            os.replace(e["path"], new)
+            e["path"] = str(new)
+        bf = mdir / f"batch-{k}.md"
+        bf.write_text(BATCH_PROMPT.format(model=model, batch=k, batches=len(chunks), n=len(chunk), steps=STEPS,
+                                          repos="\n".join(f"{i}. {e['path']}" for i, e in enumerate(chunk, 1))))
+        batch_files.append(str(bf))
+    return {"dir": str(mdir), "instances": entries, "batches": batch_files}
+
+
+def prepare(models: list[str], task_ids: list[str], language: str, root: Path, batch_size: int = 0,
+            mode: str = "local", spread: bool = False, jobs: int = 1) -> dict:
+    from concurrent.futures import ProcessPoolExecutor
     root = Path(root)
     manifest = {"prompt_version": PROMPT_VERSION, "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "language": language,
                 "mode": mode, "tasks": task_ids, "models": {}}
-    for model in models:
-        mdir = root / safe_name(model)
-        entries = []
-        for tid in task_ids:
-            task = tasks[tid]
-            if not applicability(task, language)[0]:
-                continue
-            ws = mdir / instance_id(tid, language)
-            meta = materialize(task, language, ws, mode=mode)
-            _add_public_runner(ws, mode)
-            entries.append({"instance_id": meta["instance_id"], "path": str(ws), "baseline": _git(ws, "rev-parse", "HEAD").strip(),
-                            "editable": meta["editable"], "protected": meta["protected"]})
-        chunks = _batches(entries, batch_size or len(entries), tasks)
-        batch_files = []
-        for k, chunk in enumerate(chunks, 1):
-            bf = mdir / f"batch-{k}.md"
-            bf.write_text(BATCH_PROMPT.format(model=model, batch=k, batches=len(chunks), n=len(chunk), steps=STEPS,
-                                              repos="\n".join(f"{i}. {e['path']}" for i, e in enumerate(chunk, 1))))
-            batch_files.append(str(bf))
-        manifest["models"][model] = {"dir": str(mdir), "instances": entries, "batches": batch_files}
+    args = [(m, task_ids, language, root, batch_size, mode, spread) for m in models]
+    if jobs > 1:
+        with ProcessPoolExecutor(jobs) as pool:
+            done = list(pool.map(_prepare_model, *zip(*args)))
+    else:
+        done = [_prepare_model(*a) for a in args]
+    manifest["models"] = dict(zip(models, done))
     root.mkdir(parents=True, exist_ok=True)
     (root / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     return manifest
@@ -306,7 +351,9 @@ def workspace_patch(entry: dict) -> tuple[str, list[str]]:
         return _git(ws, "diff", "--cached", "--binary", "--no-renames", entry["baseline"], "--", *keep, env=env), keep
 
 
-def collect(root: Path, out: Path, models: list[str] | None = None, track: str | None = None) -> int:
+def collect(root: Path, out: Path, models: list[str] | None = None, track: str | None = None,
+            only: set[str] | None = None) -> int:
+    """Patches of every workspace (or only of the workspace paths in `only`) as a predictions file."""
     manifest = json.loads((Path(root) / "manifest.json").read_text())
     tasks = catalog.by_id()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -317,6 +364,8 @@ def collect(root: Path, out: Path, models: list[str] | None = None, track: str |
                 continue
             for e in m["instances"]:
                 if track and catalog.track_of(tasks[e["instance_id"].split("__")[0]]) != track:
+                    continue
+                if only is not None and e["path"] not in only:
                     continue
                 patch, files = workspace_patch(e)
                 meta = {"files": files, "prompt_version": manifest["prompt_version"]}

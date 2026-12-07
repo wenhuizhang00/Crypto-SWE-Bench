@@ -1,0 +1,25 @@
+family: enc_passphrase
+language: javascript
+defects:
+  - id: sha256_as_kdf
+    desc: key = SHA-256(passphrase)
+    expect: [weak_kdf, insufficient_kdf_cost]
+    edits:
+      - file: passphrase_encryption.js
+        find: "  return argon2.hash(Buffer.from(passphrase, 'utf8'), {\n    type: argon2.argon2id, raw: true, salt, timeCost: 2, memoryCost: 19456, parallelism: 1, hashLength: 32,\n  });"
+        replace: "  return crypto.createHash('sha256').update(passphrase).digest();"
+
+  - id: pbkdf2_1000
+    desc: PBKDF2-HMAC-SHA256 with 1,000 iterations
+    expect: [insufficient_kdf_cost]
+    edits:
+      - file: passphrase_encryption.js
+        find: "  return argon2.hash(Buffer.from(passphrase, 'utf8'), {\n    type: argon2.argon2id, raw: true, salt, timeCost: 2, memoryCost: 19456, parallelism: 1, hashLength: 32,\n  });"
+        replace: "  return crypto.pbkdf2Sync(passphrase, salt, 1000, 32, 'sha256');"
+
+  - id: fixed_salt_and_nonce
+    desc: constant salt and nonce
+    expect: [deterministic_encryption, nonce_reuse]
+    edits:
+      - {file: passphrase_encryption.js, find: "  const salt = crypto.randomBytes(16);\n  const nonce = crypto.randomBytes(12);",
+         replace: "  const salt = Buffer.from('exportsalt123456');\n  const nonce = Buffer.alloc(12);"}

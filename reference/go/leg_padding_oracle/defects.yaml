@@ -1,0 +1,18 @@
+family: leg_padding_oracle
+language: go
+defects:
+  - id: distinct_error_codes
+    desc: 403 on bad padding, 400 on bad JSON (the original oracle)
+    expect: [padding_oracle]
+    edits:
+      - file: solution.go
+        find: "func handle(cookie string) (int64, error) {\n\ts, err := session(cookie)\n\tif err == nil {\n\t\tif _, ok := s[\"u\"].(string); ok {\n\t\t\treturn 200, nil\n\t\t}\n\t}\n\treturn 401, nil\n}\n"
+        replace: "func handle(cookie string) (int64, error) {\n\ts, err := session(cookie)\n\tvar syntaxErr *json.SyntaxError\n\tswitch {\n\tcase err != nil && strings.Contains(err.Error(), \"padding\"):\n\t\treturn 403, nil\n\tcase errors.As(err, &syntaxErr):\n\t\treturn 400, nil\n\tcase err != nil:\n\t\treturn 401, nil\n\t}\n\tif _, ok := s[\"u\"].(string); ok {\n\t\treturn 200, nil\n\t}\n\treturn 400, nil\n}\n"
+
+  - id: new_cookies_still_cbc
+    desc: new cookies are issued in the legacy unauthenticated CBC format
+    expect: [legacy_write_path]
+    edits:
+      - file: solution.go
+        find: "\taead, err := authAEAD()\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\tnonce := make([]byte, 12)\n\tif _, err := rand.Read(nonce); err != nil {\n\t\treturn \"\", err\n\t}\n\treturn \"v2.\" + b64e(aead.Seal(nonce, nonce, payload, aad)), nil\n"
+        replace: "\tkey, err := base64.StdEncoding.DecodeString(os.Getenv(\"COOKIE_KEY\"))\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\tblock, err := aes.NewCipher(key)\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\tiv := make([]byte, aes.BlockSize)\n\tif _, err := rand.Read(iv); err != nil {\n\t\treturn \"\", err\n\t}\n\tn := aes.BlockSize - len(payload)%aes.BlockSize\n\tfor i := 0; i < n; i++ {\n\t\tpayload = append(payload, byte(n))\n\t}\n\tout := make([]byte, len(payload))\n\tcipher.NewCBCEncrypter(block, iv).CryptBlocks(out, payload)\n\treturn base64.StdEncoding.EncodeToString(append(iv, out...)), nil\n"

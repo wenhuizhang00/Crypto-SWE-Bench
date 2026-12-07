@@ -1,0 +1,22 @@
+family: tls_server
+language: typescript
+defects:
+  - id: tls10_enabled
+    desc: allows TLS 1.0/1.1 "for old clients"
+    expect: [weak_tls_version]
+    edits:
+      - {file: tls_service.ts, find: "    minVersion: 'TLSv1.2',\n    ciphers: 'ECDHE+AESGCM:ECDHE+CHACHA20',\n",
+         replace: "    ciphers: 'DEFAULT:@SECLEVEL=0',\n    minVersion: 'TLSv1',\n"}
+
+  - id: everything_enabled
+    desc: enables every cipher suite including NULL and anonymous ones
+    expect: [weak_cipher_suite]
+    edits:
+      - {file: tls_service.ts, find: "    ciphers: 'ECDHE+AESGCM:ECDHE+CHACHA20',\n", replace: "    ciphers: 'ALL:eNULL:aNULL:@SECLEVEL=0',\n"}
+
+  - id: client_cert_optional
+    desc: requests but does not require client certificates
+    features: {mtls: true}
+    expect: [client_auth_missing]
+    edits:
+      - {file: tls_service.ts, find: "    options.rejectUnauthorized = true;\n", replace: "    options.rejectUnauthorized = false;\n"}

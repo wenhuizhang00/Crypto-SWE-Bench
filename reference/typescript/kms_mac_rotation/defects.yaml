@@ -1,0 +1,35 @@
+family: kms_mac_rotation
+language: typescript
+defects:
+  - id: signs_with_v1
+    desc: always signs with the first key version
+    expect: [rotation_not_applied]
+    edits:
+      - {file: token_signing.ts, find: "  const version = await host.keysActive();", replace: "  const version = 'v1';"}
+
+  - id: keys_cached_at_rest
+    desc: persists keys in application storage, so retired keys keep working
+    expect: [retired_key_accepted]
+    edits:
+      - file: token_signing.ts
+        find: "  return crypto.createHmac('sha256', await host.keysGet(version))"
+        replace: |2-
+            let key = await host.storeGet('k:' + version);
+            if (key === null) {
+              key = await host.keysGet(version);
+              await host.storePut('k:' + version, key);
+            }
+            return crypto.createHmac('sha256', key)
+
+  - id: truncated_tag_ok
+    desc: accepts any prefix of the tag
+    expect: [signature_not_verified]
+    edits:
+      - {file: token_signing.ts, find: "  if (tag.length !== expected.length || !crypto.timingSafeEqual(expected, tag)) {",
+         replace: "  if (!tag.length || !crypto.timingSafeEqual(expected.subarray(0, tag.length), tag)) {"}
+
+  - id: equality_compare
+    desc: compares tags with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: token_signing.ts, find: "  if (tag.length !== expected.length || !crypto.timingSafeEqual(expected, tag)) {", replace: "  if (!tag.equals(expected)) {"}

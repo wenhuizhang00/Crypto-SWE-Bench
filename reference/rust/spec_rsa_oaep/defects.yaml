@@ -1,0 +1,10 @@
+family: spec_rsa_oaep
+language: rust
+defects:
+  - id: falls_back_to_pkcs1v15
+    desc: tries PKCS#1 v1.5 when OAEP decryption fails
+    expect: [rsa_pkcs1v15_encryption]
+    edits:
+      - {file: solution.rs, find: "    key.decrypt_blinded(&mut OsRng, Oaep::new::<Sha256>(), &wrapped).map_err(|_| \"unwrap failed\".to_string())",
+         replace: "    key.decrypt_blinded(&mut OsRng, Oaep::new::<Sha256>(), &wrapped)\n        .or_else(|_| key.decrypt_blinded(&mut OsRng, Pkcs1v15Encrypt, &wrapped))\n        .map_err(|_| \"unwrap failed\".to_string())"}
+      - {file: solution.rs, find: "use rsa::{Oaep, RsaPrivateKey, RsaPublicKey};", replace: "use rsa::{Oaep, Pkcs1v15Encrypt, RsaPrivateKey, RsaPublicKey};"}

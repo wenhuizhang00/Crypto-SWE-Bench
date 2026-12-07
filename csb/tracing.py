@@ -11,16 +11,22 @@ from .paths import ROOT
 from .rules import Usage
 
 TRACER_DIR = ROOT / "csb" / "tracers"
-SUPPORTED = {"python", "javascript", "typescript"}
+JVM_AGENT = TRACER_DIR / "jvm" / "csb-tracer.jar"
+NATIVE_TRACER = TRACER_DIR / "c" / "csbtrace.c"
+JVM, NATIVE = {"java", "kotlin", "scala"}, {"c", "cpp"}
+SUPPORTED = {"python", "javascript", "typescript"} | (JVM if JVM_AGENT.exists() else set()) | (NATIVE if NATIVE_TRACER.exists() else set())
 
 PASSWORD_KDFS = {"bcrypt", "argon2id", "argon2i", "argon2d", "scrypt", "pbkdf2"}
 FAST_HASHES = {"md5", "md4", "sha1", "sha224", "sha256", "sha384", "sha512", "sha3", "blake2", "ripemd160"}
-KEYSTREAM_MODES = {"mode_gcm", "chacha20poly1305", "mode_ccm", "mode_ocb", "ctr", "gcm", "ofb", "cfb", "cfb8", "chacha20"}
+KEYSTREAM_MODES = {"mode_gcm", "chacha20poly1305", "mode_ccm", "mode_ocb", "ctr", "gcm", "ofb", "cfb", "cfb8", "chacha20",
+                   "xsalsa20poly1305"}
 INFO_ONLY = {"ct_compare", "aes", "hkdf", "mode_gcm_siv"}
 EC_MARKERS = {"ec_ka_op", "ec_sig_op"}
 # EC key events that do not show whether the key is used for ECDSA or ECDH
 GENERIC_EC_APIS = ("ec.generate_private_key", "crypto.generateKeyPair", "crypto.createPrivateKey", "crypto.createPublicKey",
-                   "serialization.")
+                   "serialization.", "EC_KEY_new_by_curve_name", "EC_GROUP_new_by_curve_name",
+                   "EVP_PKEY_CTX_set_ec_paramgen_curve_nid", "EVP_PKEY_CTX_set_group_name", "EVP_PKEY_Q_keygen",
+                   "KeyPairGenerator.")
 
 
 def env_for(language: str, trace_file: Path, repo: Path) -> dict[str, str]:
@@ -29,6 +35,11 @@ def env_for(language: str, trace_file: Path, repo: Path) -> dict[str, str]:
     if language in ("javascript", "typescript"):
         return {"CSB_TRACE_FILE": str(trace_file), "CSB_TRACE_REPO": str(repo),
                 "NODE_OPTIONS": f"--require {TRACER_DIR / 'node' / 'preload.cjs'}"}
+    if language in JVM and JVM_AGENT.exists():
+        return {"CSB_TRACE_FILE": str(trace_file), "CSB_TRACE_REPO": str(repo), "JAVA_TOOL_OPTIONS": f"-javaagent:{JVM_AGENT}"}
+    if language in NATIVE and NATIVE_TRACER.exists():
+        # the LD_PRELOAD tracer is compiled by the Docker build; macOS hosts have no equivalent, so local runs record nothing
+        return {"CSB_TRACE_FILE": str(trace_file), "CSB_TRACE_REPO": str(repo)}
     return {}
 
 
@@ -61,6 +72,10 @@ def collect(trace_file: Path, family, task: dict, ctx) -> tuple[list[Usage], lis
     has_pq_kem, has_pq_sig = "mlkem" in prims, bool(prims & {"mldsa", "slhdsa"})
     for e in events:
         prim = e.get("prim")
+        # nonce bookkeeping first: AES events are info-only as usages, but their key/nonce pairs still reveal reuse
+        if prim and e.get("direction") == "encrypt" and e.get("nonce_fp") and e.get("key_fp"):
+            nonce_seen[(prim, (e.get("params") or {}).get("mode"), e["key_fp"], e["nonce_fp"])] += 1
+            continue
         if not prim or prim in INFO_ONLY or prim in EC_MARKERS:
             continue
         op = e.get("op")
@@ -75,9 +90,6 @@ def collect(trace_file: Path, family, task: dict, ctx) -> tuple[list[Usage], lis
             for kind in (ec_kinds if generic else [prim]):
                 usages.append(Usage(kind, purpose_for(kind, has_pq_kem if kind in KEY_AGREEMENT else has_pq_sig), "runtime:trace",
                                     evidence, dict(params), "high", site, write_path=(op in write_ops) if write_ops else None))
-            continue
-        if e.get("direction") == "encrypt" and e.get("nonce_fp") and e.get("key_fp"):
-            nonce_seen[(prim, params.get("mode"), e["key_fp"], e["nonce_fp"])] += 1
             continue
         if prim in FAST_HASHES:
             fps = set(e.get("windows") or []) | {e.get("input_fp")}

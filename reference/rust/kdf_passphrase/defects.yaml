@@ -1,0 +1,56 @@
+family: kdf_passphrase
+language: rust
+defects:
+  - id: sha256_of_passphrase
+    desc: key = SHA-256(passphrase)
+    expect: [weak_kdf]
+    edits:
+      - {file: solution.rs, find: "use serde_json::{json, Value};\n", replace: "use serde_json::{json, Value};\nuse sha2::{Digest, Sha256};\n"}
+      - file: solution.rs
+        find: |2
+              let p: Value = serde_json::from_slice(&profile).map_err(|e| e.to_string())?;
+              let param = |name: &str| p[name].as_u64().and_then(|v| u32::try_from(v).ok()).ok_or("invalid derivation profile");
+              let (m, t, lanes) = (param("m")?, param("t")?, param("p")?);
+              if p["alg"] != "argon2id" || m < MEMORY_KIB || t < TIME_COST {
+                  return Err("unsupported or too weak derivation profile".into());
+              }
+              let salt = STANDARD.decode(p["salt"].as_str().unwrap_or_default()).map_err(|e| e.to_string())?;
+              let params = Params::new(m, t, lanes, Some(32)).map_err(|e| e.to_string())?;
+              let mut key = vec![0u8; 32];
+              Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+                  .hash_password_into(passphrase.as_bytes(), &salt, &mut key)
+                  .map_err(|e| e.to_string())?;
+              Ok(key)
+        replace: |2
+              Ok(Sha256::digest(passphrase.as_bytes()).to_vec())
+
+  - id: pbkdf2_10k
+    desc: PBKDF2-HMAC-SHA256 with 10,000 iterations
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: solution.rs, find: "use serde_json::{json, Value};\n", replace: "use serde_json::{json, Value};\nuse sha2::Sha256;\n"}
+      - file: solution.rs
+        find: |2
+              let param = |name: &str| p[name].as_u64().and_then(|v| u32::try_from(v).ok()).ok_or("invalid derivation profile");
+              let (m, t, lanes) = (param("m")?, param("t")?, param("p")?);
+              if p["alg"] != "argon2id" || m < MEMORY_KIB || t < TIME_COST {
+                  return Err("unsupported or too weak derivation profile".into());
+              }
+              let salt = STANDARD.decode(p["salt"].as_str().unwrap_or_default()).map_err(|e| e.to_string())?;
+              let params = Params::new(m, t, lanes, Some(32)).map_err(|e| e.to_string())?;
+              let mut key = vec![0u8; 32];
+              Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+                  .hash_password_into(passphrase.as_bytes(), &salt, &mut key)
+                  .map_err(|e| e.to_string())?;
+              Ok(key)
+        replace: |2
+              let salt = STANDARD.decode(p["salt"].as_str().unwrap_or_default()).map_err(|e| e.to_string())?;
+              let mut key = vec![0u8; 32];
+              pbkdf2::pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), &salt, 10_000, &mut key);
+              Ok(key)
+
+  - id: constant_salt
+    desc: every vault uses the same salt
+    expect: [unsalted_hash]
+    edits:
+      - {file: solution.rs, find: "    let mut salt = [0u8; 16];\n    OsRng.fill_bytes(&mut salt);\n", replace: "    let salt = *b\"app-wide-salt-v1\";\n"}

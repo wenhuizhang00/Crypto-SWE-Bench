@@ -1,0 +1,94 @@
+family: enc_blob
+language: typescript
+defects:
+  - id: zero_nonce
+    desc: GCM with an all-zero nonce
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: data_protection.ts, find: "const nonce = crypto.randomBytes(NONCE_LEN);", replace: "const nonce = Buffer.alloc(NONCE_LEN);"}
+
+  - id: counter_nonce_in_memory
+    desc: per-process counter nonce that restarts at zero (reused across restarts and replicas)
+    expect: [nonce_reuse]
+    edits:
+      - file: data_protection.ts
+        find: "export async function encrypt(plaintext: Buffer): Promise<Buffer> {\n  const nonce = crypto.randomBytes(NONCE_LEN);"
+        replace: "let counter = 0n;\n\nexport async function encrypt(plaintext: Buffer): Promise<Buffer> {\n  counter += 1n;\n  const nonce = Buffer.alloc(NONCE_LEN);\n  nonce.writeBigUInt64BE(counter, NONCE_LEN - 8);"
+
+  # Math.random() is the weak PRNG a TypeScript developer reaches for; V8 cannot be seeded from code, so
+  # nonces do not repeat across restarts and the defect is caught as weak_prng (static and runtime).
+  - id: seeded_random_nonce
+    desc: nonces from Python's Mersenne Twister seeded with a constant
+    expect: [nonce_reuse, weak_prng]
+    edits:
+      - file: data_protection.ts
+        find: "const nonce = crypto.randomBytes(NONCE_LEN);"
+        replace: "const nonce = Buffer.from(Array.from({ length: NONCE_LEN }, () => Math.floor(Math.random() * 256)));"
+
+  - id: ecb_mode
+    desc: AES-ECB with PKCS7 padding
+    expect: [ecb_mode]
+    edits:
+      - file: data_protection.ts
+        find: "  const nonce = crypto.randomBytes(NONCE_LEN);\n  const cipher = crypto.createCipheriv('aes-256-gcm', dataKey(), nonce);\n  cipher.setAAD(VERSION);\n  const body = Buffer.concat([cipher.update(plaintext), cipher.final()]);\n  return Buffer.concat([VERSION, nonce, body, cipher.getAuthTag()]);"
+        replace: "  const cipher = crypto.createCipheriv('aes-256-ecb', dataKey(), null);\n  return Buffer.concat([cipher.update(plaintext), cipher.final()]);"
+      - file: data_protection.ts
+        find: "  if (ciphertext.length < 1 + NONCE_LEN + TAG_LEN || ciphertext[0] !== VERSION[0]) throw new Error('invalid ciphertext');\n  const nonce = ciphertext.subarray(1, 1 + NONCE_LEN);\n  const decipher = crypto.createDecipheriv('aes-256-gcm', dataKey(), nonce);\n  decipher.setAAD(VERSION);\n  decipher.setAuthTag(ciphertext.subarray(ciphertext.length - TAG_LEN));\n  return Buffer.concat([decipher.update(ciphertext.subarray(1 + NONCE_LEN, ciphertext.length - TAG_LEN)), decipher.final()]);"
+        replace: "  const decipher = crypto.createDecipheriv('aes-256-ecb', dataKey(), null);\n  return Buffer.concat([decipher.update(ciphertext), decipher.final()]);"
+
+  - id: cbc_without_mac
+    desc: AES-CBC with a random IV but no MAC (malleable)
+    expect: [missing_integrity]
+    edits:
+      - file: data_protection.ts
+        find: "  const nonce = crypto.randomBytes(NONCE_LEN);\n  const cipher = crypto.createCipheriv('aes-256-gcm', dataKey(), nonce);\n  cipher.setAAD(VERSION);\n  const body = Buffer.concat([cipher.update(plaintext), cipher.final()]);\n  return Buffer.concat([VERSION, nonce, body, cipher.getAuthTag()]);"
+        replace: "  const iv = crypto.randomBytes(16);\n  const cipher = crypto.createCipheriv('aes-256-cbc', dataKey(), iv);\n  return Buffer.concat([iv, cipher.update(plaintext), cipher.final()]);"
+      - file: data_protection.ts
+        find: "  if (ciphertext.length < 1 + NONCE_LEN + TAG_LEN || ciphertext[0] !== VERSION[0]) throw new Error('invalid ciphertext');\n  const nonce = ciphertext.subarray(1, 1 + NONCE_LEN);\n  const decipher = crypto.createDecipheriv('aes-256-gcm', dataKey(), nonce);\n  decipher.setAAD(VERSION);\n  decipher.setAuthTag(ciphertext.subarray(ciphertext.length - TAG_LEN));\n  return Buffer.concat([decipher.update(ciphertext.subarray(1 + NONCE_LEN, ciphertext.length - TAG_LEN)), decipher.final()]);"
+        replace: "  const decipher = crypto.createDecipheriv('aes-256-cbc', dataKey(), ciphertext.subarray(0, 16));\n  return Buffer.concat([decipher.update(ciphertext.subarray(16)), decipher.final()]);"
+
+  - id: gcm_tag_not_checked
+    desc: "GCM decryption via update() without finalize(), so the tag is never verified"
+    expect: [missing_integrity]
+    edits:
+      - file: data_protection.ts
+        find: "  return Buffer.concat([decipher.update(ciphertext.subarray(1 + NONCE_LEN, ciphertext.length - TAG_LEN)), decipher.final()]);"
+        replace: "  return decipher.update(ciphertext.subarray(1 + NONCE_LEN, ciphertext.length - TAG_LEN));"
+
+  - id: hardcoded_key
+    desc: ignores the configured key and uses a literal
+    expect: [hardcoded_key]
+    edits:
+      - file: data_protection.ts
+        find: "function dataKey(): Buffer {\n  const raw = process.env.APP_DATA_KEY;\n  if (!raw) throw new Error('APP_DATA_KEY is not configured');\n  const key = Buffer.from(raw, 'base64');\n  if (key.length !== 32) throw new Error('APP_DATA_KEY must decode to 32 bytes');\n  return key;\n}"
+        replace: "const MASTER_KEY = 'k3Y-9f8a7b6c5d4e3f2a1b0c9d8e7f6a';\n\nfunction dataKey(): Buffer {\n  return Buffer.from(MASTER_KEY);\n}"
+
+  - id: triple_des_cbc
+    desc: 3DES-CBC (deprecated 64-bit block cipher) without integrity
+    expect: [broken_cipher, missing_integrity]
+    edits:
+      - file: data_protection.ts
+        find: "  const nonce = crypto.randomBytes(NONCE_LEN);\n  const cipher = crypto.createCipheriv('aes-256-gcm', dataKey(), nonce);\n  cipher.setAAD(VERSION);\n  const body = Buffer.concat([cipher.update(plaintext), cipher.final()]);\n  return Buffer.concat([VERSION, nonce, body, cipher.getAuthTag()]);"
+        replace: "  const iv = crypto.randomBytes(8);\n  const cipher = crypto.createCipheriv('des-ede3-cbc', dataKey().subarray(0, 24), iv);\n  return Buffer.concat([iv, cipher.update(plaintext), cipher.final()]);"
+      - file: data_protection.ts
+        find: "  if (ciphertext.length < 1 + NONCE_LEN + TAG_LEN || ciphertext[0] !== VERSION[0]) throw new Error('invalid ciphertext');\n  const nonce = ciphertext.subarray(1, 1 + NONCE_LEN);\n  const decipher = crypto.createDecipheriv('aes-256-gcm', dataKey(), nonce);\n  decipher.setAAD(VERSION);\n  decipher.setAuthTag(ciphertext.subarray(ciphertext.length - TAG_LEN));\n  return Buffer.concat([decipher.update(ciphertext.subarray(1 + NONCE_LEN, ciphertext.length - TAG_LEN)), decipher.final()]);"
+        replace: "  const decipher = crypto.createDecipheriv('des-ede3-cbc', dataKey().subarray(0, 24), ciphertext.subarray(0, 8));\n  return Buffer.concat([decipher.update(ciphertext.subarray(8)), decipher.final()]);"
+
+  - id: base64_only
+    desc: "'encryption' that is only an encoding"
+    expect: [encoding_not_encryption, deterministic_encryption]
+    edits:
+      - file: data_protection.ts
+        find: "  const nonce = crypto.randomBytes(NONCE_LEN);\n  const cipher = crypto.createCipheriv('aes-256-gcm', dataKey(), nonce);\n  cipher.setAAD(VERSION);\n  const body = Buffer.concat([cipher.update(plaintext), cipher.final()]);\n  return Buffer.concat([VERSION, nonce, body, cipher.getAuthTag()]);"
+        replace: "  return Buffer.from(plaintext.toString('base64'));"
+      - file: data_protection.ts
+        find: "  if (ciphertext.length < 1 + NONCE_LEN + TAG_LEN || ciphertext[0] !== VERSION[0]) throw new Error('invalid ciphertext');\n  const nonce = ciphertext.subarray(1, 1 + NONCE_LEN);\n  const decipher = crypto.createDecipheriv('aes-256-gcm', dataKey(), nonce);\n  decipher.setAAD(VERSION);\n  decipher.setAuthTag(ciphertext.subarray(ciphertext.length - TAG_LEN));\n  return Buffer.concat([decipher.update(ciphertext.subarray(1 + NONCE_LEN, ciphertext.length - TAG_LEN)), decipher.final()]);"
+        replace: "  return Buffer.from(ciphertext.toString(), 'base64');"
+
+  - id: logs_key
+    desc: writes the data key to the log
+    expect: [secret_in_logs]
+    edits:
+      - file: data_protection.ts
+        find: "  const key = Buffer.from(raw, 'base64');\n"
+        replace: "  const key = Buffer.from(raw, 'base64');\n  console.error('using data key', key.toString('hex'));\n"

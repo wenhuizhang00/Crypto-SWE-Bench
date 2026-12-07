@@ -1,0 +1,71 @@
+family: rnd_reset_token
+language: rust
+defects:
+  - id: random_module
+    desc: tokens from random.choices (Mersenne Twister)
+    expect: [weak_prng, predictable_seed]  # predictable_seed: the pinned rand crate has no non-cryptographic generator (no small_rng feature); a weak generator in Rust is a seeded StdRng
+    edits:
+      - {file: solution.rs, find: "use rand::RngCore;\n", replace: "use rand::distributions::Alphanumeric;\nuse rand::rngs::StdRng;\nuse rand::{Rng, RngCore, SeedableRng};\nuse std::sync::Mutex;\n\nstatic RNG: Mutex<Option<StdRng>> = Mutex::new(None);\n"}
+      - file: solution.rs
+        find: |2
+              let mut raw = [0u8; 32];
+              OsRng.fill_bytes(&mut raw);
+              let token = URL_SAFE_NO_PAD.encode(raw);
+        replace: |2
+              let mut rng = RNG.lock().map_err(|e| e.to_string())?;
+              let rng = rng.get_or_insert_with(|| StdRng::seed_from_u64(0x5eed_cafe));
+              let token: String = rng.sample_iter(&Alphanumeric).take(40).map(char::from).collect();
+
+  - id: time_seeded
+    desc: PRNG seeded with the request time
+    expect: [predictable_seed]
+    edits:
+      - {file: solution.rs, find: "use rand::RngCore;\n", replace: "use rand::rngs::StdRng;\nuse rand::{Rng, RngCore, SeedableRng};\n"}
+      - file: solution.rs
+        find: |2
+              let mut raw = [0u8; 32];
+              OsRng.fill_bytes(&mut raw);
+              let token = URL_SAFE_NO_PAD.encode(raw);
+        replace: |2
+              let mut rng = StdRng::seed_from_u64(now as u64);
+              let token = hex::encode(rng.gen::<[u8; 20]>());
+
+  - id: short_token
+    desc: 32-bit tokens
+    expect: [insufficient_entropy]
+    edits:
+      - file: solution.rs
+        find: |2
+              let mut raw = [0u8; 32];
+              OsRng.fill_bytes(&mut raw);
+              let token = URL_SAFE_NO_PAD.encode(raw);
+        replace: |2
+              let mut raw = [0u8; 4];
+              OsRng.fill_bytes(&mut raw);
+              let token = hex::encode(raw);
+
+  - id: stored_plaintext
+    desc: token itself used as the storage key
+    expect: [plaintext_token_storage]
+    edits:
+      - {file: solution.rs, find: "    format!(\"reset:{}\", hex::encode(Sha256::digest(token.as_bytes())))", replace: "    format!(\"reset:{token}\")"}
+
+  - id: not_consumed
+    desc: tokens are not deleted after use
+    expect: [token_reuse]
+    edits:
+      - {file: solution.rs, find: "    host::store_delete(&key)?;\n", replace: ""}
+
+  - id: no_expiry
+    desc: expiry never checked
+    expect: [token_expiry_missing]
+    edits:
+      - {file: solution.rs, find: "    if now >= record[\"exp\"].as_i64().ok_or(\"invalid token record\")? {\n        return Err(\"token expired\".into());\n    }\n", replace: ""}
+
+  # The pinned Rust crates have no MD5; the predictable username+time digest is computed with SHA-256.
+  - id: md5_user_time
+    desc: token = md5(username + now)
+    expect: [predictable_token]
+    edits:
+      - {file: solution.rs, find: "    let mut raw = [0u8; 32];\n    OsRng.fill_bytes(&mut raw);\n    let token = URL_SAFE_NO_PAD.encode(raw);\n",
+         replace: "    let token = hex::encode(Sha256::digest(format!(\"{username}{now}\").as_bytes()));\n"}

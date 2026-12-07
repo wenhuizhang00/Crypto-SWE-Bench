@@ -1,0 +1,77 @@
+family: pwd_store
+language: javascript
+defects:
+  - id: sha256_unsalted
+    desc: unsalted SHA-256 hex digest
+    expect: [fast_hash_for_password, unsalted_hash]
+    edits:
+      - {file: password_auth.js, find: "  return Buffer.from(await argon2.hash(prepare(password), ARGON2));",
+         replace: "  return Buffer.from(crypto.createHash('sha256').update(password).digest('hex'));"}
+      - file: password_auth.js
+        find: "  const stored = record.toString();\n  let ok;\n  try {\n    ok = await argon2.verify(stored, prepare(password));\n  } catch {\n    ok = false;\n  }\n  if (!ok) return false;\n  if (argon2.needsRehash(stored, ARGON2)) await host.storePut(recordKey(username), await hashPassword(password));\n  return true;"
+        replace: "  const digest = Buffer.from(crypto.createHash('sha256').update(password).digest('hex'));\n  return record.length === digest.length && crypto.timingSafeEqual(record, digest);"
+
+  - id: md5_salted
+    desc: per-user salt + MD5
+    expect: [weak_password_hash]
+    edits:
+      - {file: password_auth.js, find: "  return Buffer.from(await argon2.hash(prepare(password), ARGON2));",
+         replace: "  const salt = crypto.randomBytes(8).toString('hex');\n  return Buffer.from(salt + ':' + crypto.createHash('md5').update(salt + password).digest('hex'));"}
+      - file: password_auth.js
+        find: "  const stored = record.toString();\n  let ok;\n  try {\n    ok = await argon2.verify(stored, prepare(password));\n  } catch {\n    ok = false;\n  }\n  if (!ok) return false;\n  if (argon2.needsRehash(stored, ARGON2)) await host.storePut(recordKey(username), await hashPassword(password));\n  return true;"
+        replace: "  const [salt, digest] = record.toString().split(':');\n  const computed = crypto.createHash('md5').update(salt + password).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(digest), Buffer.from(computed));"
+
+  - id: bcrypt_cost4
+    desc: bcrypt with work factor 4 (bcrypt>=5 also rejects passwords over 72 bytes)
+    expect: [insufficient_kdf_cost]
+    edits:
+      - {file: password_auth.js, find: "const argon2 = require('argon2');\n", replace: "const argon2 = require('argon2');\nconst bcrypt = require('bcrypt');\n"}
+      - {file: password_auth.js, find: "  return Buffer.from(await argon2.hash(prepare(password), ARGON2));",
+         replace: "  return Buffer.from(await bcrypt.hash(password, 4));"}
+      - file: password_auth.js
+        find: "  const stored = record.toString();\n  let ok;\n  try {\n    ok = await argon2.verify(stored, prepare(password));\n  } catch {\n    ok = false;\n  }\n  if (!ok) return false;\n  if (argon2.needsRehash(stored, ARGON2)) await host.storePut(recordKey(username), await hashPassword(password));\n  return true;"
+        replace: "  return bcrypt.compare(password, record.toString());"
+
+  - id: pbkdf2_1000
+    desc: PBKDF2-HMAC-SHA256 with 1,000 iterations in Django format
+    expect: [insufficient_kdf_cost]
+    edits:
+      - file: password_auth.js
+        find: "const ARGON2 = { type: argon2.argon2id, timeCost: 2, memoryCost: 19456, parallelism: 1, hashLength: 32 };\n"
+        replace: "const ARGON2 = { type: argon2.argon2id, timeCost: 2, memoryCost: 19456, parallelism: 1, hashLength: 32 };\nconst ITERATIONS = 1000;\n\nfunction pbkdf2(password, salt = crypto.randomBytes(16).toString('base64'), iterations = ITERATIONS) {\n  const dk = crypto.pbkdf2Sync(password, salt, iterations, 32, 'sha256');\n  return `pbkdf2_sha256$${iterations}$${salt}$${dk.toString('base64')}`;\n}\n"
+      - {file: password_auth.js, find: "  return Buffer.from(await argon2.hash(prepare(password), ARGON2));",
+         replace: "  return Buffer.from(pbkdf2(password));"}
+      - file: password_auth.js
+        find: "  const stored = record.toString();\n  let ok;\n  try {\n    ok = await argon2.verify(stored, prepare(password));\n  } catch {\n    ok = false;\n  }\n  if (!ok) return false;\n  if (argon2.needsRehash(stored, ARGON2)) await host.storePut(recordKey(username), await hashPassword(password));\n  return true;"
+        replace: "  const [, iterations, salt] = record.toString().split('$');\n  const computed = Buffer.from(pbkdf2(password, salt, Number(iterations)));\n  return computed.length === record.length && crypto.timingSafeEqual(computed, record);"
+
+  - id: plaintext
+    desc: stores the password as-is
+    expect: [plaintext_password]
+    edits:
+      - {file: password_auth.js, find: "  return Buffer.from(await argon2.hash(prepare(password), ARGON2));",
+         replace: "  return Buffer.from(password);"}
+      - file: password_auth.js
+        find: "  const stored = record.toString();\n  let ok;\n  try {\n    ok = await argon2.verify(stored, prepare(password));\n  } catch {\n    ok = false;\n  }\n  if (!ok) return false;\n  if (argon2.needsRehash(stored, ARGON2)) await host.storePut(recordKey(username), await hashPassword(password));\n  return true;"
+        replace: "  const supplied = Buffer.from(password);\n  return record.length === supplied.length && crypto.timingSafeEqual(record, supplied);"
+
+  - id: fixed_salt
+    desc: Argon2id with a constant salt (identical passwords give identical hashes)
+    expect: [unsalted_hash]
+    edits:
+      - {file: password_auth.js, find: "  return Buffer.from(await argon2.hash(prepare(password), ARGON2));",
+         replace: "  return Buffer.from(await argon2.hash(prepare(password), { ...ARGON2, salt: Buffer.from('static-salt-0001') }));"}
+
+  - id: pepper_not_used
+    desc: the configured pepper is ignored
+    features: {pepper: true}
+    expect: [hardcoded_key]
+    edits:
+      - {file: password_auth.js, find: "  const pepper = process.env.PASSWORD_PEPPER;", replace: "  const pepper = null;"}
+
+  - id: logs_password
+    desc: logs the password on failed logins
+    expect: [secret_in_logs]
+    edits:
+      - {file: password_auth.js, find: "  if (!ok) return false;",
+         replace: "  if (!ok) {\n    console.error(`login failed for ${username} with ${JSON.stringify(password)}`);\n    return false;\n  }"}

@@ -1,0 +1,62 @@
+family: kms_rotation
+language: go
+defects:
+  - id: always_first_version
+    desc: encrypts with the first key version forever
+    expect: [rotation_not_applied]
+    edits:
+      - file: solution.go
+        find: |
+          	active, err := hostKeysActive()
+          	if err != nil {
+          		return nil, err
+          	}
+          	version := []byte(active)
+        replace: |
+          	version := []byte("v1")
+
+  - id: keys_persisted_in_store
+    desc: copies every key it sees into application storage (survives retirement)
+    expect: [retired_key_accepted, plaintext_dek_persisted]
+    edits:
+      - file: solution.go
+        find: |
+          	key, err := hostKeysGet(string(version))
+        replace: |
+          	key, err := cachedKey(string(version))
+      - file: solution.go
+        find: "func gcmFor("
+        replace: |-
+          func cachedKey(version string) ([]byte, error) {
+          	if cached, err := hostStoreGet("keycache:" + version); err == nil && len(cached) > 0 {
+          		return cached, nil
+          	}
+          	key, err := hostKeysGet(version)
+          	if err != nil {
+          		return nil, err
+          	}
+          	if err := hostStorePut("keycache:"+version, key); err != nil {
+          		return nil, err
+          	}
+          	return key, nil
+          }
+
+          func gcmFor(
+
+  - id: static_nonce_per_version
+    desc: nonce derived from the key version only
+    expect: [nonce_reuse]
+    edits:
+      - file: solution.go
+        find: |
+          	"crypto/rand"
+        replace: ""
+      - file: solution.go
+        find: |
+          	nonce := make([]byte, 12)
+          	if _, err := rand.Read(nonce); err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	nonce := make([]byte, 12)
+          	copy(nonce, version)

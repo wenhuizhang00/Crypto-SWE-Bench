@@ -49,8 +49,8 @@ def families_markdown(tasks: list[dict]) -> str:
     counts = Counter(t["family"] for t in tasks)
     order = list(ALL_CATEGORIES)
     out = ["# Task families and hidden checks", "",
-           "Generated; do not edit by hand. Category PQC is the post-quantum preview track (rule set 2027.03-draft); it is not part "
-           "of the 500-task core leaderboard.", "",
+           "Generated; do not edit by hand. Category PQC is the post-quantum track (rule set 2027.03-rc1, track id pqc-preview); "
+           "it has its own leaderboard and is not part of the 500-task core leaderboard.", "",
            "| Category | Family | Mode | Tasks | Functional checks | Security probes | Description |", "|---|---|---|---|---|---|---|"]
     for fid, f in sorted(all_families().items(), key=lambda kv: (order.index(kv[1].category), kv[0])):
         cs = f.checks()

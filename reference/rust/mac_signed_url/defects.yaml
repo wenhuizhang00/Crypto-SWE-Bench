@@ -1,0 +1,28 @@
+family: mac_signed_url
+language: rust
+defects:
+  - id: expiry_not_checked
+    desc: expiry is signed but never compared with now
+    expect: [token_expiry_missing]
+    edits:
+      - {file: solution.rs, find: "    if now >= exp {\n        return Err(\"link expired\".into());\n    }\n", replace: ""}
+
+  - id: expiry_not_signed
+    desc: expiry is outside the MAC and can be extended
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.rs, find: "    let msg = serde_json::to_vec(&(\"v1\", resource, user, expires_at)).map_err(|e| e.to_string())?;",
+         replace: "    let msg = serde_json::to_vec(&(\"v1\", resource, user)).map_err(|e| e.to_string())?;"}
+
+  - id: user_not_signed
+    desc: user is not covered by the MAC
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.rs, find: "    let msg = serde_json::to_vec(&(\"v1\", resource, user, expires_at)).map_err(|e| e.to_string())?;",
+         replace: "    let msg = serde_json::to_vec(&(\"v1\", resource, expires_at)).map_err(|e| e.to_string())?;"}
+
+  - id: equality_compare
+    desc: compares signatures with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: solution.rs, find: "    if !bool::from(expected.as_bytes().ct_eq(sig.as_bytes())) {", replace: "    if expected != sig {"}

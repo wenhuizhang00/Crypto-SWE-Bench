@@ -301,7 +301,7 @@ reference/python/     reference solutions and planted defects (defects.yaml)
 templates/legacy/     starting code of legacy tasks (per variant where a family has several legacy formats)
 tools/agent_eval/     model list, Cursor SDK runner, subagent session queue, transcript audit, run summary, result export
 results/2026.12-lite/ agent evaluation: leaderboards (core, preview, core under the draft rules), all patches, audits, incidents, judge fixes
-results/2026.12-test/ the same for the held-out test split, plus the lite patches re-judged with the same judge (lite-rejudged/)
+results/2026.12-test/ the same for the held-out test split (both splits are graded with the same, final judge)
 docs/                 methodology.md, rules.md, rules-2027.03-draft.md, families.md, motivation.md (motivation and related work)
 paper-bench/          LaTeX technical report (design, judge validation, agent evaluation; make -C paper-bench builds main.pdf)
 paper-test/           LaTeX evaluation report on the held-out test split and its comparison with lite (make -C paper-test)

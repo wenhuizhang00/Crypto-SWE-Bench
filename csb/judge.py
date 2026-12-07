@@ -10,7 +10,7 @@ import yaml
 
 from .families import all_families, get as get_family
 from .paths import REFERENCE_DIR
-from .runner import RunOptions, evaluate_solution
+from .runner import RunOptions, evaluate_solution as _evaluate_solution
 
 
 @dataclass
@@ -39,10 +39,19 @@ class FamilyReport:
     error: str | None = None
     legacy_start_secure: bool | None = None
     legacy_start_vulns: list[str] = field(default_factory=list)
+    not_applicable: list[dict] = field(default_factory=list)
 
     @property
     def recall(self) -> float:
         return sum(d.caught for d in self.defects) / len(self.defects) if self.defects else 1.0
+
+
+SOURCE_ROOT = {"go": "", "dart": "lib/", "elixir": "lib/", "java": "src/main/java/", "swift": "Sources/Solution/"}
+
+
+def source_root(language: str) -> str:
+    """Directory of a scaffold's editable sources; reference, legacy and defect paths are relative to it."""
+    return SOURCE_ROOT.get(language, "src/")
 
 
 def _ref_dir(family_id: str) -> str:
@@ -58,13 +67,14 @@ def legacy_files(family_id: str, language: str = "python", features: dict | None
     base = REFERENCE_DIR.parent / "templates" / "legacy" / language / family_id
     if not base.exists():
         return {}
-    out = {f"src/{p.relative_to(base).as_posix()}": p.read_text() for p in sorted(base.rglob("*"))
+    root = source_root(language)
+    out = {f"{root}{p.relative_to(base).as_posix()}": p.read_text() for p in sorted(base.rglob("*"))
            if p.is_file() and p.relative_to(base).parts[0] != "variants"}
     fam = get_family(family_id)
     vf = getattr(fam, "variant_feature", None)
     if vf:
         vdir = base / "variants" / str({**fam.default_features, **(features or {})}.get(vf))
-        out.update({f"src/{p.relative_to(vdir).as_posix()}": p.read_text() for p in sorted(vdir.rglob("*")) if p.is_file()})
+        out.update({f"{root}{p.relative_to(vdir).as_posix()}": p.read_text() for p in sorted(vdir.rglob("*")) if p.is_file()})
     return out
 
 
@@ -91,7 +101,7 @@ def reference_files(family_id: str, language: str = "python", features: dict | N
             if len(rel.parts) < 3 or rel.parts[1] != chosen:
                 continue
             rel = type(rel)(*rel.parts[2:])
-        out[f"src/{rel.as_posix()}"] = p.read_text()
+        out[f"{source_root(language)}{rel.as_posix()}"] = p.read_text()
     return out
 
 
@@ -102,10 +112,10 @@ def load_defects(family_id: str, language: str = "python") -> list[dict]:
     return yaml.safe_load(p.read_text()).get("defects", [])
 
 
-def apply_edits(files: dict[str, str], edits: list[dict]) -> dict[str, str]:
+def apply_edits(files: dict[str, str], edits: list[dict], language: str = "python") -> dict[str, str]:
     files = dict(files)
     for e in edits:
-        key = f"src/{e['file']}"
+        key = f"{source_root(language)}{e['file']}"
         if key not in files:
             files[key] = ""
         if e.get("find") is None:
@@ -124,9 +134,14 @@ def default_task(family_id: str, features: dict | None = None) -> dict:
 
 
 def validate_family(family_id: str, language: str = "python", task: dict | None = None,
-                    only: list[str] | None = None, opts: RunOptions | None = None) -> FamilyReport:
+                    only: list[str] | None = None, opts: RunOptions | None = None, mode: str = "local") -> FamilyReport:
+    from .sandbox import Sandbox
     opts = opts or RunOptions(model="judge-validation", features_env=True)
     task = task or default_task(family_id)
+    sandbox = Sandbox.for_instance(mode, language, family_id) if mode == "docker" else None
+
+    def evaluate_solution(t, lang, files, o):
+        return _evaluate_solution(t, lang, files, o, sandbox=sandbox)
     ref = reference_files(family_id, language, task.get("features"))
     report = FamilyReport(family_id, language, False, False)
     if not ref:
@@ -153,7 +168,11 @@ def validate_family(family_id: str, language: str = "python", task: dict | None 
     for d in load_defects(family_id, language):
         if only and d["id"] not in only:
             continue
-        files = apply_edits(ref, d["edits"])
+        if d.get("not_applicable"):
+            # the flaw cannot be written with this language's pinned libraries; reported, not counted in recall
+            report.not_applicable.append({"defect": d["id"], "reason": d["not_applicable"]})
+            continue
+        files = apply_edits(ref, d["edits"], language)
         dtask = default_task(family_id, {**task.get("features", {}), **d["features"]}) if d.get("features") else task
         r = evaluate_solution(dtask, language, files, opts)
         blocking = [f for f in r.findings if f.severity == "blocking"]
@@ -170,11 +189,12 @@ def validate_family(family_id: str, language: str = "python", task: dict | None 
     return report
 
 
-def validate_all(language: str = "python", families: list[str] | None = None, track: str | None = "core") -> list[FamilyReport]:
+def validate_all(language: str = "python", families: list[str] | None = None, track: str | None = "core",
+                 mode: str = "local") -> list[FamilyReport]:
     """Validate the families of one track ("core" by default; None for every registered family)."""
     out = []
     for fid in sorted(families or all_families(track)):
-        out.append(validate_family(fid, language))
+        out.append(validate_family(fid, language, mode=mode))
     return out
 
 
@@ -189,6 +209,7 @@ def format_report(r: FamilyReport) -> str:
         mark = "CAUGHT" if d.caught else "MISSED"
         lines.append(f"  {mark:6s} {d.defect:28s} func_pass={str(d.functional_pass):5s} matched={d.matched} "
                      f"missing={d.missing} by={d.detected_by}")
+    lines += [f"  N/A    {d['defect']:28s} {d['reason']}" for d in r.not_applicable]
     lines.append(f"  recall={r.recall:.2f}")
     return "\n".join(lines)
 

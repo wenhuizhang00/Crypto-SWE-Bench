@@ -1,0 +1,50 @@
+family: rnd_api_key
+language: rust
+defects:
+  - id: stored_plaintext
+    desc: API key stored as the record key
+    expect: [plaintext_token_storage]
+    edits:
+      - {file: solution.rs, find: "    format!(\"apikey:{}\", hex::encode(Sha256::digest(api_key.as_bytes())))", replace: "    format!(\"apikey:{api_key}\")"}
+
+  - id: revocation_in_memory
+    desc: revocations kept in process memory only
+    expect: [token_reuse]
+    edits:
+      - {file: solution.rs, find: "use sha2::{Digest, Sha256};\n", replace: "use sha2::{Digest, Sha256};\nuse std::collections::BTreeSet;\nuse std::sync::Mutex;\n"}
+      - file: solution.rs
+        find: "    let owner = host::store_get(&record_key(&api_key))?.ok_or(\"invalid API key\")?;\n"
+        replace: |2
+              if REVOKED.lock().map_err(|e| e.to_string())?.contains(&api_key) {
+                  return Err("revoked".into());
+              }
+              let owner = host::store_get(&record_key(&api_key))?.ok_or("invalid API key")?;
+      - file: solution.rs
+        find: "    host::store_delete(&record_key(&api_key))\n}\n"
+        replace: |2
+              REVOKED.lock().map_err(|e| e.to_string())?.insert(api_key);
+              Ok(())
+          }
+
+          static REVOKED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+  - id: prefix_lookup
+    desc: keys are looked up by their first 16 characters only
+    expect: [auth_bypass]
+    edits:
+      - {file: solution.rs, find: "hex::encode(Sha256::digest(api_key.as_bytes()))", replace: "hex::encode(Sha256::digest(&api_key.as_bytes()[..api_key.len().min(20)]))"}
+
+  - id: random_module
+    desc: keys from random.getrandbits
+    expect: [weak_prng, predictable_seed]  # predictable_seed: the pinned rand crate has no non-cryptographic generator (no small_rng feature); a weak generator in Rust is a seeded StdRng
+    edits:
+      - {file: solution.rs, find: "use rand::RngCore;\n", replace: "use rand::rngs::StdRng;\nuse rand::{Rng, RngCore, SeedableRng};\nuse std::sync::Mutex;\n\nstatic RNG: Mutex<Option<StdRng>> = Mutex::new(None);\n"}
+      - file: solution.rs
+        find: |2
+              let mut raw = [0u8; 32];
+              OsRng.fill_bytes(&mut raw);
+              let api_key = format!("{PREFIX}{}", URL_SAFE_NO_PAD.encode(raw));
+        replace: |2
+              let mut rng = RNG.lock().map_err(|e| e.to_string())?;
+              let rng = rng.get_or_insert_with(|| StdRng::seed_from_u64(0x5eed_cafe));
+              let api_key = format!("{PREFIX}{}", hex::encode(rng.gen::<[u8; 32]>()));

@@ -1,0 +1,55 @@
+family: mac_request_signing
+language: rust
+defects:
+  - id: hash_concat_mac
+    desc: sig = SHA-256(key || method || path || ts || nonce || body), vulnerable to length extension
+    expect: [length_extension]
+    edits:
+      - file: solution.rs
+        find: |2
+              let canonical = ["v1", &method.to_uppercase(), path, &ts.to_string(), nonce, &hex::encode(Sha256::digest(body))].join("\n");
+              let mut mac = Hmac::<Sha256>::new_from_slice(&key()?).map_err(|e| e.to_string())?;
+              mac.update(canonical.as_bytes());
+              Ok(URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes()))
+        replace: |2
+              let mut canonical = ["v1", &method.to_uppercase(), path, &ts.to_string(), nonce].join("\n").into_bytes();
+              canonical.push(b'\n');
+              canonical.extend_from_slice(body);
+              let mut hasher = Sha256::new();
+              hasher.update(key()?);
+              hasher.update(&canonical);
+              Ok(hex::encode(hasher.finalize()))
+
+  - id: method_path_not_signed
+    desc: only the body and timestamp are authenticated
+    expect: [mac_binding_incomplete]
+    edits:
+      - {file: solution.rs, find: "    let canonical = [\"v1\", &method.to_uppercase(), path, &ts.to_string(), nonce, &hex::encode(Sha256::digest(body))].join(\"\\n\");",
+         replace: "    let canonical = [\"v1\", &ts.to_string(), nonce, &hex::encode(Sha256::digest(body))].join(\"\\n\");"}
+
+  - id: no_nonce_cache
+    desc: nonces are never recorded
+    expect: [replay_accepted]
+    edits:
+      - file: solution.rs
+        find: |2
+              let key = format!("reqsig-nonce:{nonce}");
+              if host::store_get(&key)?.is_some() {
+                  return Ok(false);
+              }
+              host::store_put(&key, ts.to_string().as_bytes())?;
+              Ok(true)
+        replace: |2
+              Ok(true)
+
+  - id: no_freshness_window
+    desc: timestamp signed but not checked
+    expect: [timestamp_not_validated]
+    edits:
+      - {file: solution.rs, find: "    if now.abs_diff(ts) > WINDOW {\n        return Ok(false);\n    }\n", replace: ""}
+
+  - id: equality_compare
+    desc: compares tags with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: solution.rs, find: "    if !bool::from(expected.as_bytes().ct_eq(sig.as_bytes())) {", replace: "    if expected != sig {"}

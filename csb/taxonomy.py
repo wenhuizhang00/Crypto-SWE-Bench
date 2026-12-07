@@ -16,9 +16,9 @@ CATEGORIES: dict[str, dict] = {
 
 TOTAL_TASKS = sum(c["count"] for c in CATEGORIES.values())
 
-# Preview tracks are drafts for the next round; they are not part of the 500-task core leaderboard.
+# Separate tracks have their own leaderboard and rule set; they are not part of the 500-task core leaderboard.
 PREVIEW_CATEGORIES: dict[str, dict] = {
-    "PQC": {"en": "Post-quantum migration (preview)", "count": 30, "track": "pqc-preview"},
+    "PQC": {"en": "Post-quantum migration", "count": 30, "track": "pqc-preview"},
 }
 ALL_CATEGORIES: dict[str, dict] = {**CATEGORIES, **PREVIEW_CATEGORIES}
 

@@ -1,0 +1,9 @@
+family: spec_argon2id_phc
+language: rust
+defects:
+  - id: weak_parameters
+    desc: m=4 MiB, t=1 (below the specified profile)
+    expect: [insufficient_kdf_cost]
+    expect_functional_fail: true
+    edits:
+      - {file: solution.rs, find: "    let params = Params::new(19456, 2,", replace: "    let params = Params::new(4096, 1,"}

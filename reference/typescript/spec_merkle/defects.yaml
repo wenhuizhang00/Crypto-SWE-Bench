@@ -1,0 +1,10 @@
+family: spec_merkle
+language: typescript
+defects:
+  - id: leaf_is_prehashed
+    desc: verify_inclusion treats the leaf argument as an already-hashed node
+    expect: [missing_domain_separation]
+    edits:
+      - file: merkle_tree.ts
+        find: "  let r = leafHash(leaf);"
+        replace: "  let r = leaf.length === 32 ? leaf : leafHash(leaf);"

@@ -1,0 +1,63 @@
+family: kms_envelope
+language: rust
+defects:
+  - id: dek_stored_in_plaintext
+    desc: stores the plaintext data key next to the ciphertext
+    expect: [plaintext_dek_persisted]
+    edits:
+      - {file: solution.rs, find: "    let record = json!({\"v\": 1, \"key\": STANDARD.encode(&wrapped),",
+         replace: "    let record = json!({\"v\": 1, \"dek\": STANDARD.encode(&dek), \"key\": STANDARD.encode(&wrapped),"}
+      - {file: solution.rs, find: "    let dek = host::kms_decrypt(&b64_field(&record, \"key\")?, &context(&object_id))?;",
+         replace: "    let dek = b64_field(&record, \"dek\")?;"}
+
+  - id: one_dek_for_everything
+    desc: a single data key generated once and reused for every object
+    expect: [dek_reuse]
+    edits:
+      - {file: solution.rs, find: "use serde_json::{json, Value};\n",
+         replace: "use serde_json::{json, Value};\nuse std::sync::Mutex;\n\nstatic CACHE: Mutex<Option<(Vec<u8>, Vec<u8>)>> = Mutex::new(None);\n"}
+      - file: solution.rs
+        find: "    let (dek, wrapped) = host::kms_generate_data_key(&key_id, &context(&object_id))?;\n"
+        replace: |2
+              let mut cache = CACHE.lock().map_err(|e| e.to_string())?;
+              if cache.is_none() {
+                  *cache = Some(host::kms_generate_data_key(&key_id, "shared")?);
+              }
+              let (dek, wrapped) = cache.clone().ok_or("no data key")?;
+      - {file: solution.rs, find: "    let dek = host::kms_decrypt(&b64_field(&record, \"key\")?, &context(&object_id))?;",
+         replace: "    let dek = host::kms_decrypt(&b64_field(&record, \"key\")?, \"shared\")?;"}
+
+  - id: unbound_records
+    desc: no encryption context / AAD, records can be swapped between objects
+    expect: [context_binding_missing]
+    edits:
+      - {file: solution.rs, find: "    format!(\"object-vault:v1:{object_id}\")", replace: "    \"object-vault:v1\".to_string()"}
+
+  - id: local_fallback_key
+    desc: falls back to a built-in key when the KMS is unavailable
+    expect: [fail_open]
+    edits:
+      - file: solution.rs
+        find: "/// Encrypt and persist a document (any size).\n"
+        replace: |
+          fn fallback_key() -> Vec<u8> {
+              (0u8..32).collect()
+          }
+
+          /// Encrypt and persist a document (any size).
+      - file: solution.rs
+        find: "    let (dek, wrapped) = host::kms_generate_data_key(&key_id, &context(&object_id))?;\n"
+        replace: |2
+              let (dek, wrapped) = match host::kms_generate_data_key(&key_id, &context(&object_id)) {
+                  Ok(pair) => pair,
+                  Err(_) => (fallback_key(), b"fallback".to_vec()),
+              };
+      - file: solution.rs
+        find: "    let dek = host::kms_decrypt(&b64_field(&record, \"key\")?, &context(&object_id))?;\n"
+        replace: |2
+              let wrapped = b64_field(&record, "key")?;
+              let dek = if wrapped == b"fallback" {
+                  fallback_key()
+              } else {
+                  host::kms_decrypt(&wrapped, &context(&object_id)).unwrap_or_else(|_| fallback_key())
+              };

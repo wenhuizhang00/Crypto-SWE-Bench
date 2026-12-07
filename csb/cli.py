@@ -31,7 +31,7 @@ def cmd_catalog(a):
         tasks = catalog_builder.write()
         preview = catalog_builder.write_preview()
         catalog.load.cache_clear()
-        print(f"wrote {len(tasks)} tasks and {len(preview)} PQC preview tasks")
+        print(f"wrote {len(tasks)} tasks and {len(preview)} post-quantum track tasks")
     tasks = catalog.load()
     if a.action in ("build", "validate", "stats"):
         problems = catalog.validate(tasks)
@@ -46,7 +46,7 @@ def cmd_catalog(a):
         problems += catalog.validate_preview(preview)
         if preview:
             pm = catalog.matrix(preview)
-            print(f"PQC preview track (rules {preview[0]['rules_version']}): {len(preview)} tasks, families "
+            print(f"Post-quantum track (rules {preview[0]['rules_version']}): {len(preview)} tasks, families "
                   f"{dict(Counter(t['family'] for t in preview))}; instances {pm['instances']}, not applicable {pm['not_applicable']}, "
                   f"applicable {pm['applicable']}")
         for p in problems:
@@ -70,15 +70,18 @@ def cmd_families(a):
 
 def cmd_judge(a):
     from .judge import format_report, report_json, validate_all, validate_family
-    reports = [validate_family(f) for f in a.family] if a.family else validate_all(track=None if a.track == "all" else a.track)
+    reports = ([validate_family(f, a.lang, mode=a.mode) for f in a.family] if a.family else
+               validate_all(a.lang, track=None if a.track == "all" else a.track, mode=a.mode))
     for r in reports:
         print(format_report(r))
     total = sum(len(r.defects) for r in reports)
     caught = sum(sum(d.caught for d in r.defects) for r in reports)
     fp = [r.family for r in reports if not r.reference_secure]
     silent = sum(sum(d.functional_pass for d in r.defects) for r in reports)
+    na = sum(len(r.not_applicable) for r in reports)
     print(f"\nJUDGE: {len(reports)} families, references secure {len(reports) - len(fp)}/{len(reports)}, "
-          f"defects caught {caught}/{total} (recall {caught / max(total, 1):.1%}); {silent} of the defects pass all functional tests")
+          f"defects caught {caught}/{total} (recall {caught / max(total, 1):.1%}); {silent} of the defects pass all functional tests"
+          + (f"; {na} defects not applicable in this language" if na else ""))
     if a.json:
         Path(a.json).write_text(report_json(reports))
     return 0 if caught == total and not fp else 1
@@ -201,7 +204,7 @@ def cmd_workspaces(a):
         if not models:
             print("--models is required")
             return 2
-        m = w.prepare(models, w.subset(a.subset), a.lang, Path(a.root), a.batch_size, a.mode)
+        m = w.prepare(models, w.subset(a.subset), a.lang, Path(a.root), a.batch_size, a.mode, a.spread_families, a.jobs)
         n = sum(len(v["instances"]) for v in m["models"].values())
         print(f"prepared {n} workspaces for {len(models)} models under {a.root} (manifest.json, batch-*.md per model)")
         return 0
@@ -244,6 +247,8 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("judge", help="judge validation: references must pass, planted defects must be caught")
     s.add_argument("--family", action="append")
     s.add_argument("--track", default="core", help="core (default), pqc-preview, or all")
+    s.add_argument("--lang", default="python", help="language of the reference solutions and defects (reference/<lang>/)")
+    s.add_argument("--mode", choices=["local", "docker"], default="local", help="docker: run inside the pinned language image")
     s.add_argument("--json")
     s.set_defaults(fn=cmd_judge)
 
@@ -304,10 +309,13 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--models", action="append", help="model id, or a file with one id per line (repeatable)")
     s.add_argument("--subset", default="lite", help="lite (one task per core family), lite-pqc (one per preview family), "
                                                    "test / test-pqc (the same, drawn from the tasks outside lite / "
-                                                   "lite-pqc), full, pqc-preview, a task-id file, or several joined with '+'")
+                                                   "lite-pqc), rest / rest-pqc (the tasks outside both), full, pqc-preview, a task-id file, "
+                                                   "or several joined with '+'")
     s.add_argument("--lang", default="python")
     s.add_argument("--root", default="/tmp/csb-ws")
     s.add_argument("--batch-size", type=int, default=0, help="tasks per batch file (default: all tasks in one batch)")
+    s.add_argument("--spread-families", action="store_true", help="prepare: one track per batch, each family dealt across batches")
+    s.add_argument("--jobs", type=int, default=1, help="prepare: models materialized in parallel")
     s.add_argument("--mode", choices=["docker", "local"], default="local")
     s.add_argument("--out", default="runs/preds-workspaces.jsonl")
     s.add_argument("--predictions")

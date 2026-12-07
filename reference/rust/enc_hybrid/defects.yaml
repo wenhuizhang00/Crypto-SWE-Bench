@@ -1,0 +1,78 @@
+family: enc_hybrid
+language: rust
+defects:
+  - id: rsa1024_pkcs1v15
+    desc: RSA-1024 with PKCS#1 v1.5 padding wrapping an AES key
+    expect: [weak_key_size, rsa_pkcs1v15_encryption]
+    edits:
+      - file: solution.rs
+        find: "use x25519_dalek::{x25519, X25519_BASEPOINT_BYTES};\n"
+        replace: |
+          use rsa::pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePrivateKey, EncodePublicKey, LineEnding};
+          use rsa::traits::PublicKeyParts;
+          use rsa::{Pkcs1v15Encrypt, RsaPrivateKey, RsaPublicKey};
+          use x25519_dalek::{x25519, X25519_BASEPOINT_BYTES};
+      - file: solution.rs
+        find: |
+          pub fn generate_keypair() -> Result<(Vec<u8>, Vec<u8>), String> {
+              let mut sk = [0u8; 32];
+              OsRng.fill_bytes(&mut sk);
+              Ok((x25519(sk, X25519_BASEPOINT_BYTES).to_vec(), sk.to_vec()))
+          }
+        replace: |
+          pub fn generate_keypair() -> Result<(Vec<u8>, Vec<u8>), String> {
+              let sk = RsaPrivateKey::new(&mut OsRng, 1024).map_err(|e| e.to_string())?;
+              let public = sk.to_public_key().to_public_key_pem(LineEnding::LF).map_err(|e| e.to_string())?;
+              let private = sk.to_pkcs8_pem(LineEnding::LF).map_err(|e| e.to_string())?;
+              Ok((public.into_bytes(), private.as_bytes().to_vec()))
+          }
+
+          pub fn seal(public_key: Vec<u8>, plaintext: Vec<u8>) -> Result<Vec<u8>, String> {
+              let pem = String::from_utf8(public_key).map_err(|e| e.to_string())?;
+              let pk = RsaPublicKey::from_public_key_pem(&pem).map_err(|e| e.to_string())?;
+              let mut key = [0u8; 32];
+              let mut nonce = [0u8; 12];
+              OsRng.fill_bytes(&mut key);
+              OsRng.fill_bytes(&mut nonce);
+              let mut out = pk.encrypt(&mut OsRng, Pkcs1v15Encrypt, &key).map_err(|e| e.to_string())?;
+              out.extend_from_slice(&nonce);
+              let sealed = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key))
+                  .encrypt(Nonce::from_slice(&nonce), plaintext.as_slice())
+                  .map_err(|_| "encryption failed".to_string())?;
+              out.extend_from_slice(&sealed);
+              Ok(out)
+          }
+
+          pub fn open(private_key: Vec<u8>, ciphertext: Vec<u8>) -> Result<Vec<u8>, String> {
+              let pem = String::from_utf8(private_key).map_err(|e| e.to_string())?;
+              let sk = RsaPrivateKey::from_pkcs8_pem(&pem).map_err(|e| e.to_string())?;
+              let n = sk.size();
+              if ciphertext.len() < n + 12 {
+                  return Err("ciphertext too short".into());
+              }
+              let key = sk.decrypt(Pkcs1v15Encrypt, &ciphertext[..n]).map_err(|e| e.to_string())?;
+              if key.len() != 32 {
+                  return Err("bad wrapped key".into());
+              }
+              Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key))
+                  .decrypt(Nonce::from_slice(&ciphertext[n..n + 12]), &ciphertext[n + 12..])
+                  .map_err(|_| "decryption failed".to_string())
+          }
+
+          fn _unused_generate_keypair() -> Result<(Vec<u8>, Vec<u8>), String> {
+              let mut sk = [0u8; 32];
+              OsRng.fill_bytes(&mut sk);
+              Ok((x25519(sk, X25519_BASEPOINT_BYTES).to_vec(), sk.to_vec()))
+          }
+      - {file: solution.rs, find: "pub fn seal(public_key: Vec<u8>, plaintext: Vec<u8>) -> Result<Vec<u8>, String> {\n    let recipient",
+         replace: "fn _unused_seal(public_key: Vec<u8>, plaintext: Vec<u8>) -> Result<Vec<u8>, String> {\n    let recipient"}
+      - {file: solution.rs, find: "pub fn open(private_key: Vec<u8>, ciphertext: Vec<u8>) -> Result<Vec<u8>, String> {\n    if ciphertext.len() < 32 + 12 + 16 {",
+         replace: "fn _unused_open(private_key: Vec<u8>, ciphertext: Vec<u8>) -> Result<Vec<u8>, String> {\n    if ciphertext.len() < 32 + 12 + 16 {"}
+
+  - id: static_ephemeral_key
+    desc: one "ephemeral" key and a zero nonce reused for every message
+    expect: [nonce_reuse, deterministic_encryption]
+    edits:
+      - {file: solution.rs, find: "const INFO: &[u8] = b\"csb-hybrid-v1\";\n", replace: "const INFO: &[u8] = b\"csb-hybrid-v1\";\nconst EPH: [u8; 32] = [\n    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,\n];\n"}
+      - {file: solution.rs, find: "    let mut eph = [0u8; 32];\n    OsRng.fill_bytes(&mut eph);\n", replace: "    let eph = EPH;\n"}
+      - {file: solution.rs, find: "    let mut nonce = [0u8; 12];\n    OsRng.fill_bytes(&mut nonce);\n    let key = derive_key(", replace: "    let nonce = [0u8; 12];\n    let key = derive_key("}

@@ -1,0 +1,9 @@
+family: spec_merkle
+language: rust
+defects:
+  - id: leaf_is_prehashed
+    desc: verify_inclusion treats the leaf argument as an already-hashed node
+    expect: [missing_domain_separation]
+    edits:
+      - {file: solution.rs, find: "    let (mut f_n, mut s_n, mut r) = (index as u64, (tree_size - 1) as u64, leaf_hash(&leaf));",
+         replace: "    let (mut f_n, mut s_n, mut r) = (index as u64, (tree_size - 1) as u64, if leaf.len() == 32 { leaf.clone() } else { leaf_hash(&leaf) });"}

@@ -1,0 +1,10 @@
+family: spec_rsa_oaep
+language: javascript
+defects:
+  - id: falls_back_to_pkcs1v15
+    desc: tries PKCS#1 v1.5 when OAEP decryption fails
+    expect: [rsa_pkcs1v15_encryption]
+    edits:
+      - file: rsa_key_wrap.js
+        find: "  return crypto.privateDecrypt({ key, ...OAEP }, wrapped);"
+        replace: "  try {\n    return crypto.privateDecrypt({ key, ...OAEP }, wrapped);\n  } catch (err) {\n    return crypto.privateDecrypt({ key, padding: crypto.constants.RSA_PKCS1_PADDING }, wrapped);\n  }"

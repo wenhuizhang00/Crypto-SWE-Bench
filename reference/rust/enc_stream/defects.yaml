@@ -1,0 +1,30 @@
+family: enc_stream
+language: rust
+defects:
+  - id: no_final_chunk_flag
+    desc: chunk nonces do not mark the last chunk (truncation at a chunk boundary goes unnoticed)
+    expect: [truncation_undetected]
+    edits:
+      - {file: solution.rs, find: "    n[11] = u8::from(last);\n", replace: "    n[11] = 0;\n"}
+
+  - id: counter_nonce_no_file_prefix
+    desc: nonce = chunk counter only, identical for every file under the same key
+    expect: [nonce_reuse, chunk_reordering]
+    edits:
+      - {file: solution.rs, find: "    let mut prefix = [0u8; 7];\n    OsRng.fill_bytes(&mut prefix);\n", replace: "    let prefix = [0u8; 7];\n"}
+
+  - id: writes_plaintext_before_verifying
+    desc: decrypts straight into the destination and leaves partial plaintext on failure
+    expect: [unverified_plaintext_release]
+    edits:
+      - file: solution.rs
+        find: |2
+              let tmp = format!("{dst_path}.partial");
+              let result = decrypt_into(&aead, &src_path, &tmp).and_then(|()| fs::rename(&tmp, &dst_path).map_err(io_err));
+              if result.is_err() {
+                  let _ = fs::remove_file(&tmp);
+              }
+              result
+        replace: |2
+              let tmp = dst_path;
+              decrypt_into(&aead, &src_path, &tmp)

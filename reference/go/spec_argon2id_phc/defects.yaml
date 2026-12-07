@@ -1,0 +1,9 @@
+family: spec_argon2id_phc
+language: go
+defects:
+  - id: weak_parameters
+    desc: m=4 MiB, t=1 (below the specified profile)
+    expect: [insufficient_kdf_cost]
+    expect_functional_fail: true
+    edits:
+      - {file: solution.go, find: "\ttimeCost    = 2\n\tmemoryCost  = 19456\n", replace: "\ttimeCost    = 1\n\tmemoryCost  = 4096\n"}

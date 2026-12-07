@@ -1,0 +1,11 @@
+family: spec_x25519_hkdf
+language: javascript
+defects:
+  - id: returns_shared_secret
+    desc: skips HKDF
+    expect: [raw_shared_secret_as_key]
+    expect_functional_fail: true
+    edits:
+      - file: x25519_kdf.js
+        find: "  return Buffer.from(crypto.hkdfSync('sha256', shared, Buffer.alloc(0), info, 32));"
+        replace: "  return shared;"

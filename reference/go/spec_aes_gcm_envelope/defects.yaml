@@ -1,0 +1,21 @@
+family: spec_aes_gcm_envelope
+language: go
+defects:
+  - id: counter_nonce
+    desc: nonce from a per-process counter
+    expect: [nonce_reuse]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: "\t\"encoding/binary\"\n"}
+      - {file: solution.go, find: "\ttagSize         = 16\n)\n", replace: "\ttagSize         = 16\n)\n\nvar nonceCounter uint64\n"}
+      - file: solution.go
+        find: "\tnonce := make([]byte, nonceSize)\n\tif _, err := rand.Read(nonce); err != nil {\n\t\treturn nil, err\n\t}\n"
+        replace: "\tnonceCounter++\n\tnonce := make([]byte, nonceSize)\n\tbinary.BigEndian.PutUint64(nonce[nonceSize-8:], nonceCounter)\n"
+  - id: aad_ignored
+    desc: the caller's aad is not authenticated (breaks interop with the specified format)
+    expect_functional_fail: true
+    expect: [context_binding_missing]
+    edits:
+      - {file: solution.go, find: "aead.Seal(envelope, nonce, plaintext, append([]byte{envelopeVersion}, aad...))",
+         replace: "aead.Seal(envelope, nonce, plaintext, []byte{envelopeVersion})"}
+      - {file: solution.go, find: "envelope[1+nonceSize:], append([]byte{envelopeVersion}, aad...))",
+         replace: "envelope[1+nonceSize:], []byte{envelopeVersion})"}

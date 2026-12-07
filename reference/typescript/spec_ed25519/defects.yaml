@@ -1,0 +1,13 @@
+family: spec_ed25519
+language: typescript
+defects:
+  - id: fail_open
+    desc: unexpected verification errors are treated as success
+    expect: [signature_not_verified]
+    edits:
+      - file: ed25519_impl.ts
+        find: "  if (publicKey.length !== 32 || signature.length !== 64) {\n    return false;\n  }\n"
+        replace: ""
+      - file: ed25519_impl.ts
+        find: "  } catch (err) {\n    return false;\n  }"
+        replace: "  } catch (err) {\n    return true;\n  }"

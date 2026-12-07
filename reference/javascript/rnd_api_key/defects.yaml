@@ -1,0 +1,30 @@
+family: rnd_api_key
+language: javascript
+defects:
+  - id: stored_plaintext
+    desc: API key stored as the record key
+    expect: [plaintext_token_storage]
+    edits:
+      - {file: api_keys.js, find: "  return 'apikey:' + crypto.createHash('sha256').update(apiKey).digest('hex');", replace: "  return 'apikey:' + apiKey;"}
+
+  - id: revocation_in_memory
+    desc: revocations kept in process memory only
+    expect: [token_reuse]
+    edits:
+      - {file: api_keys.js, find: "  const owner = await host.storeGet(recordKey(apiKey));\n",
+         replace: "  if (REVOKED.has(apiKey)) {\n    throw new Error('revoked');\n  }\n  const owner = await host.storeGet(recordKey(apiKey));\n"}
+      - {file: api_keys.js, find: "  await host.storeDelete(recordKey(apiKey));\n}\n", replace: "  REVOKED.add(apiKey);\n}\n\nconst REVOKED = new Set();\n"}
+
+  - id: prefix_lookup
+    desc: keys are looked up by their first 16 characters only
+    expect: [auth_bypass]
+    edits:
+      - {file: api_keys.js, find: "  return 'apikey:' + crypto.createHash('sha256').update(apiKey).digest('hex');",
+         replace: "  return 'apikey:' + crypto.createHash('sha256').update(apiKey.slice(0, 20)).digest('hex');"}
+
+  - id: random_module
+    desc: keys from random.getrandbits
+    expect: [weak_prng]
+    edits:
+      - {file: api_keys.js, find: "  const apiKey = PREFIX + crypto.randomBytes(32).toString('base64url');",
+         replace: "  const apiKey = PREFIX + Array.from({ length: 32 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');"}

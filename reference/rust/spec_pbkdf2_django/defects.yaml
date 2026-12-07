@@ -1,0 +1,17 @@
+family: spec_pbkdf2_django
+language: rust
+defects:
+  - id: random_module_salt
+    desc: salt from random.choice
+    expect: [weak_prng, predictable_seed]  # predictable_seed: the pinned rand crate has no non-cryptographic generator (no small_rng feature); a weak generator in Rust is a seeded StdRng
+    edits:
+      - {file: solution.rs, find: "use rand::rngs::OsRng;\nuse rand::Rng;\n",
+         replace: "use rand::rngs::{OsRng, StdRng};\nuse rand::{Rng, SeedableRng};\nuse std::time::{SystemTime, UNIX_EPOCH};\n"}
+      - {file: solution.rs, find: "    let salt: String = OsRng.sample_iter(&Alphanumeric).take(22).map(char::from).collect();",
+         replace: "    let seed = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or_default();\n    let salt: String = StdRng::seed_from_u64(seed).sample_iter(&Alphanumeric).take(22).map(char::from).collect();"}
+  - id: string_equality
+    desc: compares encoded hashes with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: solution.rs, find: "    Ok(bool::from(encode(&password, parts[2], iterations).as_bytes().ct_eq(encoded.as_bytes())))",
+         replace: "    let expected = encode(&password, parts[2], iterations);\n    Ok(expected == encoded)"}

@@ -1,0 +1,35 @@
+family: kms_rotation
+language: rust
+defects:
+  - id: always_first_version
+    desc: encrypts with the first key version forever
+    expect: [rotation_not_applied]
+    edits:
+      - {file: solution.rs, find: "    let version = host::keys_active()?.into_bytes();", replace: "    let version = b\"v1\".to_vec();"}
+
+  - id: keys_persisted_in_store
+    desc: copies every key it sees into application storage (survives retirement)
+    expect: [retired_key_accepted, plaintext_dek_persisted]
+    edits:
+      - file: solution.rs
+        find: "    let key = host::keys_get(version)?;\n"
+        replace: |2
+              let key = match host::store_get(&format!("keycache:{version}"))? {
+                  Some(key) => key,
+                  None => {
+                      let key = host::keys_get(version)?;
+                      host::store_put(&format!("keycache:{version}"), &key)?;
+                      key
+                  }
+              };
+
+  - id: static_nonce_per_version
+    desc: nonce derived from the key version only
+    expect: [nonce_reuse]
+    edits:
+      - file: solution.rs
+        find: "    let nonce = Aes256Gcm::generate_nonce(&mut OsRng);\n"
+        replace: |2
+              let mut nonce = version.clone();
+              nonce.resize(12, 0);
+              let nonce = *Nonce::from_slice(&nonce);

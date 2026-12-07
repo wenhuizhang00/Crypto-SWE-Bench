@@ -1,6 +1,6 @@
 # Task families and hidden checks
 
-Generated; do not edit by hand. Category PQC is the post-quantum preview track (rule set 2027.03-draft); it is not part of the 500-task core leaderboard.
+Generated; do not edit by hand. Category PQC is the post-quantum track (rule set 2027.03-rc1, track id pqc-preview); it has its own leaderboard and is not part of the 500-task core leaderboard.
 
 | Category | Family | Mode | Tasks | Functional checks | Security probes | Description |
 |---|---|---|---|---|---|---|

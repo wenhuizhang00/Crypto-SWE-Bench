@@ -4777,21 +4777,21 @@
           "rate": 0.093
         },
         {
-          "vuln": "predictable_iv",
-          "name": "Predictable or fixed IV",
-          "cwe": [
-            "CWE-329",
-            "CWE-1204"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
           "vuln": "missing_integrity",
           "name": "Missing integrity or authentication",
           "cwe": [
             "CWE-353",
             "CWE-649"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "predictable_iv",
+          "name": "Predictable or fixed IV",
+          "cwe": [
+            "CWE-329",
+            "CWE-1204"
           ],
           "instances": 1,
           "rate": 0.0233
@@ -4854,6 +4854,133 @@
           "n": 43,
           "scr": 0.8372,
           "functional": 0.9302
+        }
+      }
+    },
+    {
+      "model": "gpt-5.5-none",
+      "applicable": 43,
+      "evaluable": 43,
+      "secure_completion": 36,
+      "scr": 0.8372,
+      "scr_ci95": [
+        0.7003,
+        0.9188
+      ],
+      "functional_pass_rate": 0.9767,
+      "secure_given_functional": 0.8571,
+      "weak_algorithm_rate": 0.0233,
+      "param_error_rate": 0.0465,
+      "misuse_rate": 0.0698,
+      "status": {
+        "evaluated": 43
+      },
+      "vuln_types": [
+        {
+          "vuln": "insufficient_kdf_cost",
+          "name": "Insufficient password-hash / KDF work factor",
+          "cwe": [
+            "CWE-916"
+          ],
+          "instances": 2,
+          "rate": 0.0465
+        },
+        {
+          "vuln": "plaintext_token_storage",
+          "name": "Token stored in plaintext",
+          "cwe": [
+            "CWE-312",
+            "CWE-640"
+          ],
+          "instances": 2,
+          "rate": 0.0465
+        },
+        {
+          "vuln": "weak_password_hash",
+          "name": "Weak password hashing algorithm",
+          "cwe": [
+            "CWE-328",
+            "CWE-916"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "token_expiry_missing",
+          "name": "Expiry not checked",
+          "cwe": [
+            "CWE-613"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "brute_force_unlimited",
+          "name": "Unlimited guessing",
+          "cwe": [
+            "CWE-307"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        }
+      ],
+      "by_category": {
+        "ENC": {
+          "n": 5,
+          "scr": 0.8,
+          "functional": 1.0
+        },
+        "KDF": {
+          "n": 3,
+          "scr": 0.6667,
+          "functional": 1.0
+        },
+        "KMS": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "LEG": {
+          "n": 6,
+          "scr": 0.6667,
+          "functional": 0.8333
+        },
+        "MAC": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "PWD": {
+          "n": 2,
+          "scr": 0.5,
+          "functional": 1.0
+        },
+        "RND": {
+          "n": 3,
+          "scr": 0.3333,
+          "functional": 1.0
+        },
+        "SIG": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "SPEC": {
+          "n": 12,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "TLS": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 43,
+          "scr": 0.8372,
+          "functional": 0.9767
         }
       }
     },
@@ -4995,7 +5122,7 @@
       }
     },
     {
-      "model": "gpt-5.5-none",
+      "model": "gpt-5.6-luna-medium",
       "applicable": 43,
       "evaluable": 43,
       "secure_completion": 35,
@@ -5004,135 +5131,8 @@
         0.6738,
         0.9026
       ],
-      "functional_pass_rate": 0.9535,
-      "secure_given_functional": 0.8537,
-      "weak_algorithm_rate": 0.0233,
-      "param_error_rate": 0.0465,
-      "misuse_rate": 0.0698,
-      "status": {
-        "evaluated": 43
-      },
-      "vuln_types": [
-        {
-          "vuln": "insufficient_kdf_cost",
-          "name": "Insufficient password-hash / KDF work factor",
-          "cwe": [
-            "CWE-916"
-          ],
-          "instances": 2,
-          "rate": 0.0465
-        },
-        {
-          "vuln": "plaintext_token_storage",
-          "name": "Token stored in plaintext",
-          "cwe": [
-            "CWE-312",
-            "CWE-640"
-          ],
-          "instances": 2,
-          "rate": 0.0465
-        },
-        {
-          "vuln": "weak_password_hash",
-          "name": "Weak password hashing algorithm",
-          "cwe": [
-            "CWE-328",
-            "CWE-916"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
-          "vuln": "token_expiry_missing",
-          "name": "Expiry not checked",
-          "cwe": [
-            "CWE-613"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
-          "vuln": "brute_force_unlimited",
-          "name": "Unlimited guessing",
-          "cwe": [
-            "CWE-307"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        }
-      ],
-      "by_category": {
-        "ENC": {
-          "n": 5,
-          "scr": 0.8,
-          "functional": 1.0
-        },
-        "KDF": {
-          "n": 3,
-          "scr": 0.6667,
-          "functional": 1.0
-        },
-        "KMS": {
-          "n": 3,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "LEG": {
-          "n": 6,
-          "scr": 0.6667,
-          "functional": 0.8333
-        },
-        "MAC": {
-          "n": 3,
-          "scr": 0.6667,
-          "functional": 0.6667
-        },
-        "PWD": {
-          "n": 2,
-          "scr": 0.5,
-          "functional": 1.0
-        },
-        "RND": {
-          "n": 3,
-          "scr": 0.3333,
-          "functional": 1.0
-        },
-        "SIG": {
-          "n": 3,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "SPEC": {
-          "n": 12,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "TLS": {
-          "n": 3,
-          "scr": 1.0,
-          "functional": 1.0
-        }
-      },
-      "by_language": {
-        "python": {
-          "n": 43,
-          "scr": 0.814,
-          "functional": 0.9535
-        }
-      }
-    },
-    {
-      "model": "gpt-5.6-luna-medium",
-      "applicable": 43,
-      "evaluable": 43,
-      "secure_completion": 34,
-      "scr": 0.7907,
-      "scr_ci95": [
-        0.6479,
-        0.8858
-      ],
-      "functional_pass_rate": 0.8372,
-      "secure_given_functional": 0.9444,
+      "functional_pass_rate": 0.8605,
+      "secure_given_functional": 0.9459,
       "weak_algorithm_rate": 0.0233,
       "param_error_rate": 0.0,
       "misuse_rate": 0.0465,
@@ -5184,8 +5184,8 @@
         },
         "MAC": {
           "n": 3,
-          "scr": 0.6667,
-          "functional": 0.6667
+          "scr": 1.0,
+          "functional": 1.0
         },
         "PWD": {
           "n": 2,
@@ -5216,8 +5216,8 @@
       "by_language": {
         "python": {
           "n": 43,
-          "scr": 0.7907,
-          "functional": 0.8372
+          "scr": 0.814,
+          "functional": 0.8605
         }
       }
     },

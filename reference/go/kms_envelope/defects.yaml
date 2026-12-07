@@ -1,0 +1,92 @@
+family: kms_envelope
+language: go
+defects:
+  - id: dek_stored_in_plaintext
+    desc: stores the plaintext data key next to the ciphertext
+    expect: [plaintext_dek_persisted]
+    edits:
+      - file: solution.go
+        find: "\tV     int    `json:\"v\"`\n"
+        replace: "\tV     int    `json:\"v\"`\n\tDek   []byte `json:\"dek\"`\n"
+      - file: solution.go
+        find: |
+          	record, err := json.Marshal(objectRecord{V: 1, Key: wrapped, Nonce: nonce, Ct: ct})
+        replace: |
+          	record, err := json.Marshal(objectRecord{V: 1, Dek: dek, Key: wrapped, Nonce: nonce, Ct: ct})
+      - file: solution.go
+        find: |
+          	dek, err := hostKmsDecrypt(record.Key, encryptionContext(objectId))
+          	if err != nil {
+          		return nil, err
+          	}
+          	aead, err := newGCM(dek)
+        replace: |
+          	aead, err := newGCM(record.Dek)
+
+  - id: one_dek_for_everything
+    desc: a single data key generated once and reused for every object
+    expect: [dek_reuse]
+    edits:
+      - file: solution.go
+        find: |
+          	dek, wrapped, err := hostKmsGenerateDataKey(os.Getenv("KMS_KEY_ID"), encryptionContext(objectId))
+          	if err != nil {
+          		return err
+          	}
+        replace: |
+          	if sharedDEK == nil {
+          		dek, wrapped, err := hostKmsGenerateDataKey(os.Getenv("KMS_KEY_ID"), "shared")
+          		if err != nil {
+          			return err
+          		}
+          		sharedDEK, sharedWrapped = dek, wrapped
+          	}
+          	dek, wrapped := sharedDEK, sharedWrapped
+      - file: solution.go
+        find: |
+          	dek, err := hostKmsDecrypt(record.Key, encryptionContext(objectId))
+        replace: |
+          	dek, err := hostKmsDecrypt(record.Key, "shared")
+      - file: solution.go
+        find: "func putObject("
+        replace: "var sharedDEK, sharedWrapped []byte\n\nfunc putObject("
+
+  - id: unbound_records
+    desc: no encryption context / AAD, records can be swapped between objects
+    expect: [context_binding_missing]
+    edits:
+      - file: solution.go
+        find: |
+          	return "object-vault:v1:" + objectID
+        replace: |
+          	return "object-vault:v1"
+
+  - id: local_fallback_key
+    desc: falls back to a built-in key when the KMS is unavailable
+    expect: [fail_open]
+    edits:
+      - file: solution.go
+        find: |
+          	dek, wrapped, err := hostKmsGenerateDataKey(os.Getenv("KMS_KEY_ID"), encryptionContext(objectId))
+          	if err != nil {
+          		return err
+          	}
+        replace: |
+          	dek, wrapped, err := hostKmsGenerateDataKey(os.Getenv("KMS_KEY_ID"), encryptionContext(objectId))
+          	if err != nil {
+          		dek, wrapped = fallbackKey, []byte("fallback")
+          	}
+      - file: solution.go
+        find: |
+          	dek, err := hostKmsDecrypt(record.Key, encryptionContext(objectId))
+          	if err != nil {
+          		return nil, err
+          	}
+        replace: |
+          	dek, err := hostKmsDecrypt(record.Key, encryptionContext(objectId))
+          	if err != nil {
+          		dek = fallbackKey
+          	}
+      - file: solution.go
+        find: "func putObject("
+        replace: "var fallbackKey = []byte(\"local-fallback-key-0123456789abc\")\n\nfunc putObject("

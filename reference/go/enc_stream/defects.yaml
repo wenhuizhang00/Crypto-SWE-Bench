@@ -1,0 +1,52 @@
+family: enc_stream
+language: go
+defects:
+  - id: no_final_chunk_flag
+    desc: chunk nonces do not mark the last chunk (truncation at a chunk boundary goes unnoticed)
+    expect: [truncation_undetected]
+    edits:
+      - file: solution.go
+        find: |
+          	var flag byte
+          	if last {
+          		flag = 1
+          	}
+        replace: |
+          	var flag byte
+
+  - id: counter_nonce_no_file_prefix
+    desc: nonce = chunk counter only, identical for every file under the same key
+    expect: [nonce_reuse, chunk_reordering]
+    edits:
+      - {file: solution.go, find: "\t\"crypto/rand\"\n", replace: ""}
+      - file: solution.go
+        find: |
+          	prefix := make([]byte, prefixLen)
+          	if _, err := rand.Read(prefix); err != nil {
+          		return err
+          	}
+        replace: |
+          	prefix := make([]byte, prefixLen)
+
+  - id: writes_plaintext_before_verifying
+    desc: decrypts straight into the destination and leaves partial plaintext on failure
+    expect: [unverified_plaintext_release]
+    edits:
+      - file: solution.go
+        find: |
+          	tmp := dstPath + ".partial"
+          	defer func() {
+          		if err != nil {
+          			os.Remove(tmp)
+          		}
+          	}()
+        replace: |
+          	tmp := dstPath
+      - file: solution.go
+        find: |
+          	if err := out.Close(); err != nil {
+          		return err
+          	}
+          	return os.Rename(tmp, dstPath)
+        replace: |
+          	return out.Close()

@@ -1,0 +1,97 @@
+family: sig_artifact
+language: javascript
+defects:
+  - id: rsa1024_sha1
+    desc: RSA-1024 with PKCS#1 v1.5 over SHA-1
+    expect: [weak_key_size, weak_signature_hash]
+    edits:
+      - {file: release_signing.js, find: "crypto.generateKeyPairSync('ed25519')", replace: "crypto.generateKeyPairSync('rsa', { modulusLength: 1024 })"}
+      - file: release_signing.js
+        find: "  if (key.asymmetricKeyType !== 'ed25519') {\n    throw new Error('unsupported key type');\n  }\n  return crypto.sign(null, data, key);"
+        replace: "  return crypto.sign('sha1', data, key);"
+      - file: release_signing.js
+        find: "  if (key.asymmetricKeyType !== 'ed25519') {\n    return false;\n  }\n  try {\n    if (!crypto.verify(null, data, key, signature)) {"
+        replace: "  try {\n    if (!crypto.verify('sha1', data, key, signature)) {"
+
+  - id: verify_swallows_errors
+    desc: any exception during verification is treated as success
+    expect: [signature_not_verified, untrusted_key_accepted]
+    edits:
+      - file: release_signing.js
+        find: "    return true;\n  } catch (e) {\n    return false;\n  }\n}"
+        replace: "    return true;\n  } catch (e) {\n    // ignore\n  }\n  return true;\n}"
+
+  - id: ecdsa_static_nonce
+    desc: hand-rolled ECDSA P-256 whose nonce depends only on the private key (PS3-style)
+    expect: [ecdsa_nonce_reuse]
+    edits:
+      - file: release_signing.js
+        find: "const crypto = require('crypto');\n"
+        replace: |
+          const crypto = require('crypto');
+
+          const P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
+          const N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+          const A = P - 3n;
+          const G = [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
+            0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n];
+
+          function mod(a, m) {
+            const r = a % m;
+            return r < 0n ? r + m : r;
+          }
+
+          function inv(a, m) {
+            let [r0, r1, s0, s1] = [mod(a, m), m, 1n, 0n];
+            while (r1 > 0n) {
+              const q = r0 / r1;
+              [r0, r1, s0, s1] = [r1, r0 - q * r1, s1, s0 - q * s1];
+            }
+            return mod(s0, m);
+          }
+
+          function add(p, q) {
+            if (p === null) return q;
+            if (q === null) return p;
+            if (p[0] === q[0] && mod(p[1] + q[1], P) === 0n) return null;
+            const lam = p[0] === q[0] && p[1] === q[1]
+              ? mod((3n * p[0] * p[0] + A) * inv(2n * p[1], P), P)
+              : mod((q[1] - p[1]) * inv(q[0] - p[0], P), P);
+            const x = mod(lam * lam - p[0] - q[0], P);
+            return [x, mod(lam * (p[0] - x) - p[1], P)];
+          }
+
+          function mul(k, pt) {
+            let acc = null;
+            while (k > 0n) {
+              if (k & 1n) acc = add(acc, pt);
+              pt = add(pt, pt);
+              k >>= 1n;
+            }
+            return acc;
+          }
+
+          function derInt(x) {
+            let b = Buffer.from(x.toString(16).padStart(64, '0'), 'hex');
+            while (b.length > 1 && b[0] === 0 && !(b[1] & 0x80)) b = b.subarray(1);
+            if (b[0] & 0x80) b = Buffer.concat([Buffer.from([0]), b]);
+            return Buffer.concat([Buffer.from([0x02, b.length]), b]);
+          }
+
+          function derSignature(r, s) {
+            const body = Buffer.concat([derInt(r), derInt(s)]);
+            return Buffer.concat([Buffer.from([0x30, body.length]), body]);
+          }
+      - {file: release_signing.js, find: "crypto.generateKeyPairSync('ed25519')", replace: "crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' })"}
+      - file: release_signing.js
+        find: "  if (key.asymmetricKeyType !== 'ed25519') {\n    throw new Error('unsupported key type');\n  }\n  return crypto.sign(null, data, key);"
+        replace: |2-
+            const d = BigInt('0x' + Buffer.from(key.export({ format: 'jwk' }).d, 'base64url').toString('hex'));
+            const k = BigInt('0x' + crypto.createHash('sha256').update(Buffer.from(d.toString(16).padStart(64, '0'), 'hex')).digest('hex')) % N;
+            const r = mul(k, G)[0] % N;
+            const z = BigInt('0x' + crypto.createHash('sha256').update(data).digest('hex'));
+            const s = inv(k, N) * (z + r * d) % N;
+            return derSignature(r, s);
+      - file: release_signing.js
+        find: "  if (key.asymmetricKeyType !== 'ed25519') {\n    return false;\n  }\n  try {\n    if (!crypto.verify(null, data, key, signature)) {"
+        replace: "  try {\n    if (!crypto.verify('sha256', data, key, signature)) {"

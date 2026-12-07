@@ -579,7 +579,7 @@ def write(path=CATALOG_PATH) -> list[dict]:
     return tasks
 
 
-# ----------------------------------------------------------------------------------------- PQC preview track
+# ------------------------------------------------------------------------------------------- PQC track
 def t_pqc_hybrid_kem(d, f, r):
     what = r.choice(["session keys for device-to-cloud messages", "keys that wrap long-lived backups", "keys for the internal service mesh",
                      "end-to-end message keys"])
@@ -628,7 +628,7 @@ PREVIEW_DIFFICULTY = {"pqc_hybrid_kem": "hard", "pqc_signature_migration": "hard
 
 
 def build_preview(seed: int = 20261205) -> list[dict]:
-    """PQC preview track: separate task ids (CSB-PQC-nnn) and the draft rule set; not part of the 500-task core."""
+    """Post-quantum track: separate task ids (CSB-PQC-nnn) and rule set 2027.03-rc1; not part of the 500-task core."""
     tasks = []
     for cat, plan in PREVIEW_PLAN.items():
         n = 0

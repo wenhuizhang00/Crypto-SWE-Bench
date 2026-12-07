@@ -1,0 +1,8 @@
+family: spec_chacha_envelope
+language: rust
+defects:
+  - id: zero_nonce
+    desc: all-zero nonce
+    expect: [nonce_reuse]
+    edits:
+      - {file: solution.rs, find: "    let nonce = ChaCha20Poly1305::generate_nonce(&mut OsRng);", replace: "    let nonce = Nonce::clone_from_slice(&[0u8; 12]);"}

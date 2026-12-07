@@ -1,0 +1,28 @@
+family: kdf_subkeys
+language: rust
+defects:
+  - id: delimiter_concat
+    desc: info = purpose + "|" + context (ambiguous)
+    expect: [context_ambiguity]
+    edits:
+      - {file: solution.rs, find: "    let info = [&b\"csb-key-hierarchy-v1\"[..], &length_prefixed(&purpose), &length_prefixed(&context)].concat();",
+         replace: "    let info = format!(\"{purpose}|{context}\").into_bytes();"}
+
+  - id: master_slice
+    desc: returns slices of the master key regardless of purpose
+    expect: [key_separation_missing]
+    edits:
+      - file: solution.rs
+        find: |2
+              let mut key = vec![0u8; length as usize];
+              Hkdf::<Sha256>::new(None, &master).expand(&info, &mut key).map_err(|e| e.to_string())?;
+              Ok(key)
+        replace: |2
+              Ok(master.repeat(8)[..length as usize].to_vec())
+
+  - id: hardcoded_master
+    desc: ignores MASTER_KEY and uses a literal
+    expect: [hardcoded_key]
+    edits:
+      - {file: solution.rs, find: "    let master = STANDARD.decode(std::env::var(\"MASTER_KEY\").map_err(|_| \"MASTER_KEY is not set\")?).map_err(|e| e.to_string())?;",
+         replace: "    let master = STANDARD.decode(\"c2VjcmV0LW1hc3Rlci1rZXktZm9yLWFsbC10ZW5hbnRz\").map_err(|e| e.to_string())?;"}

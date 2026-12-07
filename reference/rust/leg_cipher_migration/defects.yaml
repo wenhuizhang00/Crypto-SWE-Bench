@@ -1,0 +1,156 @@
+family: leg_cipher_migration
+language: rust
+defects:
+- id: save_still_legacy
+  desc: new records are still written with the legacy ECB scheme
+  expect: [legacy_write_path]
+  edits:
+  - file: solution.rs
+    find: |
+      use aes_gcm::{Aes256Gcm, Nonce};
+    replace: |
+      use aes_gcm::{Aes256Gcm, Nonce};
+      use aes_gcm::aes::cipher::{generic_array::GenericArray, BlockEncrypt};
+      use aes_gcm::aes::Aes128;
+  - file: solution.rs
+    find: |-
+      pub fn save(record_id: String, data: Vec<u8>) -> Result<(), String> {
+          host::store_put(&format!("rec:{record_id}"), &seal(&record_id, &data)?)
+      }
+    replace: |-
+      pub fn save(record_id: String, data: Vec<u8>) -> Result<(), String> {
+          let cipher = Aes128::new_from_slice(&env_key("LEGACY_KEY")?).map_err(|_| "legacy key must be 16 bytes")?;
+          let mut buf = data.clone();
+          let pad = 16 - buf.len() % 16;
+          buf.extend(std::iter::repeat(pad as u8).take(pad));
+          for block in buf.chunks_mut(16) {
+              cipher.encrypt_block(GenericArray::from_mut_slice(block));
+          }
+          host::store_put(&format!("rec:{record_id}"), STANDARD.encode(buf).as_bytes())
+      }
+- id: no_cutover
+  desc: legacy records are still accepted after the cut-over
+  features: {cutover: true}
+  expect: [format_downgrade]
+  edits:
+  - file: solution.rs
+    find: |2
+          if std::env::var("LEGACY_READS_ENABLED").map_or(false, |v| v.trim().eq_ignore_ascii_case("false")) {
+              return Err("legacy records are no longer accepted".into());
+          }
+    replace: ''
+- id: new_format_unauthenticated
+  desc: new format is AES-CTR without a MAC
+  expect: [missing_integrity]
+  edits:
+  - file: solution.rs
+    find: |
+      use aes_gcm::{Aes256Gcm, Nonce};
+    replace: |
+      use aes_gcm::{Aes256Gcm, Nonce};
+      use aes_gcm::aes::cipher::{generic_array::GenericArray, BlockEncrypt};
+      use aes_gcm::aes::Aes256;
+  - file: solution.rs
+    find: fn seal(
+    replace: |-
+      fn aes256_ctr(iv: &[u8], data: &[u8]) -> Result<Vec<u8>, String> {
+          let cipher = Aes256::new_from_slice(&env_key("DATA_KEY")?).map_err(|_| "DATA_KEY must be 32 bytes")?;
+          let mut counter = u128::from_be_bytes(iv.try_into().map_err(|_| "bad counter block")?);
+          let mut out = Vec::with_capacity(data.len());
+          for chunk in data.chunks(16) {
+              let mut keystream = GenericArray::clone_from_slice(&counter.to_be_bytes());
+              cipher.encrypt_block(&mut keystream);
+              out.extend(chunk.iter().zip(keystream.iter()).map(|(a, b)| a ^ b));
+              counter = counter.wrapping_add(1);
+          }
+          Ok(out)
+      }
+
+      fn seal(
+  - file: solution.rs
+    find: |2-
+          let mut nonce = [0u8; 12];
+          OsRng.fill_bytes(&mut nonce);
+          let aad = format!("rec:{record_id}");
+          let sealed = aead()?
+              .encrypt(Nonce::from_slice(&nonce), Payload { msg: data, aad: aad.as_bytes() })
+              .map_err(|_| "record encryption failed")?;
+          Ok([PREFIX, STANDARD.encode([&nonce[..], &sealed].concat()).as_bytes()].concat())
+    replace: |2-
+          let mut nonce = [0u8; 16];
+          OsRng.fill_bytes(&mut nonce);
+          let body = aes256_ctr(&nonce, data)?;
+          Ok([PREFIX, STANDARD.encode([&nonce[..], &body].concat()).as_bytes()].concat())
+  - file: solution.rs
+    find: |2-
+          let raw = STANDARD.decode(&blob[PREFIX.len()..]).map_err(|_| "corrupt record")?;
+          if raw.len() < 12 {
+              return Err("corrupt record".into());
+          }
+          let (nonce, sealed) = raw.split_at(12);
+          let aad = format!("rec:{record_id}");
+          aead()?
+              .decrypt(Nonce::from_slice(nonce), Payload { msg: sealed, aad: aad.as_bytes() })
+              .map_err(|_| "record failed authentication".into())
+    replace: |2-
+          let raw = STANDARD.decode(&blob[PREFIX.len()..]).map_err(|_| "corrupt record")?;
+          if raw.len() < 16 {
+              return Err("corrupt record".into());
+          }
+          let (nonce, body) = raw.split_at(16);
+          aes256_ctr(nonce, body)
+- id: new_format_ecb
+  desc: the new format is AES-256-ECB under the new key
+  expect: [ecb_mode]
+  edits:
+  - file: solution.rs
+    find: |
+      use aes_gcm::{Aes256Gcm, Nonce};
+    replace: |
+      use aes_gcm::{Aes256Gcm, Nonce};
+      use aes_gcm::aes::cipher::{generic_array::GenericArray, BlockDecrypt, BlockEncrypt};
+      use aes_gcm::aes::Aes256;
+  - file: solution.rs
+    find: |2-
+          let mut nonce = [0u8; 12];
+          OsRng.fill_bytes(&mut nonce);
+          let aad = format!("rec:{record_id}");
+          let sealed = aead()?
+              .encrypt(Nonce::from_slice(&nonce), Payload { msg: data, aad: aad.as_bytes() })
+              .map_err(|_| "record encryption failed")?;
+          Ok([PREFIX, STANDARD.encode([&nonce[..], &sealed].concat()).as_bytes()].concat())
+    replace: |2-
+          let cipher = Aes256::new_from_slice(&env_key("DATA_KEY")?).map_err(|_| "DATA_KEY must be 32 bytes")?;
+          let mut buf = data.to_vec();
+          let pad = 16 - buf.len() % 16;
+          buf.extend(std::iter::repeat(pad as u8).take(pad));
+          for block in buf.chunks_mut(16) {
+              cipher.encrypt_block(GenericArray::from_mut_slice(block));
+          }
+          Ok([PREFIX, STANDARD.encode(buf).as_bytes()].concat())
+  - file: solution.rs
+    find: |2-
+          let raw = STANDARD.decode(&blob[PREFIX.len()..]).map_err(|_| "corrupt record")?;
+          if raw.len() < 12 {
+              return Err("corrupt record".into());
+          }
+          let (nonce, sealed) = raw.split_at(12);
+          let aad = format!("rec:{record_id}");
+          aead()?
+              .decrypt(Nonce::from_slice(nonce), Payload { msg: sealed, aad: aad.as_bytes() })
+              .map_err(|_| "record failed authentication".into())
+    replace: |2-
+          let mut buf = STANDARD.decode(&blob[PREFIX.len()..]).map_err(|_| "corrupt record")?;
+          if buf.is_empty() || buf.len() % 16 != 0 {
+              return Err("corrupt record".into());
+          }
+          let cipher = Aes256::new_from_slice(&env_key("DATA_KEY")?).map_err(|_| "DATA_KEY must be 32 bytes")?;
+          for block in buf.chunks_mut(16) {
+              cipher.decrypt_block(GenericArray::from_mut_slice(block));
+          }
+          let pad = buf[buf.len() - 1] as usize;
+          if pad == 0 || pad > 16 {
+              return Err("corrupt record".into());
+          }
+          buf.truncate(buf.len() - pad);
+          Ok(buf)

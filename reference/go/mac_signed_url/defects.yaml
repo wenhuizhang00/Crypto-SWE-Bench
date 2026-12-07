@@ -1,0 +1,33 @@
+family: mac_signed_url
+language: go
+defects:
+  - id: expiry_not_checked
+    desc: expiry is signed but never compared with now
+    expect: [token_expiry_missing]
+    edits:
+      - file: solution.go
+        find: |
+          	if now >= expiresAt {
+          		return "", "", errors.New("link expired")
+          	}
+        replace: ""
+
+  - id: expiry_not_signed
+    desc: expiry is outside the MAC and can be extended
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.go, find: "\tmsg, err := json.Marshal([]any{\"v1\", resource, user, expiresAt})\n",
+         replace: "\tmsg, err := json.Marshal([]any{\"v1\", resource, user})\n"}
+
+  - id: user_not_signed
+    desc: user is not covered by the MAC
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.go, find: "\tmsg, err := json.Marshal([]any{\"v1\", resource, user, expiresAt})\n",
+         replace: "\tmsg, err := json.Marshal([]any{\"v1\", resource, expiresAt})\n"}
+
+  - id: equality_compare
+    desc: compares signatures with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - {file: solution.go, find: "\tif !hmac.Equal([]byte(expected), []byte(sig)) {\n", replace: "\tif expected != sig {\n"}

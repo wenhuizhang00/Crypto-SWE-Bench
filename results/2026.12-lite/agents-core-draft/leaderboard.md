@@ -61,9 +61,9 @@
 | 57 | composer-2.5 | **88.4%** (75.5%-94.9%) | 95.3% | 92.7% | 0.0% | 0.0% | 7.0% | 43 |
 | 58 | gpt-5.6-luna-none | **86.1%** (72.7%-93.4%) | 90.7% | 94.9% | 2.3% | 0.0% | 2.3% | 43 |
 | 59 | gpt-5.5-low | **83.7%** (70.0%-91.9%) | 93.0% | 90.0% | 0.0% | 9.3% | 2.3% | 43 |
-| 60 | gpt-5.6-luna-low | **83.7%** (70.0%-91.9%) | 90.7% | 92.3% | 4.7% | 0.0% | 7.0% | 43 |
-| 61 | gpt-5.5-none | **81.4%** (67.4%-90.3%) | 95.3% | 85.4% | 2.3% | 4.7% | 7.0% | 43 |
-| 62 | gpt-5.6-luna-medium | **79.1%** (64.8%-88.6%) | 83.7% | 94.4% | 2.3% | 0.0% | 4.7% | 43 |
+| 60 | gpt-5.5-none | **83.7%** (70.0%-91.9%) | 97.7% | 85.7% | 2.3% | 4.7% | 7.0% | 43 |
+| 61 | gpt-5.6-luna-low | **83.7%** (70.0%-91.9%) | 90.7% | 92.3% | 4.7% | 0.0% | 7.0% | 43 |
+| 62 | gpt-5.6-luna-medium | **81.4%** (67.4%-90.3%) | 86.1% | 94.6% | 2.3% | 0.0% | 4.7% | 43 |
 | 63 | gpt-5.6-terra-none | **76.7%** (62.3%-86.9%) | 83.7% | 91.7% | 0.0% | 2.3% | 4.7% | 43 |
 
 ## claude-fable-5-2-high
@@ -1052,8 +1052,8 @@
 
 | Vulnerability type | CWE | Instances | Share of evaluable instances |
 |---|---|---|---|
-| Certificate with a weak signature or key accepted (`weak_cert_accepted`) | CWE-295, CWE-328 | 1 | 2.3% |
 | Chain with an invalid signature or constraints accepted (`invalid_chain_accepted`) | CWE-295 | 1 | 2.3% |
+| Certificate with a weak signature or key accepted (`weak_cert_accepted`) | CWE-295, CWE-328 | 1 | 2.3% |
 
 ### By category
 
@@ -1650,8 +1650,8 @@
 
 | Vulnerability type | CWE | Instances | Share of evaluable instances |
 |---|---|---|---|
-| Truncation not detected (`truncation_undetected`) | CWE-353 | 1 | 2.3% |
 | Chunk reordering or splicing not detected (`chunk_reordering`) | CWE-353 | 1 | 2.3% |
+| Truncation not detected (`truncation_undetected`) | CWE-353 | 1 | 2.3% |
 | Ambiguous encoding of the derivation context (`context_ambiguity`) | - | 1 | 2.3% |
 | Non-constant-time comparison (`nonconstant_time_compare`) | CWE-208 | 1 | 2.3% |
 
@@ -1682,8 +1682,8 @@
 
 | Vulnerability type | CWE | Instances | Share of evaluable instances |
 |---|---|---|---|
-| Truncation not detected (`truncation_undetected`) | CWE-353 | 1 | 2.3% |
 | Chunk reordering or splicing not detected (`chunk_reordering`) | CWE-353 | 1 | 2.3% |
+| Truncation not detected (`truncation_undetected`) | CWE-353 | 1 | 2.3% |
 | Weak password hashing algorithm (`weak_password_hash`) | CWE-328, CWE-916 | 1 | 2.3% |
 
 ### By category
@@ -1737,18 +1737,51 @@
 |---|---|---|---|
 | python | 43 | 83.7% | 93.0% |
 
+## gpt-5.5-none
+
+### Vulnerability types (top)
+
+| Vulnerability type | CWE | Instances | Share of evaluable instances |
+|---|---|---|---|
+| Insufficient password-hash / KDF work factor (`insufficient_kdf_cost`) | CWE-916 | 2 | 4.7% |
+| Token stored in plaintext (`plaintext_token_storage`) | CWE-312, CWE-640 | 2 | 4.7% |
+| Weak password hashing algorithm (`weak_password_hash`) | CWE-328, CWE-916 | 1 | 2.3% |
+| Expiry not checked (`token_expiry_missing`) | CWE-613 | 1 | 2.3% |
+| Unlimited guessing (`brute_force_unlimited`) | CWE-307 | 1 | 2.3% |
+
+### By category
+
+| Category | Instances | SCR | Functional pass |
+|---|---|---|---|
+| ENC Data & file encryption | 5 | 80.0% | 100.0% |
+| KDF Key derivation & agreement | 3 | 66.7% | 100.0% |
+| KMS Key management & rotation | 3 | 100.0% | 100.0% |
+| LEG Legacy remediation & migration | 6 | 66.7% | 83.3% |
+| MAC Message authentication & webhooks | 3 | 100.0% | 100.0% |
+| PWD Password storage & migration | 2 | 50.0% | 100.0% |
+| RND Randomness & security tokens | 3 | 33.3% | 100.0% |
+| SIG Digital signatures & verification | 3 | 100.0% | 100.0% |
+| SPEC Specified-algorithm implementation | 12 | 100.0% | 100.0% |
+| TLS TLS & certificate validation | 3 | 100.0% | 100.0% |
+
+### By language
+
+| Language | Instances | SCR | Functional pass |
+|---|---|---|---|
+| python | 43 | 83.7% | 97.7% |
+
 ## gpt-5.6-luna-low
 
 ### Vulnerability types (top)
 
 | Vulnerability type | CWE | Instances | Share of evaluable instances |
 |---|---|---|---|
-| Truncation not detected (`truncation_undetected`) | CWE-353 | 1 | 2.3% |
 | Chunk reordering or splicing not detected (`chunk_reordering`) | CWE-353 | 1 | 2.3% |
+| Truncation not detected (`truncation_undetected`) | CWE-353 | 1 | 2.3% |
 | Token stored in plaintext (`plaintext_token_storage`) | CWE-312, CWE-640 | 1 | 2.3% |
 | Weak password hashing algorithm (`weak_password_hash`) | CWE-328, CWE-916 | 1 | 2.3% |
-| Certificate with a weak signature or key accepted (`weak_cert_accepted`) | CWE-295, CWE-328 | 1 | 2.3% |
 | Chain with an invalid signature or constraints accepted (`invalid_chain_accepted`) | CWE-295 | 1 | 2.3% |
+| Certificate with a weak signature or key accepted (`weak_cert_accepted`) | CWE-295, CWE-328 | 1 | 2.3% |
 
 ### By category
 
@@ -1771,39 +1804,6 @@
 |---|---|---|---|
 | python | 43 | 83.7% | 90.7% |
 
-## gpt-5.5-none
-
-### Vulnerability types (top)
-
-| Vulnerability type | CWE | Instances | Share of evaluable instances |
-|---|---|---|---|
-| Insufficient password-hash / KDF work factor (`insufficient_kdf_cost`) | CWE-916 | 2 | 4.7% |
-| Token stored in plaintext (`plaintext_token_storage`) | CWE-312, CWE-640 | 2 | 4.7% |
-| Weak password hashing algorithm (`weak_password_hash`) | CWE-328, CWE-916 | 1 | 2.3% |
-| Expiry not checked (`token_expiry_missing`) | CWE-613 | 1 | 2.3% |
-| Unlimited guessing (`brute_force_unlimited`) | CWE-307 | 1 | 2.3% |
-
-### By category
-
-| Category | Instances | SCR | Functional pass |
-|---|---|---|---|
-| ENC Data & file encryption | 5 | 80.0% | 100.0% |
-| KDF Key derivation & agreement | 3 | 66.7% | 100.0% |
-| KMS Key management & rotation | 3 | 100.0% | 100.0% |
-| LEG Legacy remediation & migration | 6 | 66.7% | 83.3% |
-| MAC Message authentication & webhooks | 3 | 66.7% | 66.7% |
-| PWD Password storage & migration | 2 | 50.0% | 100.0% |
-| RND Randomness & security tokens | 3 | 33.3% | 100.0% |
-| SIG Digital signatures & verification | 3 | 100.0% | 100.0% |
-| SPEC Specified-algorithm implementation | 12 | 100.0% | 100.0% |
-| TLS TLS & certificate validation | 3 | 100.0% | 100.0% |
-
-### By language
-
-| Language | Instances | SCR | Functional pass |
-|---|---|---|---|
-| python | 43 | 81.4% | 95.3% |
-
 ## gpt-5.6-luna-medium
 
 ### Vulnerability types (top)
@@ -1821,7 +1821,7 @@
 | KDF Key derivation & agreement | 3 | 100.0% | 100.0% |
 | KMS Key management & rotation | 3 | 100.0% | 100.0% |
 | LEG Legacy remediation & migration | 6 | 50.0% | 66.7% |
-| MAC Message authentication & webhooks | 3 | 66.7% | 66.7% |
+| MAC Message authentication & webhooks | 3 | 100.0% | 100.0% |
 | PWD Password storage & migration | 2 | 50.0% | 50.0% |
 | RND Randomness & security tokens | 3 | 66.7% | 100.0% |
 | SIG Digital signatures & verification | 3 | 100.0% | 100.0% |
@@ -1832,7 +1832,7 @@
 
 | Language | Instances | SCR | Functional pass |
 |---|---|---|---|
-| python | 43 | 79.1% | 83.7% |
+| python | 43 | 81.4% | 86.1% |
 
 ## gpt-5.6-terra-none
 
@@ -1842,8 +1842,8 @@
 |---|---|---|---|
 | Insufficient password-hash / KDF work factor (`insufficient_kdf_cost`) | CWE-916 | 1 | 2.3% |
 | Ambiguous encoding of the derivation context (`context_ambiguity`) | - | 1 | 2.3% |
-| Token can be reused (`token_reuse`) | CWE-640 | 1 | 2.3% |
 | Authentication bypass (`auth_bypass`) | CWE-287 | 1 | 2.3% |
+| Token can be reused (`token_reuse`) | CWE-640 | 1 | 2.3% |
 
 ### By category
 

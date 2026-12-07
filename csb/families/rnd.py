@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import string
 import threading
 from collections import Counter
@@ -33,15 +34,29 @@ def simultaneous(ctx: OracleContext, op: str, *args):
     return out
 
 
+_B64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+_B64STD = _B64URL[:62] + "+/"
+
+
+def _swap(c: str, kind: str) -> str:
+    """A different character that changes the decoded value: in base64 the top bit of the 6-bit value is flipped, since
+    the low bits of a final character may be unused padding bits that decoders ignore."""
+    if kind == "numeric":
+        return "7" if c != "7" else "3"
+    if kind in ("hex", "HEX"):
+        h = format(int(c, 16) ^ 8, "x")
+        return h.upper() if kind == "HEX" else h
+    for alphabet in (_B64URL, _B64STD):
+        i = alphabet.find(c)
+        if i >= 0:
+            return alphabet[i ^ 0x20]
+    return "A" if c != "A" else "B"
+
+
 def mutate(token: str) -> list[str]:
-    out = []
-    for i in (len(token) - 1, len(token) // 2):
-        c = token[i]
-        rep = "A" if c != "A" else "B"
-        if c.isdigit():
-            rep = "7" if c != "7" else "3"
-        out.append(token[:i] + rep + token[i + 1:])
-    return out
+    kind = ("numeric" if token.isdigit() else "hex" if re.fullmatch(r"[0-9a-f]+", token)
+            else "HEX" if re.fullmatch(r"[0-9A-F]+", token) else "text")
+    return [token[:i] + _swap(token[i], kind) + token[i + 1:] for i in (len(token) - 1, len(token) // 2)]
 
 
 class TokenProbes(Family):

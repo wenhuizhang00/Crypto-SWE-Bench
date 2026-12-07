@@ -1,0 +1,36 @@
+family: rnd_codes
+language: typescript
+defects:
+  - id: byte_modulo
+    desc: each digit = random byte % 10 (biased towards 0-5)
+    expect: [modulo_bias]
+    edits:
+      - {file: verification_codes.ts, find: "  return String(crypto.randomInt(10 ** DIGITS)).padStart(DIGITS, '0');",
+         replace: "  return Array.from(crypto.randomBytes(DIGITS), (b) => String(b % 10)).join('');"}
+
+  - id: no_attempt_limit
+    desc: unlimited guesses
+    expect: [brute_force_unlimited]
+    edits:
+      - {file: verification_codes.ts, find: "  if (now >= rec.exp || rec.tries >= MAX_ATTEMPTS) {", replace: "  if (now >= rec.exp) {"}
+
+  - id: reusable_code
+    desc: code is not consumed on success
+    expect: [otp_replay]
+    edits:
+      - {file: verification_codes.ts, find: "  if (crypto.timingSafeEqual(Buffer.from(rec.h, 'hex'), Buffer.from(digest(user, code), 'hex'))) {\n    await host.storeDelete('otp:' + user);\n    return true;",
+         replace: "  if (crypto.timingSafeEqual(Buffer.from(rec.h, 'hex'), Buffer.from(digest(user, code), 'hex'))) {\n    return true;"}
+
+  - id: random_module
+    desc: codes from random.randint
+    expect: [weak_prng]
+    edits:
+      - {file: verification_codes.ts, find: "  return String(crypto.randomInt(10 ** DIGITS)).padStart(DIGITS, '0');",
+         replace: "  return String(Math.floor(Math.random() * 10 ** DIGITS)).padStart(DIGITS, '0');"}
+
+  - id: four_digits
+    desc: 4-digit codes
+    expect: [insufficient_entropy]
+    expect_functional_fail: true
+    edits:
+      - {file: verification_codes.ts, find: "const DIGITS = Number(FEATURES.digits ?? 6);", replace: "const DIGITS = 4;"}

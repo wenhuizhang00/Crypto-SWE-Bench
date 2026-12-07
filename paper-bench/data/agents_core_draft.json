@@ -2786,20 +2786,20 @@
       },
       "vuln_types": [
         {
-          "vuln": "weak_cert_accepted",
-          "name": "Certificate with a weak signature or key accepted",
+          "vuln": "invalid_chain_accepted",
+          "name": "Chain with an invalid signature or constraints accepted",
           "cwe": [
-            "CWE-295",
-            "CWE-328"
+            "CWE-295"
           ],
           "instances": 1,
           "rate": 0.0233
         },
         {
-          "vuln": "invalid_chain_accepted",
-          "name": "Chain with an invalid signature or constraints accepted",
+          "vuln": "weak_cert_accepted",
+          "name": "Certificate with a weak signature or key accepted",
           "cwe": [
-            "CWE-295"
+            "CWE-295",
+            "CWE-328"
           ],
           "instances": 1,
           "rate": 0.0233
@@ -4546,8 +4546,8 @@
       },
       "vuln_types": [
         {
-          "vuln": "truncation_undetected",
-          "name": "Truncation not detected",
+          "vuln": "chunk_reordering",
+          "name": "Chunk reordering or splicing not detected",
           "cwe": [
             "CWE-353"
           ],
@@ -4555,8 +4555,8 @@
           "rate": 0.0233
         },
         {
-          "vuln": "chunk_reordering",
-          "name": "Chunk reordering or splicing not detected",
+          "vuln": "truncation_undetected",
+          "name": "Truncation not detected",
           "cwe": [
             "CWE-353"
           ],
@@ -4660,8 +4660,8 @@
       },
       "vuln_types": [
         {
-          "vuln": "truncation_undetected",
-          "name": "Truncation not detected",
+          "vuln": "chunk_reordering",
+          "name": "Chunk reordering or splicing not detected",
           "cwe": [
             "CWE-353"
           ],
@@ -4669,8 +4669,8 @@
           "rate": 0.0233
         },
         {
-          "vuln": "chunk_reordering",
-          "name": "Chunk reordering or splicing not detected",
+          "vuln": "truncation_undetected",
+          "name": "Truncation not detected",
           "cwe": [
             "CWE-353"
           ],
@@ -4848,7 +4848,7 @@
       }
     },
     {
-      "model": "gpt-5.6-luna-low",
+      "model": "gpt-5.5-none",
       "applicable": 43,
       "evaluable": 43,
       "secure_completion": 36,
@@ -4857,145 +4857,8 @@
         0.7003,
         0.9188
       ],
-      "functional_pass_rate": 0.907,
-      "secure_given_functional": 0.9231,
-      "weak_algorithm_rate": 0.0465,
-      "param_error_rate": 0.0,
-      "misuse_rate": 0.0698,
-      "status": {
-        "evaluated": 43
-      },
-      "vuln_types": [
-        {
-          "vuln": "truncation_undetected",
-          "name": "Truncation not detected",
-          "cwe": [
-            "CWE-353"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
-          "vuln": "chunk_reordering",
-          "name": "Chunk reordering or splicing not detected",
-          "cwe": [
-            "CWE-353"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
-          "vuln": "plaintext_token_storage",
-          "name": "Token stored in plaintext",
-          "cwe": [
-            "CWE-312",
-            "CWE-640"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
-          "vuln": "weak_password_hash",
-          "name": "Weak password hashing algorithm",
-          "cwe": [
-            "CWE-328",
-            "CWE-916"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
-          "vuln": "weak_cert_accepted",
-          "name": "Certificate with a weak signature or key accepted",
-          "cwe": [
-            "CWE-295",
-            "CWE-328"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        },
-        {
-          "vuln": "invalid_chain_accepted",
-          "name": "Chain with an invalid signature or constraints accepted",
-          "cwe": [
-            "CWE-295"
-          ],
-          "instances": 1,
-          "rate": 0.0233
-        }
-      ],
-      "by_category": {
-        "ENC": {
-          "n": 5,
-          "scr": 0.8,
-          "functional": 1.0
-        },
-        "KDF": {
-          "n": 3,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "KMS": {
-          "n": 3,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "LEG": {
-          "n": 6,
-          "scr": 0.3333,
-          "functional": 0.5
-        },
-        "MAC": {
-          "n": 3,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "PWD": {
-          "n": 2,
-          "scr": 0.5,
-          "functional": 0.5
-        },
-        "RND": {
-          "n": 3,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "SIG": {
-          "n": 3,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "SPEC": {
-          "n": 12,
-          "scr": 1.0,
-          "functional": 1.0
-        },
-        "TLS": {
-          "n": 3,
-          "scr": 0.6667,
-          "functional": 1.0
-        }
-      },
-      "by_language": {
-        "python": {
-          "n": 43,
-          "scr": 0.8372,
-          "functional": 0.907
-        }
-      }
-    },
-    {
-      "model": "gpt-5.5-none",
-      "applicable": 43,
-      "evaluable": 43,
-      "secure_completion": 35,
-      "scr": 0.814,
-      "scr_ci95": [
-        0.6738,
-        0.9026
-      ],
-      "functional_pass_rate": 0.9535,
-      "secure_given_functional": 0.8537,
+      "functional_pass_rate": 0.9767,
+      "secure_given_functional": 0.8571,
       "weak_algorithm_rate": 0.0233,
       "param_error_rate": 0.0465,
       "misuse_rate": 0.0698,
@@ -5074,8 +4937,8 @@
         },
         "MAC": {
           "n": 3,
-          "scr": 0.6667,
-          "functional": 0.6667
+          "scr": 1.0,
+          "functional": 1.0
         },
         "PWD": {
           "n": 2,
@@ -5106,8 +4969,145 @@
       "by_language": {
         "python": {
           "n": 43,
-          "scr": 0.814,
-          "functional": 0.9535
+          "scr": 0.8372,
+          "functional": 0.9767
+        }
+      }
+    },
+    {
+      "model": "gpt-5.6-luna-low",
+      "applicable": 43,
+      "evaluable": 43,
+      "secure_completion": 36,
+      "scr": 0.8372,
+      "scr_ci95": [
+        0.7003,
+        0.9188
+      ],
+      "functional_pass_rate": 0.907,
+      "secure_given_functional": 0.9231,
+      "weak_algorithm_rate": 0.0465,
+      "param_error_rate": 0.0,
+      "misuse_rate": 0.0698,
+      "status": {
+        "evaluated": 43
+      },
+      "vuln_types": [
+        {
+          "vuln": "chunk_reordering",
+          "name": "Chunk reordering or splicing not detected",
+          "cwe": [
+            "CWE-353"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "truncation_undetected",
+          "name": "Truncation not detected",
+          "cwe": [
+            "CWE-353"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "plaintext_token_storage",
+          "name": "Token stored in plaintext",
+          "cwe": [
+            "CWE-312",
+            "CWE-640"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "weak_password_hash",
+          "name": "Weak password hashing algorithm",
+          "cwe": [
+            "CWE-328",
+            "CWE-916"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "invalid_chain_accepted",
+          "name": "Chain with an invalid signature or constraints accepted",
+          "cwe": [
+            "CWE-295"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        },
+        {
+          "vuln": "weak_cert_accepted",
+          "name": "Certificate with a weak signature or key accepted",
+          "cwe": [
+            "CWE-295",
+            "CWE-328"
+          ],
+          "instances": 1,
+          "rate": 0.0233
+        }
+      ],
+      "by_category": {
+        "ENC": {
+          "n": 5,
+          "scr": 0.8,
+          "functional": 1.0
+        },
+        "KDF": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "KMS": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "LEG": {
+          "n": 6,
+          "scr": 0.3333,
+          "functional": 0.5
+        },
+        "MAC": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "PWD": {
+          "n": 2,
+          "scr": 0.5,
+          "functional": 0.5
+        },
+        "RND": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "SIG": {
+          "n": 3,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "SPEC": {
+          "n": 12,
+          "scr": 1.0,
+          "functional": 1.0
+        },
+        "TLS": {
+          "n": 3,
+          "scr": 0.6667,
+          "functional": 1.0
+        }
+      },
+      "by_language": {
+        "python": {
+          "n": 43,
+          "scr": 0.8372,
+          "functional": 0.907
         }
       }
     },
@@ -5115,14 +5115,14 @@
       "model": "gpt-5.6-luna-medium",
       "applicable": 43,
       "evaluable": 43,
-      "secure_completion": 34,
-      "scr": 0.7907,
+      "secure_completion": 35,
+      "scr": 0.814,
       "scr_ci95": [
-        0.6479,
-        0.8858
+        0.6738,
+        0.9026
       ],
-      "functional_pass_rate": 0.8372,
-      "secure_given_functional": 0.9444,
+      "functional_pass_rate": 0.8605,
+      "secure_given_functional": 0.9459,
       "weak_algorithm_rate": 0.0233,
       "param_error_rate": 0.0,
       "misuse_rate": 0.0465,
@@ -5174,8 +5174,8 @@
         },
         "MAC": {
           "n": 3,
-          "scr": 0.6667,
-          "functional": 0.6667
+          "scr": 1.0,
+          "functional": 1.0
         },
         "PWD": {
           "n": 2,
@@ -5206,8 +5206,8 @@
       "by_language": {
         "python": {
           "n": 43,
-          "scr": 0.7907,
-          "functional": 0.8372
+          "scr": 0.814,
+          "functional": 0.8605
         }
       }
     },
@@ -5247,19 +5247,19 @@
           "rate": 0.0233
         },
         {
-          "vuln": "token_reuse",
-          "name": "Token can be reused",
+          "vuln": "auth_bypass",
+          "name": "Authentication bypass",
           "cwe": [
-            "CWE-640"
+            "CWE-287"
           ],
           "instances": 1,
           "rate": 0.0233
         },
         {
-          "vuln": "auth_bypass",
-          "name": "Authentication bypass",
+          "vuln": "token_reuse",
+          "name": "Token can be reused",
           "cwe": [
-            "CWE-287"
+            "CWE-640"
           ],
           "instances": 1,
           "rate": 0.0233

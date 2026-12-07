@@ -1,0 +1,8 @@
+family: spec_ecdsa_p256
+language: rust
+defects:
+  - id: accepts_any_valid_looking_signature
+    desc: returns True whenever the DER parses
+    expect: [signature_not_verified]
+    edits:
+      - {file: solution.rs, find: "        Ok(signature) => Ok(key.verify(&message, &signature).is_ok()),", replace: "        Ok(_) => Ok(true),"}

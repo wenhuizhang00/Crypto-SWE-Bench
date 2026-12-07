@@ -1,0 +1,9 @@
+family: spec_x25519_hkdf
+language: go
+defects:
+  - id: returns_shared_secret
+    desc: skips HKDF
+    expect: [raw_shared_secret_as_key]
+    expect_functional_fail: true
+    edits:
+      - {file: solution.go, find: "\treturn hkdfSHA256(shared, info, 32)", replace: "\treturn shared, nil"}

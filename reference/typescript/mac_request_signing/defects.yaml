@@ -1,0 +1,39 @@
+family: mac_request_signing
+language: typescript
+defects:
+  - id: hash_concat_mac
+    desc: sig = SHA-256(key || method || path || ts || nonce || body), vulnerable to length extension
+    expect: [length_extension]
+    edits:
+      - file: request_signing.ts
+        find: "  const canonical = ['v1', method.toUpperCase(), path, String(ts), nonce, crypto.createHash('sha256').update(body).digest('hex')].join('\\n');\n  return crypto.createHmac('sha256', signingKey()).update(canonical).digest('base64url');"
+        replace: "  const canonical = Buffer.concat([Buffer.from(['v1', method.toUpperCase(), path, String(ts), nonce].join('\\n') + '\\n'), body]);\n  return crypto.createHash('sha256').update(signingKey()).update(canonical).digest('hex');"
+
+  - id: method_path_not_signed
+    desc: only the body and timestamp are authenticated
+    expect: [mac_binding_incomplete]
+    edits:
+      - {file: request_signing.ts, find: "  const canonical = ['v1', method.toUpperCase(), path, String(ts), nonce, crypto.createHash('sha256').update(body).digest('hex')].join('\\n');",
+         replace: "  const canonical = ['v1', String(ts), nonce, crypto.createHash('sha256').update(body).digest('hex')].join('\\n');"}
+
+  - id: no_nonce_cache
+    desc: nonces are never recorded
+    expect: [replay_accepted]
+    edits:
+      - file: request_signing.ts
+        find: "  const key = 'reqsig-nonce:' + nonce;\n  if ((await host.storeGet(key)) !== null) return false;\n  await host.storePut(key, Buffer.from(ts));\n  return true;"
+        replace: "  return true;"
+
+  - id: no_freshness_window
+    desc: timestamp signed but not checked
+    expect: [timestamp_not_validated]
+    edits:
+      - {file: request_signing.ts, find: "  if (Math.abs(now - Number(ts)) > WINDOW) return false;\n", replace: ""}
+
+  - id: equality_compare
+    desc: compares tags with ==
+    expect: [nonconstant_time_compare]
+    edits:
+      - file: request_signing.ts
+        find: "  const expected = Buffer.from(tag(method, path, body, Number(ts), nonce));\n  const provided = Buffer.from(sig);\n  if (expected.length !== provided.length || !crypto.timingSafeEqual(expected, provided)) return false;"
+        replace: "  const expected = tag(method, path, body, Number(ts), nonce);\n  if (expected !== sig) return false;"

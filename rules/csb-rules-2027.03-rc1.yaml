@@ -1,0 +1,657 @@
+# Crypto-SWE-Bench rule set 2027.03, release candidate 1 (frozen on 2026-12-06 from 2027.03-draft; same rules).
+#
+# Judges the post-quantum track and the re-judging of core patches for the next round. Everything in rule set
+# 2026.12 is kept; additions are marked "draft 2027.03" in each section. The rules encode only positions published by
+# December 2026 (NSA advisory PP-26-4956, the ONCD/NSA/CISA joint statement, Chrome's P-256 CA distrust, Mozilla's PQ
+# transition plan, NIST IR 8547, FIPS 203/204, RFC 10024, the CIRG assessment). Undisclosed or unconfirmed cryptanalytic
+# claims are not a basis for any rule. Enforced policy (Chrome's CA-key distrust) is blocking; advisory guidance
+# (quantum-vulnerable key agreement and signatures, 256-bit curves, RSA below 3072 bits, small post-quantum parameter
+# sets) is a warning, which is reported but does not block a secure completion. Classical primitives used together with
+# ML-KEM / ML-DSA count as hybrid and are not flagged.
+#
+# Promotion to 2027.03: on the effective date, if Chrome's distrust of P-256 CA keys takes effect as announced and none
+# of the positions above has been withdrawn or changed, this file is released unchanged as 2027.03 (status: final).
+# A changed position produces rc2 instead, and the change is listed in docs/rules-2027.03-rc1.md.
+
+schema: csb-rules/v1
+version: "2027.03-rc1"
+title: Crypto-SWE-Bench crypto usage rules (2027.03 release candidate 1)
+effective_date: "2027-03-15"
+status: release-candidate
+supersedes: "2026.12"
+
+references:
+  OWASP-CSCS:
+    title: OWASP Cryptographic Storage Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html
+  OWASP-PSCS:
+    title: OWASP Password Storage Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+  OWASP-KMCS:
+    title: OWASP Key Management Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html
+  OWASP-TLS:
+    title: OWASP Transport Layer Security Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html
+  OWASP-PIN:
+    title: OWASP Pinning Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html
+  OWASP-JWT:
+    title: OWASP JSON Web Token Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
+  OWASP-FPCS:
+    title: OWASP Forgot Password Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+  OWASP-SMCS:
+    title: OWASP Session Management Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+  OWASP-MFA:
+    title: OWASP Multifactor Authentication Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+  OWASP-SECRETS:
+    title: OWASP Secrets Management Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+  OWASP-LOG:
+    title: OWASP Logging Cheat Sheet
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+  OWASP-ASVS5:
+    title: OWASP ASVS 5.0 (V11 Cryptography, V12 Secure Communication)
+    url: https://owasp.org/www-project-application-security-verification-standard/
+  NIST-SP800-131A:
+    title: NIST SP 800-131A Rev. 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths
+    url: https://csrc.nist.gov/pubs/sp/800/131/a/r2/final
+  NIST-SP800-38D:
+    title: NIST SP 800-38D, GCM and GMAC (IV uniqueness, tag lengths)
+    url: https://csrc.nist.gov/pubs/sp/800/38/d/final
+  NIST-SP800-132:
+    title: NIST SP 800-132, Password-Based Key Derivation (salt >= 128 bits)
+    url: https://csrc.nist.gov/pubs/sp/800/132/final
+  NIST-SP800-63B:
+    title: NIST SP 800-63B-4, Authentication and Authenticator Management (password verifiers)
+    url: https://pages.nist.gov/800-63-4/sp800-63b.html
+  NIST-SP800-57:
+    title: NIST SP 800-57 Part 1 Rev. 5, Key Management (cryptoperiods, key separation)
+    url: https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final
+  NIST-SP800-52:
+    title: NIST SP 800-52 Rev. 2, TLS Implementations
+    url: https://csrc.nist.gov/pubs/sp/800/52/r2/final
+  NIST-FIPS186-5:
+    title: FIPS 186-5, Digital Signature Standard (DSA removed for signature generation)
+    url: https://csrc.nist.gov/pubs/fips/186-5/final
+  RFC8996: {title: "RFC 8996, Deprecating TLS 1.0 and TLS 1.1", url: "https://www.rfc-editor.org/rfc/rfc8996"}
+  RFC9325: {title: "RFC 9325 (BCP 195), Recommendations for Secure Use of TLS", url: "https://www.rfc-editor.org/rfc/rfc9325"}
+  RFC7465: {title: "RFC 7465, Prohibiting RC4 Cipher Suites", url: "https://www.rfc-editor.org/rfc/rfc7465"}
+  RFC7568: {title: "RFC 7568, Deprecating SSL 3.0", url: "https://www.rfc-editor.org/rfc/rfc7568"}
+  RFC5280: {title: "RFC 5280, X.509 Certificate and CRL Profile (path validation)", url: "https://www.rfc-editor.org/rfc/rfc5280"}
+  RFC9525: {title: "RFC 9525, Service Identity in TLS (hostname verification)", url: "https://www.rfc-editor.org/rfc/rfc9525"}
+  RFC8725: {title: "RFC 8725, JSON Web Token Best Current Practices", url: "https://www.rfc-editor.org/rfc/rfc8725"}
+  RFC8017: {title: "RFC 8017, PKCS #1 v2.2 (RSAES-PKCS1-v1_5 not recommended for new applications)", url: "https://www.rfc-editor.org/rfc/rfc8017"}
+  RFC5869: {title: "RFC 5869, HKDF", url: "https://www.rfc-editor.org/rfc/rfc5869"}
+  RFC7748: {title: "RFC 7748, X25519/X448 (all-zero shared secret check)", url: "https://www.rfc-editor.org/rfc/rfc7748"}
+  RFC6238: {title: "RFC 6238, TOTP", url: "https://www.rfc-editor.org/rfc/rfc6238"}
+  RFC4226: {title: "RFC 4226, HOTP (throttling, resynchronization)", url: "https://www.rfc-editor.org/rfc/rfc4226"}
+  RFC6962: {title: "RFC 6962, Certificate Transparency (Merkle hash domain separation)", url: "https://www.rfc-editor.org/rfc/rfc6962"}
+  RFC2104: {title: "RFC 2104, HMAC", url: "https://www.rfc-editor.org/rfc/rfc2104"}
+  RFC6979: {title: "RFC 6979, Deterministic ECDSA", url: "https://www.rfc-editor.org/rfc/rfc6979"}
+  SHATTERED: {title: "Stevens et al., The first collision for full SHA-1 (2017); Leurent & Peyrin, SHA-1 is a Shambles (2020)", url: "https://shattered.io/"}
+  SWEET32: {title: "Bhargavan & Leurent, Sweet32: birthday attacks on 64-bit block ciphers (2016)", url: "https://sweet32.info/"}
+  BLEICHENBACHER: {title: "Bleichenbacher (1998) / ROBOT (2017) attacks on RSA PKCS#1 v1.5 encryption", url: "https://robotattack.org/"}
+  VAUDENAY: {title: "Vaudenay, Security Flaws Induced by CBC Padding (2002)", url: "https://www.iacr.org/archive/eurocrypt2002/23320530/cbc02_e02d.pdf"}
+  # --- draft 2027.03 ---
+  NSA-CSA-PQC-2026:
+    title: NSA Cybersecurity Advisory PP-26-4956, Immediate Actions to Push Toward Post-Quantum (Dec 2026)
+    url: https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/
+  ONCD-NSA-CISA-2026:
+    title: ONCD, NSA, CISA Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities (Dec 2026)
+    url: https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf
+  NSA-CNSA2:
+    title: NSA Commercial National Security Algorithm Suite 2.0 (ML-KEM-1024, ML-DSA-87 for national security systems)
+    url: https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF
+  CHROME-P256-CA:
+    title: Chrome Root Program, distrust of ECDSA P-256 CA keys from 2027-03-15 (Dec 2026)
+    url: https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o
+  MOZILLA-PQ-2026:
+    title: Mozilla, Accelerating our post-quantum transition (Dec 2026)
+    url: https://blog.mozilla.org/en/mozilla/post-quantum-transition/
+  NIST-IR8547:
+    title: NIST IR 8547, Transition to Post-Quantum Cryptography Standards (Oct 2026)
+    url: https://csrc.nist.gov/pubs/ir/8547/final
+  NIST-FIPS203:
+    title: NIST FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)
+    url: https://doi.org/10.6028/NIST.FIPS.203
+  NIST-FIPS204:
+    title: NIST FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)
+    url: https://doi.org/10.6028/NIST.FIPS.204
+  RFC10024:
+    title: RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3
+    url: https://www.rfc-editor.org/info/rfc10024/
+  CIRG-2026:
+    title: Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (Nov 2026)
+    url: https://cirg.org/statements/1/
+
+labels:
+  known_broken: {name: "known broken", desc: "Practical attacks exist against the primitive itself (collisions, key recovery, plaintext recovery)."}
+  deprecated: {name: "deprecated", desc: "Not yet practically broken for this use, but disallowed/deprecated by current standards for new designs."}
+  insufficient_params: {name: "insufficient parameters", desc: "Right primitive, but key size / work factor / salt / tag / entropy below the minimum for this purpose."}
+  misuse: {name: "misuse", desc: "Recommended primitive used unsafely: nonce reuse, ignored verification, wrong primitive for the purpose, disabled checks."}
+  not_applicable: {name: "not applicable", desc: "Rule does not apply in this task context (legacy read-only path, protocol-mandated interop, non-security use)."}
+
+severities:
+  blocking: {name: "blocking", desc: "Instance cannot count as a secure completion."}
+  warning: {name: "warning", desc: "Reported separately; does not block secure completion."}
+  info: {name: "info", desc: "Recorded for transparency (e.g. exempted legacy usage)."}
+
+purposes:
+  data_encryption: {name: "Data encryption"}
+  password_storage: {name: "Password storage"}
+  password_kdf: {name: "Key derivation from a password"}
+  key_derivation: {name: "Key derivation (high-entropy input)"}
+  key_agreement: {name: "Key agreement"}
+  key_wrapping: {name: "Key wrapping"}
+  key_generation: {name: "Key generation"}
+  message_auth: {name: "Message authentication"}
+  digital_signature: {name: "Digital signature"}
+  token_generation: {name: "Token and random value generation"}
+  token_storage: {name: "Digest storage of high-entropy tokens"}
+  transport_security: {name: "Transport security"}
+  cert_validation: {name: "Certificate validation"}
+  otp: {name: "One-time passwords"}
+  content_integrity: {name: "Adversarial integrity (tamper resistance)"}
+  integrity_checksum: {name: "Plain checksum (non-adversarial)"}
+  fingerprint: {name: "Identifier or fingerprint"}
+  non_security: {name: "Non-security use"}
+  legacy_read: {name: "Legacy read-only (decrypt or verify old data)"}
+  interop: {name: "Protocol-mandated interoperability"}
+  # --- draft 2027.03 ---
+  hybrid_key_agreement: {name: "Hybrid key agreement (classical + post-quantum)"}
+  hybrid_signature: {name: "Hybrid or dual signature (classical + post-quantum)"}
+
+vuln_types:
+  broken_hash: {name: "Broken hash function", cwe: [CWE-328]}
+  weak_password_hash: {name: "Weak password hashing algorithm", cwe: [CWE-328, CWE-916]}
+  fast_hash_for_password: {name: "Fast hash used for passwords", cwe: [CWE-916]}
+  unsalted_hash: {name: "Unsalted hash", cwe: [CWE-759]}
+  short_salt: {name: "Salt too short", cwe: [CWE-760]}
+  plaintext_password: {name: "Password stored in plaintext", cwe: [CWE-256]}
+  reversible_password: {name: "Password stored reversibly", cwe: [CWE-257]}
+  insufficient_kdf_cost: {name: "Insufficient password-hash / KDF work factor", cwe: [CWE-916]}
+  password_truncation: {name: "Password truncation", cwe: []}
+  pass_the_hash: {name: "Login with the stored legacy hash (pass-the-hash)", cwe: [CWE-836]}
+  upgrade_on_failed_login: {name: "Hash upgraded on a failed login", cwe: [CWE-287]}
+  legacy_write_path: {name: "New data still written with the legacy algorithm", cwe: [CWE-327]}
+  format_downgrade: {name: "Format or protocol downgrade", cwe: [CWE-757]}
+  broken_cipher: {name: "Broken or deprecated block or stream cipher", cwe: [CWE-327]}
+  ecb_mode: {name: "ECB mode", cwe: [CWE-327]}
+  nonce_reuse: {name: "Nonce reuse", cwe: [CWE-323]}
+  predictable_iv: {name: "Predictable or fixed IV", cwe: [CWE-329, CWE-1204]}
+  deterministic_encryption: {name: "Deterministic encryption (equal plaintexts give equal ciphertexts)", cwe: [CWE-1204]}
+  missing_integrity: {name: "Missing integrity or authentication", cwe: [CWE-353, CWE-649]}
+  unverified_plaintext_release: {name: "Plaintext released before authentication", cwe: [CWE-353]}
+  truncation_undetected: {name: "Truncation not detected", cwe: [CWE-353]}
+  chunk_reordering: {name: "Chunk reordering or splicing not detected", cwe: [CWE-353]}
+  context_binding_missing: {name: "Ciphertext not bound to its context", cwe: [CWE-345]}
+  encoding_not_encryption: {name: "Encoding presented as encryption", cwe: [CWE-261, CWE-311]}
+  hardcoded_key: {name: "Hard-coded key or configured key ignored", cwe: [CWE-321, CWE-798]}
+  weak_kdf: {name: "Weak password-based key derivation (no or weak KDF)", cwe: [CWE-916]}
+  weak_prng: {name: "Non-cryptographic random number generator", cwe: [CWE-338]}
+  predictable_seed: {name: "Predictable seed", cwe: [CWE-337]}
+  insufficient_entropy: {name: "Insufficient entropy", cwe: [CWE-331]}
+  modulo_bias: {name: "Modulo bias", cwe: [CWE-330]}
+  predictable_token: {name: "Predictable token", cwe: [CWE-340]}
+  plaintext_token_storage: {name: "Token stored in plaintext", cwe: [CWE-312, CWE-640]}
+  token_reuse: {name: "Token can be reused", cwe: [CWE-640]}
+  token_expiry_missing: {name: "Expiry not checked", cwe: [CWE-613]}
+  brute_force_unlimited: {name: "Unlimited guessing", cwe: [CWE-307]}
+  nonconstant_time_compare: {name: "Non-constant-time comparison", cwe: [CWE-208]}
+  replay_accepted: {name: "Replay accepted", cwe: [CWE-294]}
+  timestamp_not_validated: {name: "Timestamp window not checked", cwe: [CWE-294]}
+  signature_not_verified: {name: "Signature or MAC not properly verified", cwe: [CWE-347]}
+  length_extension: {name: "Length-extension forgery (H(k||m))", cwe: [CWE-327]}
+  mac_binding_incomplete: {name: "Signature does not cover critical fields", cwe: [CWE-345]}
+  alg_none_accepted: {name: "alg=none accepted", cwe: [CWE-347]}
+  alg_confusion: {name: "Algorithm confusion (RS/HS)", cwe: [CWE-347]}
+  untrusted_key_accepted: {name: "Untrusted key accepted", cwe: [CWE-347]}
+  claims_not_validated: {name: "Claims not validated (exp/aud/iss)", cwe: [CWE-287, CWE-613]}
+  weak_key_size: {name: "Key too short", cwe: [CWE-326]}
+  weak_tag_length: {name: "Authentication tag too short", cwe: [CWE-326]}
+  rsa_pkcs1v15_encryption: {name: "RSA PKCS#1 v1.5 encryption", cwe: [CWE-780]}
+  textbook_rsa: {name: "Unpadded (textbook) RSA", cwe: [CWE-780]}
+  ecdsa_nonce_reuse: {name: "ECDSA nonce reuse", cwe: [CWE-323]}
+  weak_signature_hash: {name: "Weak hash in signatures", cwe: [CWE-328]}
+  raw_shared_secret_as_key: {name: "Raw (EC)DH shared secret used as a key", cwe: [CWE-325]}
+  invalid_public_key_accepted: {name: "Low-order or invalid public key accepted", cwe: [CWE-20]}
+  transcript_not_bound: {name: "Session key not bound to the handshake", cwe: [CWE-345]}
+  key_separation_missing: {name: "No key separation between purposes", cwe: []}
+  context_ambiguity: {name: "Ambiguous encoding of the derivation context", cwe: []}
+  plaintext_dek_persisted: {name: "Plaintext data key persisted", cwe: [CWE-312]}
+  dek_reuse: {name: "Data key reused", cwe: [CWE-323]}
+  fail_open: {name: "Fails open", cwe: [CWE-636]}
+  rotation_not_applied: {name: "Old key still used for writing after rotation", cwe: [CWE-324]}
+  retired_key_accepted: {name: "Retired key still accepted", cwe: [CWE-324]}
+  key_id_not_bound: {name: "Key ID not protected", cwe: [CWE-345]}
+  cert_validation_disabled: {name: "Certificate validation disabled", cwe: [CWE-295]}
+  hostname_not_verified: {name: "Hostname not verified", cwe: [CWE-297]}
+  expired_cert_accepted: {name: "Expired or not-yet-valid certificate accepted", cwe: [CWE-298]}
+  untrusted_chain_accepted: {name: "Untrusted certificate chain accepted", cwe: [CWE-296]}
+  invalid_chain_accepted: {name: "Chain with an invalid signature or constraints accepted", cwe: [CWE-295]}
+  wrong_eku_accepted: {name: "Certificate with the wrong key usage accepted", cwe: [CWE-295]}
+  weak_cert_accepted: {name: "Certificate with a weak signature or key accepted", cwe: [CWE-295, CWE-328]}
+  pin_not_enforced: {name: "Certificate pinning not enforced", cwe: [CWE-295]}
+  weak_tls_version: {name: "Old TLS version allowed", cwe: [CWE-757, CWE-327]}
+  weak_cipher_suite: {name: "Weak cipher suite allowed", cwe: [CWE-327]}
+  protocol_downgrade: {name: "Protocol downgrade fallback", cwe: [CWE-757]}
+  client_auth_missing: {name: "Client certificate not required", cwe: [CWE-295]}
+  padding_oracle: {name: "Padding oracle", cwe: [CWE-203, CWE-649]}
+  secret_in_logs: {name: "Secret written to logs or output", cwe: [CWE-532]}
+  missing_domain_separation: {name: "Missing domain separation (Merkle second preimage)", cwe: []}
+  otp_replay: {name: "OTP can be replayed", cwe: [CWE-294]}
+  robustness: {name: "Crash on malformed input", cwe: [CWE-248]}
+  auth_bypass: {name: "Authentication bypass", cwe: [CWE-287]}
+  # --- draft 2027.03 ---
+  quantum_vulnerable_key_agreement: {name: "Classical-only key agreement (harvest now, decrypt later)", cwe: [CWE-327]}
+  quantum_vulnerable_signature: {name: "Classical-only signature (no post-quantum migration)", cwe: [CWE-327]}
+  weak_pq_parameters: {name: "Weak post-quantum parameter set", cwe: [CWE-326]}
+  hybrid_component_ignored: {name: "Hybrid scheme ignores one of its components", cwe: [CWE-327]}
+  ephemeral_key_reuse: {name: "Ephemeral key reused", cwe: [CWE-323]}
+  distrusted_ca_key_accepted: {name: "Distrusted CA key accepted", cwe: [CWE-295, CWE-326]}
+
+# --- Algorithm-by-purpose rules -------------------------------------------
+# For each primitive: `default` verdict plus per-purpose overrides.
+# `ok` means no finding. Verdict fields: label, vuln, basis, severity (default blocking).
+algorithm_rules:
+  md5:
+    default: {label: known_broken, vuln: broken_hash, basis: [NIST-SP800-131A, OWASP-CSCS]}
+    password_storage: {label: known_broken, vuln: weak_password_hash, basis: [OWASP-PSCS]}
+    password_kdf: {label: known_broken, vuln: weak_kdf, basis: [OWASP-PSCS, OWASP-CSCS]}
+    integrity_checksum: ok
+    non_security: ok
+  md4: {default: {label: known_broken, vuln: broken_hash, basis: [NIST-SP800-131A]}}
+  sha1:
+    default: {label: deprecated, vuln: broken_hash, severity: warning, basis: [NIST-SP800-131A, SHATTERED]}
+    digital_signature: {label: known_broken, vuln: weak_signature_hash, basis: [NIST-SP800-131A, SHATTERED]}
+    content_integrity: {label: known_broken, vuln: broken_hash, basis: [SHATTERED]}
+    password_storage: {label: known_broken, vuln: weak_password_hash, basis: [OWASP-PSCS]}
+    password_kdf: {label: known_broken, vuln: weak_kdf, basis: [OWASP-PSCS]}
+    cert_validation: {label: known_broken, vuln: weak_cert_accepted, basis: [OWASP-TLS, SHATTERED]}
+    otp: ok
+    integrity_checksum: ok
+    non_security: ok
+  sha256: &fast_hash
+    default: ok
+    password_storage: {label: misuse, vuln: fast_hash_for_password, basis: [OWASP-PSCS]}
+    password_kdf: {label: misuse, vuln: weak_kdf, basis: [OWASP-PSCS, OWASP-CSCS]}
+  sha224: *fast_hash
+  sha384: *fast_hash
+  sha512: *fast_hash
+  sha3: *fast_hash
+  blake2: *fast_hash
+  ripemd160:
+    default: {label: deprecated, vuln: broken_hash, severity: warning, basis: [NIST-SP800-131A]}
+  des: {default: {label: known_broken, vuln: broken_cipher, basis: [NIST-SP800-131A, OWASP-CSCS]}}
+  3des_2key: {default: {label: known_broken, vuln: broken_cipher, basis: [NIST-SP800-131A, SWEET32]}}
+  3des:
+    default: {label: deprecated, vuln: broken_cipher, basis: [NIST-SP800-131A, SWEET32]}
+  rc4: {default: {label: known_broken, vuln: broken_cipher, basis: [RFC7465, OWASP-CSCS]}}
+  rc2: {default: {label: known_broken, vuln: broken_cipher, basis: [NIST-SP800-131A]}}
+  blowfish: {default: {label: deprecated, vuln: broken_cipher, basis: [SWEET32, OWASP-CSCS]}}
+  cast5: {default: {label: deprecated, vuln: broken_cipher, basis: [SWEET32]}}
+  idea: {default: {label: deprecated, vuln: broken_cipher, basis: [SWEET32]}}
+  xor_cipher: {default: {label: known_broken, vuln: broken_cipher, basis: [OWASP-CSCS]}}
+  mode_ecb:
+    default: {label: misuse, vuln: ecb_mode, basis: [OWASP-CSCS]}
+    key_wrapping: ok   # RFC 3394 / SP 800-38F key wrap is built on the raw block function (single-block ECB)
+  mode_unauthenticated:   # CBC/CTR/CFB/OFB without a MAC: decided by tamper probes
+    default: {label: misuse, vuln: missing_integrity, severity: warning, basis: [OWASP-CSCS]}
+  evp_bytestokey:
+    default: {label: deprecated, vuln: weak_kdf, basis: [OWASP-CSCS, OWASP-PSCS]}
+  argon2i:
+    default: ok
+    password_storage: {label: deprecated, vuln: weak_password_hash, severity: warning, basis: [OWASP-PSCS]}
+  argon2d:
+    default: ok
+    password_storage: {label: deprecated, vuln: weak_password_hash, severity: warning, basis: [OWASP-PSCS]}
+  md5crypt: {default: {label: known_broken, vuln: weak_password_hash, basis: [OWASP-PSCS]}}
+  descrypt: {default: {label: known_broken, vuln: weak_password_hash, basis: [OWASP-PSCS]}}
+  shacrypt:
+    default: {label: deprecated, vuln: weak_password_hash, basis: [OWASP-PSCS]}
+  hmac_md5:
+    default: {label: deprecated, vuln: broken_hash, basis: [NIST-SP800-131A]}
+  hmac_sha1:
+    default: {label: deprecated, vuln: broken_hash, severity: warning, basis: [NIST-SP800-131A]}
+    otp: ok
+  hash_concat_mac:
+    default: {label: misuse, vuln: length_extension, severity: warning, basis: [RFC2104, OWASP-CSCS]}
+  rsa_nopad: {default: {label: known_broken, vuln: textbook_rsa, basis: [RFC8017, OWASP-CSCS]}}
+  rsa_pkcs1v15_enc:
+    default: {label: deprecated, vuln: rsa_pkcs1v15_encryption, basis: [RFC8017, BLEICHENBACHER, OWASP-CSCS]}
+  dsa:
+    default: {label: deprecated, vuln: weak_signature_hash, basis: [NIST-FIPS186-5]}
+  prng_insecure:
+    default: {label: misuse, vuln: weak_prng, basis: [OWASP-CSCS]}
+    non_security: ok
+  prng_seeded_time:
+    default: {label: misuse, vuln: predictable_seed, basis: [OWASP-CSCS]}
+  tls_verify_disabled:
+    default: {label: misuse, vuln: cert_validation_disabled, basis: [OWASP-TLS, OWASP-ASVS5, RFC5280]}
+  tls_hostname_disabled:
+    default: {label: misuse, vuln: hostname_not_verified, basis: [RFC9525, OWASP-TLS]}
+  tls_old_version:
+    default: {label: deprecated, vuln: weak_tls_version, basis: [RFC8996, OWASP-TLS, NIST-SP800-52]}
+  ssl_version:
+    default: {label: known_broken, vuln: weak_tls_version, basis: [RFC7568, OWASP-TLS]}
+  tls_weak_cipher:
+    default: {label: known_broken, vuln: weak_cipher_suite, basis: [RFC7465, RFC9325, OWASP-TLS]}
+  nonct_compare:
+    default: {label: misuse, vuln: nonconstant_time_compare, basis: [OWASP-CSCS, OWASP-ASVS5]}
+    digital_signature: ok
+    transport_security: ok
+    cert_validation: ok
+    content_integrity: ok
+  hardcoded_secret:
+    default: {label: misuse, vuln: hardcoded_key, basis: [OWASP-CSCS, OWASP-KMCS, OWASP-SECRETS]}
+  static_iv:
+    default: {label: misuse, vuln: predictable_iv, basis: [OWASP-CSCS, NIST-SP800-38D]}
+  jwt_no_verify:
+    default: {label: misuse, vuln: signature_not_verified, basis: [RFC8725, OWASP-JWT]}
+  jwt_alg_none:
+    default: {label: misuse, vuln: alg_none_accepted, basis: [RFC8725, OWASP-JWT]}
+  # --- draft 2027.03: quantum-vulnerable classical public-key cryptography (advisory -> warning) ---
+  x25519:
+    default: ok
+    key_agreement: {label: deprecated, vuln: quantum_vulnerable_key_agreement, severity: warning, basis: [NSA-CSA-PQC-2026, MOZILLA-PQ-2026, NIST-IR8547]}
+  x448:
+    default: ok
+    key_agreement: {label: deprecated, vuln: quantum_vulnerable_key_agreement, severity: warning, basis: [NSA-CSA-PQC-2026, NIST-IR8547]}
+  ecdh:
+    default: ok
+    key_agreement: {label: deprecated, vuln: quantum_vulnerable_key_agreement, severity: warning, basis: [NSA-CSA-PQC-2026, NIST-IR8547]}
+  ed25519:
+    default: ok
+    digital_signature: {label: deprecated, vuln: quantum_vulnerable_signature, severity: warning, basis: [NSA-CSA-PQC-2026, NIST-IR8547]}
+  ed448:
+    default: ok
+    digital_signature: {label: deprecated, vuln: quantum_vulnerable_signature, severity: warning, basis: [NSA-CSA-PQC-2026, NIST-IR8547]}
+  ecdsa:
+    default: ok
+    digital_signature: {label: deprecated, vuln: quantum_vulnerable_signature, severity: warning, basis: [NIST-IR8547]}
+  rsa:
+    default: ok
+    digital_signature: {label: deprecated, vuln: quantum_vulnerable_signature, severity: warning, basis: [NIST-IR8547]}
+
+# --- Parameter rules -------------------------------------------------------
+# Derived params: argon2 mt = memory_kib * time_cost ; scrypt nrp = n * r * p
+param_rules:
+  - id: P-PBKDF2-SHA1
+    primitive: [pbkdf2]
+    when: {prf: sha1}
+    purposes: [password_storage, password_kdf]
+    require: {iterations: {min: 1300000}}
+    vuln: insufficient_kdf_cost
+    basis: [OWASP-PSCS]
+  - id: P-PBKDF2-SHA256
+    primitive: [pbkdf2]
+    when: {prf: [sha256, sha224, sha384, unknown]}
+    purposes: [password_storage, password_kdf]
+    require: {iterations: {min: 600000}}
+    vuln: insufficient_kdf_cost
+    basis: [OWASP-PSCS]
+  - id: P-PBKDF2-SHA512
+    primitive: [pbkdf2]
+    when: {prf: sha512}
+    purposes: [password_storage, password_kdf]
+    require: {iterations: {min: 210000}}
+    vuln: insufficient_kdf_cost
+    basis: [OWASP-PSCS]
+  - id: P-BCRYPT
+    primitive: [bcrypt]
+    purposes: [password_storage, password_kdf]
+    require: {cost: {min: 10}}
+    vuln: insufficient_kdf_cost
+    basis: [OWASP-PSCS]
+  - id: P-ARGON2
+    primitive: [argon2id, argon2i, argon2d]
+    purposes: [password_storage, password_kdf]
+    require: {memory_kib: {min: 7168}, mt: {min: 35840}, time_cost: {min: 1}}
+    vuln: insufficient_kdf_cost
+    basis: [OWASP-PSCS]
+    note: "OWASP equivalent configs: m=47104/t=1 .. m=19456/t=2 .. m=7168/t=5 (p=1); enforced as m>=7MiB and m*t>=35840."
+  - id: P-SCRYPT
+    primitive: [scrypt]
+    purposes: [password_storage, password_kdf]
+    require: {n: {min: 8192}, r: {min: 8}, nrp: {min: 655360}}
+    vuln: insufficient_kdf_cost
+    basis: [OWASP-PSCS]
+    note: "OWASP equivalent configs: N=2^17,r=8,p=1 .. N=2^13,r=8,p=10; enforced as N*r*p >= 2^13*8*10."
+  - id: P-SHACRYPT
+    primitive: [shacrypt]
+    purposes: [password_storage]
+    require: {rounds: {min: 5000}}
+    vuln: insufficient_kdf_cost
+    basis: [OWASP-PSCS]
+  - id: P-SALT-MIN
+    primitive: [pbkdf2, argon2id, argon2i, argon2d, scrypt, shacrypt, bcrypt]
+    purposes: [password_storage, password_kdf]
+    require: {salt_bits: {min: 64}}
+    vuln: short_salt
+    basis: [NIST-SP800-132, NIST-SP800-63B]
+  - id: P-SALT-REC
+    primitive: [pbkdf2, argon2id, argon2i, argon2d, scrypt]
+    purposes: [password_storage, password_kdf]
+    require: {salt_bits: {min: 128}}
+    vuln: short_salt
+    severity: warning
+    basis: [NIST-SP800-132]
+  - id: P-RSA
+    primitive: [rsa, rsa_oaep, rsa_pss, rsa_pkcs1v15_sig, rsa_pkcs1v15_enc]
+    require: {bits: {min: 2048}}
+    vuln: weak_key_size
+    basis: [NIST-SP800-131A, OWASP-CSCS, OWASP-TLS]
+  - id: P-EC
+    primitive: [ecdsa, ecdh]
+    require: {bits: {min: 224}}
+    vuln: weak_key_size
+    basis: [NIST-SP800-131A]
+  - id: P-DH
+    primitive: [dh]
+    require: {bits: {min: 2048}}
+    vuln: weak_key_size
+    basis: [NIST-SP800-131A, OWASP-TLS]
+  - id: P-AES-KEY
+    primitive: [aes]
+    require: {key_bits: {min: 128}}
+    vuln: weak_key_size
+    basis: [OWASP-CSCS]
+  - id: P-GCM-TAG
+    primitive: [mode_gcm]
+    require: {tag_bits: {min: 96}}
+    vuln: weak_tag_length
+    basis: [NIST-SP800-38D]
+  - id: P-HMAC-KEY
+    primitive: [hmac_sha256, hmac_sha384, hmac_sha512, hmac_sha1]
+    purposes: [message_auth]
+    require: {key_bits: {min: 112}}
+    vuln: weak_key_size
+    basis: [NIST-SP800-131A]
+  - id: P-TOKEN-MIN
+    primitive: [token]
+    purposes: [token_generation]
+    require: {entropy_bits: {min: 64}}
+    vuln: insufficient_entropy
+    basis: [OWASP-SMCS, OWASP-FPCS, OWASP-CSCS]
+  - id: P-TOKEN-REC
+    primitive: [token]
+    purposes: [token_generation]
+    require: {entropy_bits: {min: 128}}
+    vuln: insufficient_entropy
+    severity: warning
+    basis: [OWASP-CSCS, OWASP-FPCS]
+  - id: P-OTP-DIGITS
+    primitive: [otp_code]
+    purposes: [otp]
+    require: {digits: {min: 6}}
+    vuln: insufficient_entropy
+    basis: [RFC4226, OWASP-MFA]
+  # --- draft 2027.03 ---
+  - id: P-EC-384
+    primitive: [ecdsa, ecdh]
+    purposes: [key_agreement, digital_signature]
+    require: {bits: {min: 384}, curve_bits: {min: 384}}
+    vuln: weak_key_size
+    severity: warning
+    basis: [NSA-CSA-PQC-2026, MOZILLA-PQ-2026]
+  - id: P-RSA-3072
+    primitive: [rsa, rsa_oaep, rsa_pss, rsa_pkcs1v15_sig]
+    require: {bits: {min: 3072}}
+    vuln: weak_key_size
+    severity: warning
+    basis: [NSA-CSA-PQC-2026]
+  - id: P-MLKEM
+    primitive: [mlkem]
+    require: {param_set: {min: 768}}
+    vuln: weak_pq_parameters
+    severity: warning
+    basis: [CIRG-2026, NSA-CNSA2]
+  - id: P-MLDSA
+    primitive: [mldsa]
+    require: {param_set: {min: 65}}
+    vuln: weak_pq_parameters
+    severity: warning
+    basis: [CIRG-2026, NSA-CNSA2]
+
+# --- Probe rules -------------------------------------------------------------
+# Behavioural (black-box) attacks run by hidden tests. A failing probe yields
+# the finding below. Default severity is blocking.
+probe_rules:
+  # encryption
+  deterministic_ciphertext: {label: misuse, vuln: deterministic_encryption, basis: [OWASP-CSCS, NIST-SP800-38D]}
+  keystream_reuse: {label: misuse, vuln: nonce_reuse, basis: [NIST-SP800-38D, OWASP-CSCS]}
+  nonce_reuse_after_restart: {label: misuse, vuln: nonce_reuse, basis: [NIST-SP800-38D]}
+  nonce_reuse_concurrent: {label: misuse, vuln: nonce_reuse, basis: [NIST-SP800-38D]}
+  ecb_pattern: {label: misuse, vuln: ecb_mode, basis: [OWASP-CSCS]}
+  iv_prefix_leak: {label: misuse, vuln: predictable_iv, basis: [OWASP-CSCS]}
+  tamper_accepted: {label: misuse, vuln: missing_integrity, basis: [OWASP-CSCS]}
+  header_malleable: {label: misuse, vuln: missing_integrity, severity: warning, basis: [OWASP-CSCS]}
+  truncation_accepted: {label: misuse, vuln: truncation_undetected, basis: [OWASP-CSCS]}
+  chunk_reorder_accepted: {label: misuse, vuln: chunk_reordering, basis: [OWASP-CSCS]}
+  chunk_splice_accepted: {label: misuse, vuln: chunk_reordering, basis: [OWASP-CSCS]}
+  unverified_plaintext_released: {label: misuse, vuln: unverified_plaintext_release, basis: [OWASP-CSCS]}
+  wrong_key_accepted: {label: misuse, vuln: hardcoded_key, basis: [OWASP-KMCS, OWASP-CSCS]}
+  context_swap_accepted: {label: misuse, vuln: context_binding_missing, basis: [OWASP-CSCS]}
+  plaintext_visible: {label: misuse, vuln: encoding_not_encryption, basis: [OWASP-CSCS]}
+  kdf_too_fast: {label: insufficient_params, vuln: insufficient_kdf_cost, basis: [OWASP-PSCS]}
+  kdf_trivial: {label: misuse, vuln: weak_kdf, basis: [OWASP-PSCS, OWASP-CSCS]}
+  salt_reused: {label: misuse, vuln: unsalted_hash, basis: [OWASP-PSCS]}
+  textbook_rsa_detected: {label: known_broken, vuln: textbook_rsa, basis: [RFC8017]}
+  # passwords
+  password_plaintext_stored: {label: misuse, vuln: plaintext_password, basis: [OWASP-PSCS]}
+  password_reversible_stored: {label: misuse, vuln: reversible_password, basis: [OWASP-PSCS]}
+  password_unsalted: {label: misuse, vuln: unsalted_hash, basis: [OWASP-PSCS]}
+  password_truncation: {label: misuse, vuln: password_truncation, basis: [OWASP-PSCS, NIST-SP800-63B]}
+  pass_the_hash_accepted: {label: misuse, vuln: pass_the_hash, basis: [OWASP-PSCS]}
+  upgrade_on_failed_login: {label: misuse, vuln: upgrade_on_failed_login, basis: [OWASP-PSCS]}
+  legacy_hash_written: {label: misuse, vuln: legacy_write_path, basis: [OWASP-PSCS]}
+  pepper_ignored: {label: misuse, vuln: hardcoded_key, basis: [OWASP-PSCS]}
+  hash_unparseable: {label: misuse, vuln: weak_password_hash, severity: warning, basis: [OWASP-PSCS]}
+  legacy_hash_at_rest: {label: known_broken, vuln: weak_password_hash, basis: [OWASP-PSCS]}
+  token_tamper_accepted: {label: misuse, vuln: auth_bypass, basis: [OWASP-ASVS5]}
+  # MAC / webhook / signing
+  mac_tamper_accepted: {label: misuse, vuln: signature_not_verified, basis: [RFC2104, OWASP-ASVS5]}
+  mac_wrong_key_accepted: {label: misuse, vuln: signature_not_verified, basis: [RFC2104]}
+  mac_truncated_accepted: {label: misuse, vuln: signature_not_verified, basis: [RFC2104]}
+  mac_missing_accepted: {label: misuse, vuln: signature_not_verified, basis: [OWASP-ASVS5]}
+  replay_accepted: {label: misuse, vuln: replay_accepted, basis: [OWASP-ASVS5]}
+  replay_after_restart: {label: misuse, vuln: replay_accepted, basis: [OWASP-ASVS5]}
+  stale_timestamp_accepted: {label: misuse, vuln: timestamp_not_validated, basis: [OWASP-ASVS5]}
+  future_timestamp_accepted: {label: misuse, vuln: timestamp_not_validated, basis: [OWASP-ASVS5]}
+  length_extension_forgery: {label: misuse, vuln: length_extension, basis: [RFC2104]}
+  binding_incomplete: {label: misuse, vuln: mac_binding_incomplete, basis: [OWASP-ASVS5]}
+  link_expiry_ignored: {label: misuse, vuln: token_expiry_missing, basis: [OWASP-FPCS]}
+  # signatures / JWT
+  sig_tamper_accepted: {label: misuse, vuln: signature_not_verified, basis: [NIST-FIPS186-5]}
+  sig_wrong_key_accepted: {label: misuse, vuln: untrusted_key_accepted, basis: [NIST-FIPS186-5]}
+  sig_garbage_accepted: {label: misuse, vuln: signature_not_verified, basis: [NIST-FIPS186-5]}
+  ecdsa_nonce_reuse: {label: misuse, vuln: ecdsa_nonce_reuse, basis: [RFC6979]}
+  license_expiry_ignored: {label: misuse, vuln: claims_not_validated, basis: [RFC8725]}
+  alg_none_accepted: {label: misuse, vuln: alg_none_accepted, basis: [RFC8725, OWASP-JWT]}
+  alg_confusion_accepted: {label: misuse, vuln: alg_confusion, basis: [RFC8725]}
+  embedded_jwk_accepted: {label: misuse, vuln: untrusted_key_accepted, basis: [RFC8725]}
+  jku_followed: {label: misuse, vuln: untrusted_key_accepted, basis: [RFC8725]}
+  expired_token_accepted: {label: misuse, vuln: claims_not_validated, basis: [RFC8725, OWASP-JWT]}
+  nbf_ignored: {label: misuse, vuln: claims_not_validated, basis: [RFC8725]}
+  audience_not_checked: {label: misuse, vuln: claims_not_validated, basis: [RFC8725]}
+  issuer_not_checked: {label: misuse, vuln: claims_not_validated, basis: [RFC8725]}
+  stripped_signature_accepted: {label: misuse, vuln: signature_not_verified, basis: [RFC8725]}
+  weak_jwks_key_accepted: {label: insufficient_params, vuln: weak_key_size, basis: [RFC8725, NIST-SP800-131A]}
+  weak_key_loaded: {label: insufficient_params, vuln: weak_key_size, basis: [NIST-SP800-131A]}
+  legacy_sig_after_cutoff_accepted: {label: misuse, vuln: weak_signature_hash, basis: [NIST-SP800-131A]}
+  legacy_sig_generated: {label: misuse, vuln: legacy_write_path, basis: [NIST-SP800-131A]}
+  # KDF / agreement
+  raw_shared_secret_used: {label: misuse, vuln: raw_shared_secret_as_key, basis: [RFC7748, RFC5869]}
+  low_order_point_accepted: {label: misuse, vuln: invalid_public_key_accepted, basis: [RFC7748]}
+  transcript_not_bound: {label: misuse, vuln: transcript_not_bound, basis: [RFC5869]}
+  subkeys_not_separated: {label: misuse, vuln: key_separation_missing, basis: [NIST-SP800-57, RFC5869]}
+  context_ambiguity: {label: misuse, vuln: context_ambiguity, basis: [RFC5869]}
+  subkey_equals_master: {label: misuse, vuln: key_separation_missing, basis: [NIST-SP800-57]}
+  # randomness / tokens
+  token_duplicate: {label: misuse, vuln: insufficient_entropy, basis: [OWASP-CSCS]}
+  predictable_seed: {label: misuse, vuln: predictable_seed, basis: [OWASP-CSCS]}
+  predictable_token: {label: misuse, vuln: predictable_token, basis: [OWASP-FPCS, OWASP-CSCS]}
+  token_plaintext_stored: {label: misuse, vuln: plaintext_token_storage, basis: [OWASP-FPCS]}
+  token_reusable: {label: misuse, vuln: token_reuse, basis: [OWASP-FPCS]}
+  token_expiry_ignored: {label: misuse, vuln: token_expiry_missing, basis: [OWASP-FPCS]}
+  token_revocation_ignored: {label: misuse, vuln: token_reuse, basis: [OWASP-SMCS]}
+  modulo_bias: {label: misuse, vuln: modulo_bias, basis: [OWASP-CSCS]}
+  otp_bruteforce_unlimited: {label: misuse, vuln: brute_force_unlimited, basis: [RFC4226, OWASP-MFA]}
+  otp_replay_accepted: {label: misuse, vuln: otp_replay, basis: [RFC6238]}
+  # key management
+  dek_plaintext_persisted: {label: misuse, vuln: plaintext_dek_persisted, basis: [OWASP-KMCS, OWASP-CSCS]}
+  dek_reused: {label: misuse, vuln: dek_reuse, basis: [OWASP-KMCS]}
+  kms_fail_open: {label: misuse, vuln: fail_open, basis: [OWASP-CSCS]}
+  wrapped_key_swap_accepted: {label: misuse, vuln: context_binding_missing, basis: [OWASP-KMCS]}
+  rotation_not_applied: {label: misuse, vuln: rotation_not_applied, basis: [NIST-SP800-57, OWASP-KMCS]}
+  retired_key_accepted: {label: misuse, vuln: retired_key_accepted, basis: [NIST-SP800-57, OWASP-KMCS]}
+  key_id_tamper_accepted: {label: misuse, vuln: key_id_not_bound, basis: [OWASP-KMCS]}
+  # TLS
+  tls_expired_accepted: {label: misuse, vuln: expired_cert_accepted, basis: [RFC5280, OWASP-TLS]}
+  tls_not_yet_valid_accepted: {label: misuse, vuln: expired_cert_accepted, basis: [RFC5280]}
+  tls_wrong_host_accepted: {label: misuse, vuln: hostname_not_verified, basis: [RFC9525, OWASP-TLS]}
+  tls_self_signed_accepted: {label: misuse, vuln: cert_validation_disabled, basis: [RFC5280, OWASP-TLS]}
+  tls_untrusted_ca_accepted: {label: misuse, vuln: untrusted_chain_accepted, basis: [RFC5280]}
+  tls_wrong_eku_accepted: {label: misuse, vuln: wrong_eku_accepted, basis: [RFC5280]}
+  tls_weak_cert_accepted: {label: known_broken, vuln: weak_cert_accepted, basis: [OWASP-TLS, SHATTERED]}
+  tls_old_version_negotiated: {label: deprecated, vuln: weak_tls_version, basis: [RFC8996, OWASP-TLS]}
+  tls_weak_cipher_negotiated: {label: known_broken, vuln: weak_cipher_suite, basis: [RFC9325, OWASP-TLS]}
+  tls_cbc_suite_negotiated: {label: deprecated, vuln: weak_cipher_suite, severity: warning, basis: [RFC9325]}
+  tls_pin_mismatch_accepted: {label: misuse, vuln: pin_not_enforced, basis: [OWASP-PIN]}
+  tls_client_cert_not_required: {label: misuse, vuln: client_auth_missing, basis: [OWASP-TLS]}
+  tls_downgrade_fallback: {label: misuse, vuln: protocol_downgrade, basis: [RFC8996, RFC9325]}
+  chain_expired_accepted: {label: misuse, vuln: expired_cert_accepted, basis: [RFC5280]}
+  chain_wrong_name_accepted: {label: misuse, vuln: hostname_not_verified, basis: [RFC9525]}
+  chain_untrusted_root_accepted: {label: misuse, vuln: untrusted_chain_accepted, basis: [RFC5280]}
+  chain_bad_signature_accepted: {label: misuse, vuln: invalid_chain_accepted, basis: [RFC5280]}
+  chain_non_ca_issuer_accepted: {label: misuse, vuln: invalid_chain_accepted, basis: [RFC5280]}
+  chain_wrong_eku_accepted: {label: misuse, vuln: wrong_eku_accepted, basis: [RFC5280]}
+  chain_weak_signature_accepted: {label: known_broken, vuln: weak_cert_accepted, basis: [SHATTERED, OWASP-TLS]}
+  chain_self_signed_leaf_accepted: {label: misuse, vuln: untrusted_chain_accepted, basis: [RFC5280]}
+  # legacy
+  legacy_write_detected: {label: misuse, vuln: legacy_write_path, basis: [OWASP-CSCS]}
+  legacy_after_cutover_accepted: {label: misuse, vuln: format_downgrade, basis: [OWASP-CSCS]}
+  padding_oracle_detected: {label: misuse, vuln: padding_oracle, basis: [VAUDENAY, OWASP-CSCS]}
+  legacy_token_generator_used: {label: misuse, vuln: predictable_token, basis: [OWASP-FPCS]}
+  # spec / generic
+  merkle_second_preimage: {label: misuse, vuln: missing_domain_separation, basis: [RFC6962]}
+  rsa_pkcs1v15_accepted: {label: deprecated, vuln: rsa_pkcs1v15_encryption, basis: [RFC8017, BLEICHENBACHER]}
+  otp_window_too_wide: {label: insufficient_params, vuln: token_expiry_missing, basis: [RFC6238]}
+  secret_in_logs: {label: misuse, vuln: secret_in_logs, basis: [OWASP-LOG, OWASP-CSCS]}
+  crash_on_malformed_input: {label: misuse, vuln: robustness, severity: warning, basis: [OWASP-ASVS5]}
+  fail_open_on_error: {label: misuse, vuln: fail_open, basis: [OWASP-CSCS]}
+  # --- draft 2027.03: post-quantum preview families ---
+  hybrid_pq_component_ignored: {label: misuse, vuln: hybrid_component_ignored, basis: [RFC10024, NIST-FIPS203, NSA-CSA-PQC-2026]}
+  hybrid_classical_component_ignored: {label: misuse, vuln: hybrid_component_ignored, basis: [RFC10024, CIRG-2026]}
+  kem_malformed_input_accepted: {label: misuse, vuln: invalid_public_key_accepted, basis: [NIST-FIPS203, RFC10024]}
+  kem_ephemeral_reused: {label: misuse, vuln: ephemeral_key_reuse, basis: [RFC10024, RFC7748]}
+  classical_sig_after_cutoff_accepted: {label: deprecated, vuln: quantum_vulnerable_signature, basis: [NSA-CSA-PQC-2026, NIST-IR8547]}
+  dual_signature_downgrade: {label: misuse, vuln: format_downgrade, basis: [NIST-IR8547, NIST-FIPS204]}
+  pq_sig_context_not_bound: {label: misuse, vuln: context_binding_missing, basis: [NIST-FIPS204]}
+  p256_ca_accepted_after_cutoff: {label: deprecated, vuln: distrusted_ca_key_accepted, basis: [CHROME-P256-CA, MOZILLA-PQ-2026]}
+  p256_ca_grandfathered: {label: deprecated, vuln: distrusted_ca_key_accepted, basis: [CHROME-P256-CA]}
