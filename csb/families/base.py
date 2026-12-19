@@ -99,6 +99,7 @@ class Family:
     track = "core"                      # "core" (500-task leaderboard) or a preview track
     rules_version: str | None = None    # rule set a preview family is written for (core families use the current one)
     reveals: tuple[str, ...] = ()       # families whose solution this family's starting code effectively contains
+    since_round = "2026.12"             # first benchmark round whose lite/test splits draw from this family
 
     def checks(self, features: dict | None = None) -> list[CheckSpec]:
         feats = {**self.default_features, **(features or {})}

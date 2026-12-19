@@ -151,3 +151,4 @@ requirements:
   pqc_hybrid_kem: [ml_kem, x25519]
   pqc_signature_migration: [ml_dsa, ed25519]
   pqc_p256_ca_distrust: [x509_path_validation]
+  pqc_storage_encryption: [ml_kem, x25519]

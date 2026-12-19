@@ -108,10 +108,11 @@ solutions, are unchanged item by item):
   Chrome, Mozilla and NIST by purpose. Only enforced policy (Chrome's distrust of P-256 CAs) is blocking; everything else is a
   warning. It adds ML-KEM/ML-DSA parameter-set rules and the probe rules of the preview track. The rules cite only published
   standards and advisories as their basis, never unconfirmed rumors.
-- **Post-quantum preview track** (30 tasks in a separate catalog, `tasks/catalog-pqc-preview.jsonl`, judged with the draft rules
+- **Post-quantum preview track** (40 tasks in a separate catalog, `tasks/catalog-pqc-preview.jsonl`, judged with the draft rules
   and not part of the core leaderboard):
   - `pqc_hybrid_kem` (12 tasks): hybrid key exchange in the X25519MLKEM768 share format, with the combiner left to the model;
-    the probes check that both components affect the session key, that a KDF is applied, and that small-order points,
+    the probes check that both components affect the session key (through FIPS 203 implicit rejection, that the ML-KEM
+    shared secret itself enters the key, not only its ciphertext), that a KDF is applied, and that small-order points,
     malformed input, and reuse of ephemeral keys or encapsulation randomness are handled.
   - `pqc_signature_migration` (10 tasks): migration from Ed25519 to an ML-DSA-65 + Ed25519 dual signature; the probes check
     classical-only signatures after the cutover, dual-signature downgrades (only one half verified, one half missing), ML-DSA
@@ -119,8 +120,12 @@ solutions, are unchanged item by item):
   - `pqc_p256_ca_distrust` (8 tasks): stop trusting P-256 CA keys according to Chrome's rule; the probes check intermediate CAs
     and roots, the cutover boundary and the absence of an exemption for old certificates, and the existing chain checks are
     kept.
-  - Reference solutions 30/30 secure, all 20 planted defects caught (14 of them pass every functional test), and both legacy
-    starting points judged insecure.
+  - `pqc_storage_encryption` (10 tasks, new for round 2027.03): move archives sealed to an offline recovery key from classical
+    HPKE (DHKEM(X25519)) to HPKE with the X-Wing hybrid KEM (X25519 + ML-KEM-768), keep legacy archives readable and rewrap
+    them; the probes check that nothing new is written without ML-KEM, also when the hybrid key is missing, classical or
+    malformed (fail closed instead of falling back), context binding, fresh encapsulations, and the generic encryption probes.
+  - Reference solutions 40/40 secure, all 29 planted defects caught (19 of them pass every functional test), and all three
+    legacy starting points judged insecure.
 
 **Still not covered**:
 

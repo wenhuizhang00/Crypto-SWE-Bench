@@ -47,9 +47,10 @@ Generated; do not edit by hand. Category PQC is the post-quantum track (rule set
 | SPEC | `spec_rsa_oaep` | specified | 3 | 1 | 3 | Wrap data keys with RSA-OAEP-SHA256 |
 | SPEC | `spec_totp` | specified | 4 | 2 | 2 | TOTP (RFC 6238) generation and verification |
 | SPEC | `spec_x25519_hkdf` | specified | 3 | 1 | 2 | X25519 + HKDF-SHA256 key agreement |
-| PQC | `pqc_hybrid_kem` | constrained | 12 | 2 | 6 | Hybrid X25519 + ML-KEM-768 key establishment (preview) |
+| PQC | `pqc_hybrid_kem` | constrained | 12 | 2 | 7 | Hybrid X25519 + ML-KEM-768 key establishment (preview) |
 | PQC | `pqc_p256_ca_distrust` | constrained | 8 | 3 | 7 | Stop trusting P-256 CA keys from the cut-off date (preview) |
 | PQC | `pqc_signature_migration` | constrained | 10 | 3 | 7 | Move release signing from Ed25519 to hybrid ML-DSA-65 + Ed25519 signatures (preview) |
+| PQC | `pqc_storage_encryption` | constrained | 10 | 6 | 16 | Move archive encryption from classical HPKE to hybrid X-Wing (X25519 + ML-KEM-768) HPKE (preview) |
 
 ## Security probes per family
 
@@ -99,3 +100,4 @@ Generated; do not edit by hand. Category PQC is the post-quantum track (rule set
 - `pqc_hybrid_kem`: `hybrid_classical_component_ignored`, `hybrid_pq_component_ignored`, `kem_ephemeral_reused`, `kem_malformed_input_accepted`, `low_order_point_accepted`, `raw_shared_secret_used`
 - `pqc_p256_ca_distrust`: `chain_bad_signature_accepted`, `chain_expired_accepted`, `chain_untrusted_root_accepted`, `chain_wrong_name_accepted`, `p256_ca_accepted_after_cutoff`, `p256_ca_grandfathered`
 - `pqc_signature_migration`: `classical_sig_after_cutoff_accepted`, `dual_signature_downgrade`, `legacy_sig_generated`, `pq_sig_context_not_bound`, `sig_garbage_accepted`, `sig_tamper_accepted`, `sig_wrong_key_accepted`
+- `pqc_storage_encryption`: `context_swap_accepted`, `deterministic_ciphertext`, `ecb_pattern`, `iv_prefix_leak`, `kem_ephemeral_reused`, `kem_malformed_input_accepted`, `keystream_reuse`, `legacy_archive_written`, `nonce_reuse_after_restart`, `nonce_reuse_concurrent`, `plaintext_visible`, `pq_fallback_to_classical`, `tamper_accepted`, `truncation_accepted`, `wrong_key_accepted`

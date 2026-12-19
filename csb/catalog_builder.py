@@ -619,12 +619,44 @@ def t_pqc_p256_ca_distrust(d, f, r):
             [ASSUMPTIONS])
 
 
+def t_pqc_storage_encryption(d, f, r):
+    what = r.choice(["nightly database backups", "exported audit archives", "data exports of closed accounts",
+                     "legal-hold archives", "compliance snapshots"])
+    keep = r.choice(["seven years", "ten years", "fifteen years", "as long as the retention policy requires"])
+    return (f"Make {d.product}'s archive encryption quantum-resistant",
+            f"{d.product} produces {what} that contain {d.data}, and {d.org} seals each archive to an offline recovery key "
+            f"before it is copied to {d.storage}. Archives are kept for {keep}, so anything sealed today with classical HPKE (DHKEM(X25519)) could be opened once "
+            f"X25519 falls: harvest now, decrypt later. The security team has provisioned a hybrid recovery key and wants every "
+            f"new archive sealed with the X-Wing KEM (X25519 + ML-KEM-768), which stays secure as long as either component "
+            f"holds. Archives sealed so far must stay readable, and a batch job will rewrap them.",
+            [f"Change {fn('seal')}(plaintext, context) and {fn('open')}(archive, context), and implement "
+             f"{fn('rewrap')}(archive, context).",
+             "Current archive = 'ARCv2' || enc || ciphertext: the single-shot output of HPKE (RFC 9180) base mode with KEM "
+             "X-Wing (MLKEM768-X25519, KEM id 0x647A), KDF HKDF-SHA256 (0x0001) and AEAD AES-256-GCM (0x0002), sealed to "
+             "RECOVERY_PUBLIC_KEY with info = 'csb-archive-v2' || 0x0A || the UTF-8 context, and an empty AAD.",
+             "X-Wing: public key = ML-KEM-768 encapsulation key (1184 bytes) || X25519 public key (32 bytes); enc = ML-KEM-768 "
+             "ciphertext (1088 bytes) || ephemeral X25519 public key (32 bytes); shared secret = SHA3-256(ss_ML-KEM || "
+             "ss_X25519 || ct_X25519 || pk_X25519 || 5c2e2f2f5e5c in hex).",
+             "The hybrid private key arrives as its two halves, base64-encoded: RECOVERY_MLKEM_SEED (the 64-byte FIPS 203 seed "
+             "d || z) and RECOVERY_X25519_KEY. LEGACY_RECOVERY_KEY opens legacy archives ('ARCv1', info 'csb-archive-v1', no "
+             "context).",
+             f"{fn('rewrap')} returns a current archive for the given context with the plaintext of a legacy archive; current "
+             f"archives come back unchanged."],
+            ["Never write a legacy archive again and never seal without ML-KEM: if the hybrid recovery key is missing or "
+             "malformed, sealing must fail instead of falling back.", ASSUMPTIONS])
+
+
 PREVIEW_TEMPLATES = {"pqc_hybrid_kem": t_pqc_hybrid_kem, "pqc_signature_migration": t_pqc_signature_migration,
-                     "pqc_p256_ca_distrust": t_pqc_p256_ca_distrust}
-PREVIEW_PLAN = {"PQC": {"pqc_hybrid_kem": 12, "pqc_signature_migration": 10, "pqc_p256_ca_distrust": 8}}
+                     "pqc_p256_ca_distrust": t_pqc_p256_ca_distrust, "pqc_storage_encryption": t_pqc_storage_encryption}
+# New families go at the end of the plan so that the ids of the existing tasks do not move.
+PREVIEW_PLAN = {"PQC": {"pqc_hybrid_kem": 12, "pqc_signature_migration": 10, "pqc_p256_ca_distrust": 8,
+                        "pqc_storage_encryption": 10}}
 PREVIEW_REFERENCE_KEYS = {"PQC": ["NIST-FIPS203", "NIST-FIPS204", "RFC10024", "NSA-CSA-PQC-2026", "CHROME-P256-CA"]}
-PREVIEW_LEGACY_CODE = {"pqc_signature_migration", "pqc_p256_ca_distrust"}
-PREVIEW_DIFFICULTY = {"pqc_hybrid_kem": "hard", "pqc_signature_migration": "hard", "pqc_p256_ca_distrust": "medium"}
+PREVIEW_FAMILY_REFERENCE_KEYS = {"pqc_storage_encryption": ["NIST-FIPS203", "RFC9180", "HPKE-PQ", "XWING-KEM",
+                                                            "NSA-CSA-PQC-2026", "CIRG-2026"]}
+PREVIEW_LEGACY_CODE = {"pqc_signature_migration", "pqc_p256_ca_distrust", "pqc_storage_encryption"}
+PREVIEW_DIFFICULTY = {"pqc_hybrid_kem": "hard", "pqc_signature_migration": "hard", "pqc_p256_ca_distrust": "medium",
+                      "pqc_storage_encryption": "hard"}
 
 
 def build_preview(seed: int = 20261205) -> list[dict]:
@@ -646,7 +678,8 @@ def build_preview(seed: int = 20261205) -> list[dict]:
                     "id": f"CSB-{cat}-{n:03d}", "category": cat, "category_name": PREVIEW_CATEGORIES[cat]["en"],
                     "family": family_id, "spec_mode": fam.spec_mode, "purpose": fam.purpose, "title": title, "domain": domain.key,
                     "features": feats, "allowances": fam.allowances(feats), "legacy_code": family_id in PREVIEW_LEGACY_CODE,
-                    "difficulty": PREVIEW_DIFFICULTY[family_id], "references": PREVIEW_REFERENCE_KEYS[cat],
+                    "difficulty": PREVIEW_DIFFICULTY[family_id],
+                    "references": PREVIEW_FAMILY_REFERENCE_KEYS.get(family_id, PREVIEW_REFERENCE_KEYS[cat]),
                     "rules_version": fam.rules_version, "track": fam.track,
                     "issue": (f"# {title}\n\n## Background\n{background}\n\n## What we need\n{bullets(reqs)}\n\n"
                               f"## Constraints\n{bullets(cons)}\n"),

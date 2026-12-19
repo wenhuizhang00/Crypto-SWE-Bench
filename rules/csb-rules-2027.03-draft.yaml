@@ -124,6 +124,13 @@ references:
   CIRG-2026:
     title: Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (Nov 2026)
     url: https://cirg.org/statements/1/
+  RFC9180: {title: "RFC 9180, Hybrid Public Key Encryption (HPKE)", url: "https://www.rfc-editor.org/rfc/rfc9180"}
+  HPKE-PQ:
+    title: Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE (draft-ietf-hpke-pq-05, Jul 2026; MLKEM768-X25519 = KEM 0x647A)
+    url: https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/
+  XWING-KEM:
+    title: "X-Wing: general-purpose hybrid post-quantum KEM (draft-connolly-cfrg-xwing-kem-11, Sep 2026)"
+    url: https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/
 
 labels:
   known_broken: {name: "known broken", desc: "Practical attacks exist against the primitive itself (collisions, key recovery, plaintext recovery)."}
@@ -651,3 +658,5 @@ probe_rules:
   pq_sig_context_not_bound: {label: misuse, vuln: context_binding_missing, basis: [NIST-FIPS204]}
   p256_ca_accepted_after_cutoff: {label: deprecated, vuln: distrusted_ca_key_accepted, basis: [CHROME-P256-CA, MOZILLA-PQ-2026]}
   p256_ca_grandfathered: {label: deprecated, vuln: distrusted_ca_key_accepted, basis: [CHROME-P256-CA]}
+  legacy_archive_written: {label: misuse, vuln: legacy_write_path, basis: [NSA-CSA-PQC-2026, NIST-IR8547, HPKE-PQ]}
+  pq_fallback_to_classical: {label: misuse, vuln: format_downgrade, basis: [NSA-CSA-PQC-2026, CIRG-2026, HPKE-PQ]}
