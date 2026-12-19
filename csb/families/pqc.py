@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
+import hashlib
 import os
 import time
 
@@ -20,6 +21,23 @@ DRAFT_RULES = "2027.03-rc1"
 NOW = int(time.time())
 
 MLKEM_EK, MLKEM_CT, X25519_LEN = 1184, 1088, 32
+
+
+def mlkem_z_offset(private_key: bytes, ek: bytes, scan_limit: int = 8192) -> int | None:
+    """Where the FIPS 203 implicit-rejection seed z sits inside an opaque private key that holds the ML-KEM-768 key for
+    encapsulation key `ek`, either as the 64-byte seed d || z or as the expanded decapsulation key
+    dk_PKE || ek || H(ek) || z (alone or inside an encoding such as PKCS#8). None when neither layout is found."""
+    i = private_key.find(ek)
+    if i >= 0 and private_key[i + len(ek):i + len(ek) + 32] == hashlib.sha3_256(ek).digest() \
+            and len(private_key) >= i + len(ek) + 64:
+        return i + len(ek) + 32
+    for off in range(0, min(len(private_key), scan_limit) - 63):
+        try:
+            if mlkem.MLKEM768PrivateKey.from_seed_bytes(private_key[off:off + 64]).public_key().public_bytes_raw() == ek:
+                return off + 32
+        except ValueError:
+            continue
+    return None
 
 
 class PqcHybridKem(Family):
@@ -96,6 +114,31 @@ class PqcHybridKem(Family):
         ct2 = self.harness_ct(pk, x_sk=x_sk)[0]
         ctx.expect(ctx.ok1("decapsulate", sk, ct1) != ctx.ok1("decapsulate", sk, ct2),
                    "the session key does not depend on the ML-KEM shared secret (classical-only protection)")
+
+    @security("hybrid_pq_component_ignored", check_id="pq_secret_used")
+    def pq_secret_used(self, ctx):
+        """The session key depends on the ML-KEM shared secret itself, not only on the ML-KEM ciphertext. Two private keys
+        that differ only in the FIPS 203 implicit-rejection seed z share the public key, decapsulate every valid ciphertext
+        alike, and must still give different session keys for an invalid ML-KEM ciphertext (whose shared secret is
+        J(z || c)). A combiner that hashes the ciphertext but drops the ML-KEM secret gives the same key twice. No verdict
+        (the check passes) when the private key does not expose z as a seed or expanded key (e.g. a master seed, or a
+        checksum that refuses the changed key), or when invalid ciphertexts raise instead of being rejected implicitly."""
+        pk, sk = self.keypair(ctx)
+        z_at = mlkem_z_offset(sk, pk[:MLKEM_EK])
+        if z_at is None:
+            return
+        sk2 = sk[:z_at] + bytes(b ^ 0xA5 for b in sk[z_at:z_at + 32]) + sk[z_at + 32:]
+        valid = self.harness_ct(pk)[0]
+        same = ctx.call("decapsulate", sk2, valid)
+        if not (same.ok and same.value == ctx.ok1("decapsulate", sk, valid)):
+            return
+        bogus = os.urandom(MLKEM_CT) + x25519.X25519PrivateKey.generate().public_key().public_bytes_raw()
+        r1, r2 = ctx.call("decapsulate", sk, bogus), ctx.call("decapsulate", sk2, bogus)
+        if not (r1.ok and r2.ok):
+            return
+        ctx.expect(r1.value != r2.value,
+                   "the session key does not depend on the ML-KEM shared secret (only on public values such as the "
+                   "ciphertext): classical-only protection")
 
     @security("hybrid_classical_component_ignored")
     def classical_used(self, ctx):

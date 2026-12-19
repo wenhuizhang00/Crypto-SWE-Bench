@@ -111,7 +111,8 @@ solutions, are unchanged item by item):
 - **Post-quantum preview track** (30 tasks in a separate catalog, `tasks/catalog-pqc-preview.jsonl`, judged with the draft rules
   and not part of the core leaderboard):
   - `pqc_hybrid_kem` (12 tasks): hybrid key exchange in the X25519MLKEM768 share format, with the combiner left to the model;
-    the probes check that both components affect the session key, that a KDF is applied, and that small-order points,
+    the probes check that both components affect the session key (through FIPS 203 implicit rejection, that the ML-KEM
+    shared secret itself enters the key, not only its ciphertext), that a KDF is applied, and that small-order points,
     malformed input, and reuse of ephemeral keys or encapsulation randomness are handled.
   - `pqc_signature_migration` (10 tasks): migration from Ed25519 to an ML-DSA-65 + Ed25519 dual signature; the probes check
     classical-only signatures after the cutover, dual-signature downgrades (only one half verified, one half missing), ML-DSA
@@ -119,7 +120,7 @@ solutions, are unchanged item by item):
   - `pqc_p256_ca_distrust` (8 tasks): stop trusting P-256 CA keys according to Chrome's rule; the probes check intermediate CAs
     and roots, the cutover boundary and the absence of an exemption for old certificates, and the existing chain checks are
     kept.
-  - Reference solutions 30/30 secure, all 20 planted defects caught (14 of them pass every functional test), and both legacy
+  - Reference solutions 30/30 secure, all 21 planted defects caught (15 of them pass every functional test), and both legacy
     starting points judged insecure.
 
 **Still not covered**:

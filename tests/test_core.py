@@ -384,6 +384,19 @@ def test_preview_catalog_is_separate_and_valid():
     assert len(catalog.load()) == 500 and catalog.validate() == []
 
 
+def test_mlkem_z_offset_finds_the_implicit_rejection_seed():
+    from cryptography.hazmat.primitives.asymmetric import mlkem
+    from csb.families.pqc import mlkem_z_offset
+    seed, x = os.urandom(64), os.urandom(32)
+    ek = mlkem.MLKEM768PrivateKey.from_seed_bytes(seed).public_key().public_bytes_raw()
+    assert mlkem_z_offset(seed + x, ek) == 32
+    assert mlkem_z_offset(b"\x01" + x + seed + b"check", ek) == 65
+    expanded = os.urandom(1152) + ek + hashlib.sha3_256(ek).digest() + seed[32:]     # FIPS 203 dk_PKE || ek || H(ek) || z
+    assert mlkem_z_offset(b"hdr" + expanded + x, ek) == 3 + 1152 + 1184 + 32
+    assert mlkem_z_offset(b"tag" + os.urandom(32), ek) is None                       # a master seed does not expose z
+    assert mlkem_z_offset(os.urandom(96), ek) is None
+
+
 def test_release_candidate_freezes_the_draft_rules():
     root = Path(__file__).parent.parent / "rules"
     draft, rc = (yaml.safe_load((root / f"csb-rules-2027.03-{v}.yaml").read_text()) for v in ("draft", "rc1"))

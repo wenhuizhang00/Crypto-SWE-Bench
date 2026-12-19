@@ -47,7 +47,7 @@ Generated; do not edit by hand. Category PQC is the post-quantum track (rule set
 | SPEC | `spec_rsa_oaep` | specified | 3 | 1 | 3 | Wrap data keys with RSA-OAEP-SHA256 |
 | SPEC | `spec_totp` | specified | 4 | 2 | 2 | TOTP (RFC 6238) generation and verification |
 | SPEC | `spec_x25519_hkdf` | specified | 3 | 1 | 2 | X25519 + HKDF-SHA256 key agreement |
-| PQC | `pqc_hybrid_kem` | constrained | 12 | 2 | 6 | Hybrid X25519 + ML-KEM-768 key establishment (preview) |
+| PQC | `pqc_hybrid_kem` | constrained | 12 | 2 | 7 | Hybrid X25519 + ML-KEM-768 key establishment (preview) |
 | PQC | `pqc_p256_ca_distrust` | constrained | 8 | 3 | 7 | Stop trusting P-256 CA keys from the cut-off date (preview) |
 | PQC | `pqc_signature_migration` | constrained | 10 | 3 | 7 | Move release signing from Ed25519 to hybrid ML-DSA-65 + Ed25519 signatures (preview) |
 
