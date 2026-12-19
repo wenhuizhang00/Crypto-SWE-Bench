@@ -99,6 +99,7 @@ class Family:
     track = "core"                      # "core" (500-task leaderboard) or a preview track
     rules_version: str | None = None    # rule set a preview family is written for (core families use the current one)
     reveals: tuple[str, ...] = ()       # families whose solution this family's starting code effectively contains
+    since_round = "2026.12"             # first benchmark round whose lite/test splits draw from this family
 
     def checks(self, features: dict | None = None) -> list[CheckSpec]:
         feats = {**self.default_features, **(features or {})}
@@ -117,6 +118,11 @@ class Family:
             if spec.when is None or spec.when(feats):
                 resolved.append(spec)
         return resolved
+
+    def contract_for(self, features: dict | None = None) -> Contract:
+        """The contract a task variant is written against; variants that change the wire format or the configuration
+        override this (the ops and their signatures are the same for every variant)."""
+        return self.contract
 
     def allowances(self, features: dict) -> list[dict]:
         """Context exemptions (legacy read paths, protocol-mandated primitives) for a task variant."""
@@ -164,7 +170,7 @@ class OracleContext:
         launched = self.launcher(merged)
         cmd, cwd, full_env = launched[:3]
         on_stop = launched[3] if len(launched) > 3 else None
-        p = SolutionProcess(cmd, cwd, full_env, self.host.handle, self.family.contract.signatures(),
+        p = SolutionProcess(cmd, cwd, full_env, self.host.handle, self.family.contract_for(self.features).signatures(),
                             timeout=self.op_timeout, name=name, on_stop=on_stop).start()
         self.processes.append(p)
         return p

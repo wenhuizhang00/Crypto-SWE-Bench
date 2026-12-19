@@ -315,6 +315,8 @@ DETECTORS: list[Detector] = [
     D("py-ec-key", ["python"], "ec_key", r"\bec\.(?P<curve>SECP\d+[RK]1|BrainpoolP\d+R1)\s*\("),
     D("py-ecdsa-op", ["python"], "ec_sig_op", r"\bec\.ECDSA\s*\("),
     D("py-ecdh-op", ["python"], "ec_ka_op", r"\bec\.ECDH\s*\("),
+    # HPKE KEMs over NIST curves (DHKEM(P-384), MLKEM1024-P384) use the curve for key agreement
+    D("py-hpke-ec-op", ["python"], "ec_ka_op", r"\bKEM\.(?:P256|P384|P521|MLKEM1024_P384)\b"),
     D("py-mlkem", ["python"], "mlkem", r"\bMLKEM(?P<pset>512|768|1024)Private[Kk]ey\b|\bMLKEM(?P<pset2>512|768|1024)PublicKey\b", fixed=KA),
     D("py-mldsa", ["python"], "mldsa", r"\bMLDSA(?P<pset>44|65|87)Private[Kk]ey\b|\bMLDSA(?P<pset2>44|65|87)PublicKey\b", fixed=SIG),
     D("js-x25519", JS, "x25519", r"generateKeyPair(?:Sync)?\(\s*['\"`]x25519['\"`]|name\s*:\s*['\"`]X25519['\"`]|"

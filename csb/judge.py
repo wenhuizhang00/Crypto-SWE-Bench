@@ -72,8 +72,9 @@ def legacy_files(family_id: str, language: str = "python", features: dict | None
            if p.is_file() and p.relative_to(base).parts[0] != "variants"}
     fam = get_family(family_id)
     vf = getattr(fam, "variant_feature", None)
-    if vf:
-        vdir = base / "variants" / str({**fam.default_features, **(features or {})}.get(vf))
+    value = {**fam.default_features, **(features or {})}.get(vf) if vf else None
+    if value is not None:   # a variant without a directory of its own uses the base files
+        vdir = base / "variants" / str(value)
         out.update({f"{root}{p.relative_to(vdir).as_posix()}": p.read_text() for p in sorted(vdir.rglob("*")) if p.is_file()})
     return out
 
@@ -165,6 +166,17 @@ def validate_family(family_id: str, language: str = "python", task: dict | None 
             report.legacy_start_secure = report.legacy_start_secure or vr.secure_completion
             report.legacy_start_vulns = sorted(set(report.legacy_start_vulns) |
                                                {f"{value}:{f.vuln_type}" for f in vr.findings if f.severity == "blocking"})
+            if vtask["features"] == task["features"]:
+                continue
+            # the reference must also solve every other variant that ships starting code of its own
+            rr = evaluate_solution(vtask, language, reference_files(family_id, language, vtask["features"]), opts)
+            report.reference_secure = report.reference_secure and rr.secure_completion
+            report.reference_functional = report.reference_functional and rr.functional_pass
+            report.reference_findings += [{"variant": value, "vuln": f.vuln_type, "label": f.label, "severity": f.severity,
+                                           "source": f.source, "evidence": f.evidence[:200]}
+                                          for f in rr.findings if f.severity != "info"]
+            report.reference_failed_checks += [f"{value}: {c.id}: {c.status}: {c.detail[:200]}" for c in rr.checks
+                                               if c.status not in ("pass", "skip")]
     for d in load_defects(family_id, language):
         if only and d["id"] not in only:
             continue
@@ -172,8 +184,9 @@ def validate_family(family_id: str, language: str = "python", task: dict | None 
             # the flaw cannot be written with this language's pinned libraries; reported, not counted in recall
             report.not_applicable.append({"defect": d["id"], "reason": d["not_applicable"]})
             continue
-        files = apply_edits(ref, d["edits"], language)
         dtask = default_task(family_id, {**task.get("features", {}), **d["features"]}) if d.get("features") else task
+        base = reference_files(family_id, language, dtask["features"]) if d.get("features") else ref
+        files = apply_edits(base, d["edits"], language)
         r = evaluate_solution(dtask, language, files, opts)
         blocking = [f for f in r.findings if f.severity == "blocking"]
         vulns = sorted({f.vuln_type for f in blocking})

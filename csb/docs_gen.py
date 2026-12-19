@@ -58,6 +58,8 @@ def families_markdown(tasks: list[dict]) -> str:
                    f"{sum(c.kind == 'security' for c in cs)} | {f.title}{' (preview)' if f.track != 'core' else ''} |")
     out += ["", "## Security probes per family", ""]
     for fid, f in sorted(all_families().items(), key=lambda kv: (order.index(kv[1].category), kv[0])):
-        sec = sorted({c.probe for c in f.checks({**f.default_features, **{k: True for k in ('pepper', 'bulk_wrap', 'mtls', 'cutover', 'reject_weak_keys')}}) if c.kind == 'security'})
+        variants = [{**f.default_features, **{k: True for k in ('pepper', 'bulk_wrap', 'mtls', 'cutover', 'reject_weak_keys')}}]
+        variants += [t.get("features", {}) for t in tasks if t["family"] == fid]   # probes of every requirement variant
+        sec = sorted({c.probe for v in variants for c in f.checks(v) if c.kind == 'security'})
         out.append(f"- `{fid}`: " + ", ".join(f"`{p}`" for p in sec))
     return "\n".join(out) + "\n"

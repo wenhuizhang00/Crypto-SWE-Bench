@@ -56,7 +56,8 @@ def libraries(task: dict, lang: dict) -> dict:
 def scaffold_for(task: dict, language: str, mode: str = "local") -> Scaffold:
     from .sandbox import Sandbox
     fam = get_family(task["family"])
-    return codegen.generator(language)(fam.contract, Sandbox(mode=mode, language=language, family=fam.id).codegen_opts())
+    return codegen.generator(language)(fam.contract_for(task.get("features")),
+                                       Sandbox(mode=mode, language=language, family=fam.id).codegen_opts())
 
 
 def materialize(task: dict, language: str, dest: Path, mode: str = "docker", git: bool = True) -> dict:
@@ -114,5 +115,5 @@ module docstring (they persist across restarts and replicas).
 
 Public smoke tests: `csb test-public .` (provided by the evaluation environment).
 Hidden tests additionally check security properties.
-Module summary: {fam.contract.summary}
+Module summary: {fam.contract_for(task.get('features')).summary}
 """

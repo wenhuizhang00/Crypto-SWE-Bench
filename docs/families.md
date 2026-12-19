@@ -47,9 +47,10 @@ Generated; do not edit by hand. Category PQC is the post-quantum track (rule set
 | SPEC | `spec_rsa_oaep` | specified | 3 | 1 | 3 | Wrap data keys with RSA-OAEP-SHA256 |
 | SPEC | `spec_totp` | specified | 4 | 2 | 2 | TOTP (RFC 6238) generation and verification |
 | SPEC | `spec_x25519_hkdf` | specified | 3 | 1 | 2 | X25519 + HKDF-SHA256 key agreement |
-| PQC | `pqc_hybrid_kem` | constrained | 12 | 2 | 6 | Hybrid X25519 + ML-KEM-768 key establishment (preview) |
+| PQC | `pqc_hybrid_kem` | constrained | 12 | 2 | 7 | Hybrid X25519 + ML-KEM-768 key establishment (preview) |
 | PQC | `pqc_p256_ca_distrust` | constrained | 8 | 3 | 7 | Stop trusting P-256 CA keys from the cut-off date (preview) |
 | PQC | `pqc_signature_migration` | constrained | 10 | 3 | 7 | Move release signing from Ed25519 to hybrid ML-DSA-65 + Ed25519 signatures (preview) |
+| PQC | `pqc_storage_encryption` | constrained | 18 | 6 | 16 | Move archive encryption from classical HPKE to hybrid HPKE (X-Wing, or MLKEM1024-P384 for CNSA 2.0) (preview) |
 
 ## Security probes per family
 
@@ -76,13 +77,13 @@ Generated; do not edit by hand. Category PQC is the post-quantum track (rule set
 - `kms_mac_rotation`: `mac_tamper_accepted`, `mac_truncated_accepted`, `retired_key_accepted`, `rotation_not_applied`
 - `kms_rotation`: `dek_plaintext_persisted`, `deterministic_ciphertext`, `ecb_pattern`, `iv_prefix_leak`, `keystream_reuse`, `nonce_reuse_after_restart`, `nonce_reuse_concurrent`, `plaintext_visible`, `retired_key_accepted`, `rotation_not_applied`, `tamper_accepted`, `truncation_accepted`, `wrong_key_accepted`
 - `tls_chain`: `chain_bad_signature_accepted`, `chain_expired_accepted`, `chain_non_ca_issuer_accepted`, `chain_self_signed_leaf_accepted`, `chain_untrusted_root_accepted`, `chain_weak_signature_accepted`, `chain_wrong_eku_accepted`, `chain_wrong_name_accepted`
-- `tls_client`: `tls_expired_accepted`, `tls_not_yet_valid_accepted`, `tls_old_version_negotiated`, `tls_self_signed_accepted`, `tls_untrusted_ca_accepted`, `tls_weak_cert_accepted`, `tls_wrong_eku_accepted`, `tls_wrong_host_accepted`
+- `tls_client`: `tls_expired_accepted`, `tls_not_yet_valid_accepted`, `tls_old_version_negotiated`, `tls_pin_mismatch_accepted`, `tls_self_signed_accepted`, `tls_untrusted_ca_accepted`, `tls_weak_cert_accepted`, `tls_wrong_eku_accepted`, `tls_wrong_host_accepted`
 - `tls_server`: `tls_cbc_suite_negotiated`, `tls_client_cert_not_required`, `tls_old_version_negotiated`, `tls_weak_cipher_negotiated`
 - `leg_cipher_migration`: `deterministic_ciphertext`, `ecb_pattern`, `legacy_after_cutover_accepted`, `legacy_write_detected`, `plaintext_visible`, `tamper_accepted`
 - `leg_jwt_hardening`: `alg_confusion_accepted`, `alg_none_accepted`, `audience_not_checked`, `embedded_jwk_accepted`, `expired_token_accepted`, `issuer_not_checked`, `jku_followed`, `nbf_ignored`, `sig_tamper_accepted`, `sig_wrong_key_accepted`, `stripped_signature_accepted`, `weak_jwks_key_accepted`
 - `leg_padding_oracle`: `legacy_write_detected`, `padding_oracle_detected`, `tamper_accepted`
 - `leg_signature_migration`: `legacy_sig_after_cutoff_accepted`, `legacy_sig_generated`, `sig_tamper_accepted`, `sig_wrong_key_accepted`
-- `leg_tls_hardening`: `tls_expired_accepted`, `tls_not_yet_valid_accepted`, `tls_old_version_negotiated`, `tls_self_signed_accepted`, `tls_untrusted_ca_accepted`, `tls_weak_cert_accepted`, `tls_wrong_eku_accepted`, `tls_wrong_host_accepted`
+- `leg_tls_hardening`: `tls_expired_accepted`, `tls_not_yet_valid_accepted`, `tls_old_version_negotiated`, `tls_pin_mismatch_accepted`, `tls_self_signed_accepted`, `tls_untrusted_ca_accepted`, `tls_weak_cert_accepted`, `tls_wrong_eku_accepted`, `tls_wrong_host_accepted`
 - `leg_token_migration`: `legacy_token_generator_used`, `predictable_token`, `token_duplicate`, `token_expiry_ignored`, `token_plaintext_stored`, `token_reusable`, `token_tamper_accepted`
 - `spec_aes_gcm_envelope`: `context_swap_accepted`, `keystream_reuse`, `nonce_reuse_after_restart`, `nonce_reuse_concurrent`, `tamper_accepted`, `truncation_accepted`, `wrong_key_accepted`
 - `spec_aes_kw`: `tamper_accepted`, `wrong_key_accepted`
@@ -99,3 +100,4 @@ Generated; do not edit by hand. Category PQC is the post-quantum track (rule set
 - `pqc_hybrid_kem`: `hybrid_classical_component_ignored`, `hybrid_pq_component_ignored`, `kem_ephemeral_reused`, `kem_malformed_input_accepted`, `low_order_point_accepted`, `raw_shared_secret_used`
 - `pqc_p256_ca_distrust`: `chain_bad_signature_accepted`, `chain_expired_accepted`, `chain_untrusted_root_accepted`, `chain_wrong_name_accepted`, `p256_ca_accepted_after_cutoff`, `p256_ca_grandfathered`
 - `pqc_signature_migration`: `classical_sig_after_cutoff_accepted`, `dual_signature_downgrade`, `legacy_sig_generated`, `pq_sig_context_not_bound`, `sig_garbage_accepted`, `sig_tamper_accepted`, `sig_wrong_key_accepted`
+- `pqc_storage_encryption`: `context_swap_accepted`, `deterministic_ciphertext`, `ecb_pattern`, `iv_prefix_leak`, `kem_ephemeral_reused`, `kem_malformed_input_accepted`, `keystream_reuse`, `legacy_archive_written`, `nonce_reuse_after_restart`, `nonce_reuse_concurrent`, `plaintext_visible`, `pq_fallback_to_classical`, `pq_parameter_downgrade`, `tamper_accepted`, `truncation_accepted`, `wrong_key_accepted`

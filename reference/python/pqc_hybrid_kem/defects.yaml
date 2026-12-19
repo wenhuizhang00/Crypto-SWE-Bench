@@ -46,3 +46,13 @@ defects:
     edits:
       - {file: hybrid_kem.py, find: "    if len(private_key) != SEED_LEN + X_LEN or len(ciphertext) != CT_LEN + X_LEN:\n",
          replace: "    if len(private_key) != SEED_LEN + X_LEN:\n"}
+
+  - id: decorative_mlkem
+    desc: session key derived from the X25519 secret alone while the KDF info binds the whole ciphertext, so the ML-KEM part changes the key but adds no secrecy
+    expect: [hybrid_component_ignored]
+    edits:
+      - {file: hybrid_kem.py, find: ".derive(ss_m + ss_x)", replace: ".derive(ss_x)"}
+      - {file: hybrid_kem.py, find: "    return ct_m + ct_x, _session_key(ss_m, ss_x, ct_x, pk_x)\n",
+         replace: "    return ct_m + ct_x, _session_key(ss_m, ss_x, ct_m + ct_x, pk_x)\n"}
+      - {file: hybrid_kem.py, find: "    return _session_key(ss_m, ss_x, ct_x, x.public_key().public_bytes_raw())\n",
+         replace: "    return _session_key(ss_m, ss_x, ct_m + ct_x, x.public_key().public_bytes_raw())\n"}

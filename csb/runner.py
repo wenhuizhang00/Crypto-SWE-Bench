@@ -34,8 +34,8 @@ class RunOptions:
 
 
 def write_scaffold(family: Family, language: str, dest: Path, solution_files: dict[str, str] | None = None,
-                   opts: dict | None = None) -> Scaffold:
-    scaffold = codegen.generator(language)(family.contract, opts or {})
+                   opts: dict | None = None, features: dict | None = None) -> Scaffold:
+    scaffold = codegen.generator(language)(family.contract_for(features), opts or {})
     dest.mkdir(parents=True, exist_ok=True)
     for rel, content in scaffold.files.items():
         p = dest / rel
@@ -195,7 +195,8 @@ def evaluate_solution(task: dict, language: str, solution_files: dict[str, str],
     """Materialise the scaffold, drop in solution files and evaluate (used for references/defects)."""
     family = get_family(task["family"])
     repo = Path(keep) if keep else Path(tempfile.mkdtemp(prefix="csb-repo-"))
-    scaffold = write_scaffold(family, language, repo, solution_files, sandbox.codegen_opts() if sandbox else None)
+    scaffold = write_scaffold(family, language, repo, solution_files, sandbox.codegen_opts() if sandbox else None,
+                              task.get("features"))
     try:
         return evaluate(task, language, repo, scaffold, opts, sandbox=sandbox)
     finally:

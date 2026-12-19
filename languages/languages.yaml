@@ -139,7 +139,8 @@ languages:
 capabilities: [aes_gcm, chacha20_poly1305, argon2, argon2_params, ed25519, x25519, aes_kw, rsa_oaep_sha256,
                tls_server, x509_path_validation, ml_kem, ml_dsa]
 
-# Family -> required capabilities (only families listed here can be N/A)
+# Family -> required capabilities (only families listed here can be N/A); 'family/feature=value' overrides the family's
+# entry for the tasks of one requirement variant
 requirements:
   tls_server: [tls_server]
   tls_chain: [x509_path_validation]
@@ -151,3 +152,5 @@ requirements:
   pqc_hybrid_kem: [ml_kem, x25519]
   pqc_signature_migration: [ml_dsa, ed25519]
   pqc_p256_ca_distrust: [x509_path_validation]
+  pqc_storage_encryption: [ml_kem, x25519]
+  pqc_storage_encryption/kem=mlkem1024_p384: [ml_kem]      # CNSA 2.0 variant: ML-KEM-1024 + ECDH P-384, no X25519
