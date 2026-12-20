@@ -222,6 +222,17 @@ Generated from `rules/csb-rules-2027.03-rc1.yaml`; do not edit by hand. Every ve
 | `pq_sig_context_not_bound` | misuse | Ciphertext not bound to its context (`context_binding_missing`) | CWE-345 | blocking | NIST-FIPS204 |
 | `p256_ca_accepted_after_cutoff` | deprecated | Distrusted CA key accepted (`distrusted_ca_key_accepted`) | CWE-295, CWE-326 | blocking | CHROME-P256-CA, MOZILLA-PQ-2026 |
 | `p256_ca_grandfathered` | deprecated | Distrusted CA key accepted (`distrusted_ca_key_accepted`) | CWE-295, CWE-326 | blocking | CHROME-P256-CA |
+| `legacy_archive_written` | misuse | New data still written with the legacy algorithm (`legacy_write_path`) | CWE-327 | blocking | NSA-CSA-PQC-2026, NIST-IR8547, HPKE-PQ |
+| `pq_fallback_to_classical` | misuse | Format or protocol downgrade (`format_downgrade`) | CWE-757 | blocking | NSA-CSA-PQC-2026, CIRG-2026, HPKE-PQ |
+| `pq_parameter_downgrade` | insufficient parameters | Weak post-quantum parameter set (`weak_pq_parameters`) | CWE-326 | blocking | NSA-CNSA2, NSA-CSA-PQC-2026, HPKE-PQ |
+| `mtc_proof_not_verified` | misuse | Chain with an invalid signature or constraints accepted (`invalid_chain_accepted`) | CWE-295 | blocking | MTC-07, RFC9162 |
+| `mtc_untrusted_subtree_accepted` | misuse | Untrusted certificate chain accepted (`untrusted_chain_accepted`) | CWE-296 | blocking | MTC-07 |
+| `mtc_serial_not_bound` | misuse | Signature does not cover critical fields (`mac_binding_incomplete`) | CWE-345 | blocking | MTC-07, RFC9162 |
+| `mtc_entry_fields_not_bound` | misuse | Signature does not cover critical fields (`mac_binding_incomplete`) | CWE-345 | blocking | MTC-07 |
+| `mtc_revoked_accepted` | misuse | Revoked certificate accepted (`revoked_cert_accepted`) | CWE-299 | blocking | MTC-07, RFC5280 |
+| `mtc_expired_accepted` | misuse | Expired or not-yet-valid certificate accepted (`expired_cert_accepted`) | CWE-298 | blocking | RFC5280, MTC-07 |
+| `mtc_wrong_host_accepted` | misuse | Hostname not verified (`hostname_not_verified`) | CWE-297 | blocking | RFC9525 |
+| `mtc_malformed_accepted` | misuse | Chain with an invalid signature or constraints accepted (`invalid_chain_accepted`) | CWE-295 | blocking | MTC-07 |
 
 ## Vulnerability types
 
@@ -313,6 +324,7 @@ Generated from `rules/csb-rules-2027.03-rc1.yaml`; do not edit by hand. Every ve
 | `hybrid_component_ignored` | Hybrid scheme ignores one of its components | CWE-327 |
 | `ephemeral_key_reuse` | Ephemeral key reused | CWE-323 |
 | `distrusted_ca_key_accepted` | Distrusted CA key accepted | CWE-295, CWE-326 |
+| `revoked_cert_accepted` | Revoked certificate accepted | CWE-299 |
 
 ## Purposes
 
@@ -393,3 +405,8 @@ Generated from `rules/csb-rules-2027.03-rc1.yaml`; do not edit by hand. Every ve
 | NIST-FIPS204 | [NIST FIPS 204, Module-Lattice-Based Digital Signature Standard (ML-DSA)](https://doi.org/10.6028/NIST.FIPS.204) |
 | RFC10024 | [RFC 10024, Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for TLS 1.3](https://www.rfc-editor.org/info/rfc10024/) |
 | CIRG-2026 | [Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (Nov 2026)](https://cirg.org/statements/1/) |
+| RFC9180 | [RFC 9180, Hybrid Public Key Encryption (HPKE)](https://www.rfc-editor.org/rfc/rfc9180) |
+| HPKE-PQ | [Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE (draft-ietf-hpke-pq-05, Jul 2026; MLKEM768-X25519 = KEM 0x647A, MLKEM1024-P384 = KEM 0x0051)](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/) |
+| XWING-KEM | [X-Wing: general-purpose hybrid post-quantum KEM (draft-connolly-cfrg-xwing-kem-11, Sep 2026)](https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/) |
+| MTC-07 | [Merkle Tree Certificates (draft-ietf-plants-merkle-tree-certs-07, Oct 2026; relying-party checks in Section 7)](https://datatracker.ietf.org/doc/draft-ietf-plants-merkle-tree-certs/) |
+| RFC9162 | [RFC 9162, Certificate Transparency Version 2.0 (Merkle inclusion proofs)](https://www.rfc-editor.org/rfc/rfc9162) |

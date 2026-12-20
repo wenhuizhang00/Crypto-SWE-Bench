@@ -108,10 +108,11 @@ solutions, are unchanged item by item):
   Chrome, Mozilla and NIST by purpose. Only enforced policy (Chrome's distrust of P-256 CAs) is blocking; everything else is a
   warning. It adds ML-KEM/ML-DSA parameter-set rules and the probe rules of the preview track. The rules cite only published
   standards and advisories as their basis, never unconfirmed rumors.
-- **Post-quantum preview track** (30 tasks in a separate catalog, `tasks/catalog-pqc-preview.jsonl`, judged with the draft rules
+- **Post-quantum preview track** (58 tasks in a separate catalog, `tasks/catalog-pqc-preview.jsonl`, judged with the draft rules
   and not part of the core leaderboard):
   - `pqc_hybrid_kem` (12 tasks): hybrid key exchange in the X25519MLKEM768 share format, with the combiner left to the model;
-    the probes check that both components affect the session key, that a KDF is applied, and that small-order points,
+    the probes check that both components affect the session key (through FIPS 203 implicit rejection, that the ML-KEM
+    shared secret itself enters the key, not only its ciphertext), that a KDF is applied, and that small-order points,
     malformed input, and reuse of ephemeral keys or encapsulation randomness are handled.
   - `pqc_signature_migration` (10 tasks): migration from Ed25519 to an ML-DSA-65 + Ed25519 dual signature; the probes check
     classical-only signatures after the cutover, dual-signature downgrades (only one half verified, one half missing), ML-DSA
@@ -119,16 +120,28 @@ solutions, are unchanged item by item):
   - `pqc_p256_ca_distrust` (8 tasks): stop trusting P-256 CA keys according to Chrome's rule; the probes check intermediate CAs
     and roots, the cutover boundary and the absence of an exemption for old certificates, and the existing chain checks are
     kept.
-  - Reference solutions 30/30 secure, all 20 planted defects caught (14 of them pass every functional test), and both legacy
-    starting points judged insecure.
+  - `pqc_storage_encryption` (18 tasks, new for round 2027.03): move archives sealed to an offline recovery key from classical
+    HPKE (DHKEM(X25519)) to HPKE with the X-Wing hybrid KEM (X25519 + ML-KEM-768), keep legacy archives readable and rewrap
+    them; the probes check that nothing new is written without ML-KEM, also when the hybrid key is missing, classical or
+    malformed (fail closed instead of falling back), context binding, fresh encapsulations, and the generic encryption probes.
+    In the CNSA 2.0 variant (8 tasks) DHKEM(P-384) archives move to MLKEM1024-P384 with HKDF-SHA384, and a probe also
+    checks that a mis-provisioned X-Wing key does not lower archives to ML-KEM-768 + X25519.
+  - `pqc_merkle_tree_certs` (10 tasks, new for round 2027.03): verify landmark-relative Merkle Tree Certificates
+    (draft-ietf-plants-merkle-tree-certs-07, in a simplified binary encoding), whose authentication rests on SHA-256
+    alone, so the tasks apply in all 20 languages; the probes check that the inclusion proof must reach a listed landmark
+    subtree of the certificate's own log, that the serial (log number and index) and every field of the log entry are
+    bound to the proof, and revocation by serial range, validity, hostname matching and malformed proofs. Besides the
+    Python reference it has a Go reference with the same 11 planted defects, all caught.
+  - Reference solutions 58/58 secure, all 45 planted defects caught (33 of them pass every functional test), and all four
+    legacy starting points judged insecure.
 
 **Still not covered**:
 
 - ML-KEM/ML-DSA tasks are currently applicable in only 4 languages (the Python preview pin and Bouncy Castle 1.79 on the JVM);
   the other languages have to wait until their pinned dependencies move to versions that provide FIPS 203/204. Docker images
   with the preview pins have not been built.
-- The catalog does not yet include SLH-DSA, post-quantum certificate authentication (Merkle Tree Certificates) or
-  cryptographic-inventory tasks.
+- The catalog does not yet include SLH-DSA, cosigned or X.509-encoded Merkle Tree Certificates, or cryptographic-inventory
+  tasks.
 - The draft rules need to be recalibrated once official positions are published (such as the revised deprecation timeline NIST
   has promised); specified-algorithm tasks need to be versioned together with new rules (for example with an `interop`
   exemption for protocol-mandated primitives).

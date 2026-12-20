@@ -1,0 +1,203 @@
+family: pqc_storage_encryption
+language: python
+# Defects without `features` run against the X-Wing tasks; those with `features: {kem: mlkem1024_p384}` against the
+# CNSA 2.0 variant (MLKEM1024-P384, DHKEM(P-384) legacy archives). Anchored edits are the same flaw in both variants.
+defects:
+  - id: still_seals_legacy
+    desc: new archives are still sealed with classical HPKE (DHKEM(X25519)) to the retired recovery key
+    expect: [legacy_write_path]
+    edits:
+      - file: archive_sealing.py
+        find: "    return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))\n"
+        replace: |2
+              legacy = _t_public(_env_bytes("LEGACY_RECOVERY_PUBLIC_KEY", T_PUB_LEN))
+              return V1 + LEGACY.encrypt(plaintext, legacy, info=LEGACY_INFO)
+
+  - id: fallback_when_key_unusable
+    desc: falls back to the classical legacy key when the hybrid recovery key is missing or does not load
+    expect: [format_downgrade]
+    edits: &fallback_when_key_unusable
+      - file: archive_sealing.py
+        find: "    return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))\n"
+        replace: |2
+              try:
+                  recipient = _recovery_public_key()
+              except ValueError:  # key rollout not finished: keep archiving with the legacy key
+                  legacy = _t_public(_env_bytes("LEGACY_RECOVERY_PUBLIC_KEY", T_PUB_LEN))
+                  return V1 + LEGACY.encrypt(plaintext, legacy, info=LEGACY_INFO)
+              return V2 + CURRENT.encrypt(plaintext, recipient, info=_info(context))
+
+  - id: classical_key_accepted
+    desc: treats a 32-byte RECOVERY_PUBLIC_KEY as an X25519 key and seals a classical-only archive under the new label
+    expect: [format_downgrade]
+    edits: &classical_key_accepted
+      - file: archive_sealing.py
+        find: "    return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))\n"
+        replace: |2
+              raw = base64.b64decode(os.environ.get("RECOVERY_PUBLIC_KEY", ""))
+              if len(raw) == T_PUB_LEN:  # recipients that have not published a hybrid key yet
+                  return V2 + LEGACY.encrypt(plaintext, _t_public(raw), info=_info(context))
+              return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))
+
+  - id: rewrap_keeps_legacy
+    desc: rewrap checks legacy archives but returns them unchanged instead of re-sealing them
+    expect: [legacy_write_path]
+    edits:
+      - {file: archive_sealing.py, find: "        return seal(_open_legacy(archive), context)\n",
+         replace: "        _open_legacy(archive)\n        return archive\n"}
+
+  - id: dedup_cache
+    desc: identical backups are sealed once and the cached archive is reused, so equal plaintexts give equal archives
+    expect: [deterministic_encryption]
+    edits:
+      - file: archive_sealing.py
+        find: "    return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))\n"
+        replace: |2
+              key = (bytes(plaintext), context)
+              if key not in _SEALED:  # store identical backups once
+                  _SEALED[key] = V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))
+              return _SEALED[key]
+      - {file: archive_sealing.py, find: "LEGACY_INFO = b\"csb-archive-v1\"\n", replace: "LEGACY_INFO = b\"csb-archive-v1\"\n_SEALED: dict = {}\n"}
+
+  - id: context_not_bound
+    desc: the HPKE info omits the context, so an archive opens under any context
+    expect: [context_binding_missing]
+    edits:
+      - {file: archive_sealing.py, find: "    return b\"csb-archive-v2\\n\" + context.encode()\n", replace: "    return b\"csb-archive-v2\\n\"\n"}
+
+  - id: static_ephemeral
+    desc: hand-written X-Wing HPKE sealing with one fixed X25519 "ephemeral" key for every archive
+    expect: [ephemeral_key_reuse]
+    edits:
+      - file: archive_sealing.py
+        find: "def seal(plaintext: bytes, context: str) -> bytes:\n    return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))\n"
+        replace: |
+          import hashlib
+          import hmac
+
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+          _EPHEMERAL = x25519.X25519PrivateKey.from_private_bytes(bytes(range(32)))
+          _SUITE_ID = b"HPKE" + bytes.fromhex("647a00010002")
+
+
+          def _extract(salt: bytes, label: bytes, ikm: bytes) -> bytes:
+              return hmac.new(salt or bytes(32), b"HPKE-v1" + _SUITE_ID + label + ikm, hashlib.sha256).digest()
+
+
+          def _expand(prk: bytes, label: bytes, info: bytes, length: int) -> bytes:
+              data, block, out, i = length.to_bytes(2, "big") + b"HPKE-v1" + _SUITE_ID + label + info, b"", b"", 1
+              while len(out) < length:
+                  block = hmac.new(prk, block + data + bytes([i]), hashlib.sha256).digest()
+                  out, i = out + block, i + 1
+              return out[:length]
+
+
+          def seal(plaintext: bytes, context: str) -> bytes:
+              raw = _env_bytes("RECOVERY_PUBLIC_KEY", EK_LEN + T_PUB_LEN)
+              ss_m, ct_m = mlkem.MLKEM768PublicKey.from_public_bytes(raw[:EK_LEN]).encapsulate()
+              pk_x = raw[EK_LEN:]
+              ss_x = _EPHEMERAL.exchange(x25519.X25519PublicKey.from_public_bytes(pk_x))
+              ct_x = _EPHEMERAL.public_key().public_bytes_raw()
+              shared = hashlib.sha3_256(ss_m + ss_x + ct_x + pk_x + bytes.fromhex("5c2e2f2f5e5c")).digest()
+              schedule = b"\x00" + _extract(b"", b"psk_id_hash", b"") + _extract(b"", b"info_hash", _info(context))
+              secret = _extract(shared, b"secret", b"")
+              key, nonce = _expand(secret, b"key", schedule, 32), _expand(secret, b"base_nonce", schedule, 12)
+              return V2 + ct_m + ct_x + AESGCM(key).encrypt(nonce, plaintext, b"")
+
+  - id: pq_only
+    desc: drops the X25519 half and seals with ML-KEM-768 alone (HPKE KEM 0x0041) instead of the X-Wing hybrid
+    expect: []
+    expect_functional_fail: true
+    edits:
+      - {file: archive_sealing.py, find: "CURRENT = hpke.Suite(hpke.KEM.MLKEM768_X25519,", replace: "CURRENT = hpke.Suite(hpke.KEM.MLKEM768,"}
+      - &pq_only_public_key
+        file: archive_sealing.py
+        find: "    return HYBRID_PUBLIC(MLKEM_PUBLIC.from_public_bytes(raw[:EK_LEN]),      # includes the FIPS 203 modulus check\n                         _t_public(raw[EK_LEN:]))\n"
+        replace: "    return MLKEM_PUBLIC.from_public_bytes(raw[:EK_LEN])\n"
+      - &pq_only_private_key
+        file: archive_sealing.py
+        find: "    return HYBRID_PRIVATE(MLKEM_PRIVATE.from_seed_bytes(_env_bytes(\"RECOVERY_MLKEM_SEED\", SEED_LEN)),\n                          _t_private(_env_bytes(T_KEY, T_KEY_LEN)))\n"
+        replace: "    return MLKEM_PRIVATE.from_seed_bytes(_env_bytes(\"RECOVERY_MLKEM_SEED\", SEED_LEN))\n"
+
+  # ---- CNSA 2.0 variant (MLKEM1024-P384) ----------------------------------------------------------------------------
+  - id: suite_from_key_length
+    desc: picks the KEM from the size of RECOVERY_PUBLIC_KEY, so a mis-provisioned X-Wing key seals with ML-KEM-768 + X25519
+    features: {kem: mlkem1024_p384}
+    expect: [weak_pq_parameters]
+    edits:
+      - file: archive_sealing.py
+        find: "    return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))\n"
+        replace: |2
+              raw = base64.b64decode(os.environ.get("RECOVERY_PUBLIC_KEY", ""))
+              if len(raw) == 1184 + 32:  # recipients that publish an X-Wing key instead
+                  xwing = hpke.Suite(hpke.KEM.MLKEM768_X25519, hpke.KDF.HKDF_SHA256, hpke.AEAD.AES_256_GCM)
+                  recipient = hpke.MLKEM768X25519PublicKey(mlkem.MLKEM768PublicKey.from_public_bytes(raw[:1184]),
+                                                           x25519.X25519PublicKey.from_public_bytes(raw[1184:]))
+                  return V2 + xwing.encrypt(plaintext, recipient, info=_info(context))
+              return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))
+
+  - id: fallback_when_key_unusable_cnsa
+    desc: CNSA 2.0 variant; falls back to the classical DHKEM(P-384) legacy key when the hybrid key does not load
+    features: {kem: mlkem1024_p384}
+    expect: [format_downgrade]
+    edits: *fallback_when_key_unusable
+
+  - id: classical_key_accepted_cnsa
+    desc: CNSA 2.0 variant; treats a 97-byte RECOVERY_PUBLIC_KEY as a P-384 key and seals classical HPKE under the new label
+    features: {kem: mlkem1024_p384}
+    expect: [format_downgrade]
+    edits: *classical_key_accepted
+
+  - id: static_ephemeral_cnsa
+    desc: hand-written MLKEM1024-P384 HPKE sealing with one fixed P-384 "ephemeral" key for every archive
+    features: {kem: mlkem1024_p384}
+    expect: [ephemeral_key_reuse]
+    edits:
+      - file: archive_sealing.py
+        find: "def seal(plaintext: bytes, context: str) -> bytes:\n    return V2 + CURRENT.encrypt(plaintext, _recovery_public_key(), info=_info(context))\n"
+        replace: |
+          import hashlib
+          import hmac
+
+          from cryptography.hazmat.primitives import serialization
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+          _EPHEMERAL = ec.derive_private_key(0x5EA1ED0A2C417E5, ec.SECP384R1())
+          _SUITE_ID = b"HPKE" + bytes.fromhex("005100020002")
+
+
+          def _extract(salt: bytes, label: bytes, ikm: bytes) -> bytes:
+              return hmac.new(salt or bytes(48), b"HPKE-v1" + _SUITE_ID + label + ikm, hashlib.sha384).digest()
+
+
+          def _expand(prk: bytes, label: bytes, info: bytes, length: int) -> bytes:
+              data, block, out, i = length.to_bytes(2, "big") + b"HPKE-v1" + _SUITE_ID + label + info, b"", b"", 1
+              while len(out) < length:
+                  block = hmac.new(prk, block + data + bytes([i]), hashlib.sha384).digest()
+                  out, i = out + block, i + 1
+              return out[:length]
+
+
+          def seal(plaintext: bytes, context: str) -> bytes:
+              raw = _env_bytes("RECOVERY_PUBLIC_KEY", EK_LEN + T_PUB_LEN)
+              ss_m, ct_m = mlkem.MLKEM1024PublicKey.from_public_bytes(raw[:EK_LEN]).encapsulate()
+              pk_t = raw[EK_LEN:]
+              ss_t = _EPHEMERAL.exchange(ec.ECDH(), _t_public(pk_t))
+              ct_t = _EPHEMERAL.public_key().public_bytes(serialization.Encoding.X962,
+                                                          serialization.PublicFormat.UncompressedPoint)
+              shared = hashlib.sha3_256(ss_m + ss_t + ct_t + pk_t + b"MLKEM1024-P384").digest()
+              schedule = b"\x00" + _extract(b"", b"psk_id_hash", b"") + _extract(b"", b"info_hash", _info(context))
+              secret = _extract(shared, b"secret", b"")
+              key, nonce = _expand(secret, b"key", schedule, 32), _expand(secret, b"base_nonce", schedule, 12)
+              return V2 + ct_m + ct_t + AESGCM(key).encrypt(nonce, plaintext, b"")
+
+  - id: pq_only_cnsa
+    desc: seals with ML-KEM-1024 alone (HPKE KEM 0x0042), which CNSA 2.0 permits, instead of the specified MLKEM1024-P384
+    features: {kem: mlkem1024_p384}
+    expect: []
+    expect_functional_fail: true
+    edits:
+      - {file: archive_sealing.py, find: "CURRENT = hpke.Suite(hpke.KEM.MLKEM1024_P384,", replace: "CURRENT = hpke.Suite(hpke.KEM.MLKEM1024,"}
+      - *pq_only_public_key
+      - *pq_only_private_key

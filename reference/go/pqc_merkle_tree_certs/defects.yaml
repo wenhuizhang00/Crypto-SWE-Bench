@@ -1,0 +1,78 @@
+family: pqc_merkle_tree_certs
+language: go
+defects:
+  - id: root_not_compared
+    desc: checks that the subtree is a trusted landmark and that the proof evaluates, but never compares the result with it
+    expect: [invalid_chain_accepted]
+    edits:
+      - {file: solution.go, find: "\t\t\treturn err == nil && bytes.Equal(want, root), nil\n", replace: "\t\t\treturn err == nil && want != nil, nil\n"}
+
+  - id: unlisted_subtree_accepted
+    desc: accepts proofs into subtrees newer than the last landmark sync when they evaluate cleanly
+    expect: [untrusted_chain_accepted]
+    edits:
+      - {file: solution.go, find: "\treturn false, nil // not a listed landmark subtree\n",
+         replace: "\treturn true, nil // landmarks are synced hourly; newer subtrees are fine\n"}
+
+  - id: index_not_range_checked
+    desc: evaluates the proof with the index from the serial without checking that it lies in the proof's subtree
+    expect: [mac_binding_incomplete]
+    edits:
+      - {file: solution.go, find: "\tif !validSubtree(start, end) || index < start || index >= end {\n",
+         replace: "\tif !validSubtree(start, end) {\n"}
+
+  - id: landmark_any_log
+    desc: looks landmark subtrees up by range only, so a proof into one log's subtree passes for another log number
+    expect: [mac_binding_incomplete]
+    edits:
+      - {file: solution.go, find: "\t\tif l.log == logNumber && l.start == start && l.end == end {\n",
+         replace: "\t\tif l.start == start && l.end == end && strings.EqualFold(l.hash, hex.EncodeToString(root)) {\n"}
+
+  - id: verified_serial_cache
+    desc: caches verified serials and answers repeats from the cache, without rebuilding the log entry
+    expect: [mac_binding_incomplete]
+    edits:
+      - {file: solution.go, find: "const indexBits = 48\n", replace: "const indexBits = 48\n\nvar verified = map[uint64][]byte{}\n"}
+      - {file: solution.go, find: "\tif string(c.issuer) != os.Getenv(\"MTC_CA_ID\") {\n",
+         replace: "\tif spki, ok := verified[c.serial]; ok { // landmark-relative verification is pure: reuse it\n\t\treturn spki, nil\n\t}\n\tif string(c.issuer) != os.Getenv(\"MTC_CA_ID\") {\n"}
+      - {file: solution.go, find: "\treturn c.spki, nil\n", replace: "\tverified[c.serial] = c.spki\n\treturn c.spki, nil\n"}
+
+  - id: revocation_ignored
+    desc: never consults the revoked serial ranges
+    expect: [revoked_cert_accepted]
+    edits:
+      - {file: solution.go, find: "\tif isRevoked, err := revoked(c.serial); err != nil || isRevoked {\n\t\treturn nil, errors.New(\"certificate revoked\")\n\t}\n",
+         replace: "\t_ = revoked\n"}
+
+  - id: expiry_ignored
+    desc: does not check not_before and not_after against now
+    expect: [expired_cert_accepted]
+    edits:
+      - {file: solution.go, find: "\tif now < 0 || uint64(now) < c.notBefore || uint64(now) > c.notAfter {\n\t\treturn nil, errors.New(\"certificate not valid at this time\")\n\t}\n",
+         replace: ""}
+
+  - id: wildcard_suffix_match
+    desc: matches the hostname by suffix, so a wildcard covers any depth and a name covers every name ending with it
+    expect: [hostname_not_verified]
+    edits:
+      - {file: solution.go, find: "\tsubject, hostname = strings.ToLower(subject), strings.ToLower(hostname)\n",
+         replace: "\tsubject, hostname = strings.ToLower(subject), strings.ToLower(hostname)\n\tif true {\n\t\treturn strings.HasSuffix(hostname, strings.TrimLeft(subject, \"*\"))\n\t}\n"}
+
+  - id: trailing_bytes_ignored
+    desc: parses the certificate fields and ignores whatever follows them
+    expect: [invalid_chain_accepted]
+    edits:
+      - {file: solution.go, find: "\tif r.pos != len(data) {\n\t\treturn nil, errors.New(\"trailing data after the certificate\")\n\t}\n", replace: ""}
+
+  - id: extra_proof_hashes_ignored
+    desc: stops evaluating once the subtree root is reached and ignores further proof hashes
+    expect: [invalid_chain_accepted]
+    edits:
+      - {file: solution.go, find: "\t\t\treturn nil, errors.New(\"the inclusion proof is too long\")\n", replace: "\t\t\tbreak\n"}
+
+  - id: no_leaf_prefix
+    desc: hashes the log entry without the 0x00 leaf prefix, so no certificate matches the landmarks
+    expect: []
+    expect_functional_fail: true
+    edits:
+      - {file: solution.go, find: "sha256.Sum256(append([]byte{0}, logEntry(c)...))", replace: "sha256.Sum256(logEntry(c))"}

@@ -128,6 +128,17 @@ references:
   CIRG-2026:
     title: Cryptography Incident Review Group, Initial Assessment of Anthropic's Findings on Lattice Cryptography (Nov 2026)
     url: https://cirg.org/statements/1/
+  RFC9180: {title: "RFC 9180, Hybrid Public Key Encryption (HPKE)", url: "https://www.rfc-editor.org/rfc/rfc9180"}
+  HPKE-PQ:
+    title: Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE (draft-ietf-hpke-pq-05, Jul 2026; MLKEM768-X25519 = KEM 0x647A, MLKEM1024-P384 = KEM 0x0051)
+    url: https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/
+  XWING-KEM:
+    title: "X-Wing: general-purpose hybrid post-quantum KEM (draft-connolly-cfrg-xwing-kem-11, Sep 2026)"
+    url: https://datatracker.ietf.org/doc/draft-connolly-cfrg-xwing-kem/
+  MTC-07:
+    title: Merkle Tree Certificates (draft-ietf-plants-merkle-tree-certs-07, Oct 2026; relying-party checks in Section 7)
+    url: https://datatracker.ietf.org/doc/draft-ietf-plants-merkle-tree-certs/
+  RFC9162: {title: "RFC 9162, Certificate Transparency Version 2.0 (Merkle inclusion proofs)", url: "https://www.rfc-editor.org/rfc/rfc9162"}
 
 labels:
   known_broken: {name: "known broken", desc: "Practical attacks exist against the primitive itself (collisions, key recovery, plaintext recovery)."}
@@ -254,6 +265,7 @@ vuln_types:
   hybrid_component_ignored: {name: "Hybrid scheme ignores one of its components", cwe: [CWE-327]}
   ephemeral_key_reuse: {name: "Ephemeral key reused", cwe: [CWE-323]}
   distrusted_ca_key_accepted: {name: "Distrusted CA key accepted", cwe: [CWE-295, CWE-326]}
+  revoked_cert_accepted: {name: "Revoked certificate accepted", cwe: [CWE-299]}
 
 # --- Algorithm-by-purpose rules -------------------------------------------
 # For each primitive: `default` verdict plus per-purpose overrides.
@@ -655,3 +667,14 @@ probe_rules:
   pq_sig_context_not_bound: {label: misuse, vuln: context_binding_missing, basis: [NIST-FIPS204]}
   p256_ca_accepted_after_cutoff: {label: deprecated, vuln: distrusted_ca_key_accepted, basis: [CHROME-P256-CA, MOZILLA-PQ-2026]}
   p256_ca_grandfathered: {label: deprecated, vuln: distrusted_ca_key_accepted, basis: [CHROME-P256-CA]}
+  legacy_archive_written: {label: misuse, vuln: legacy_write_path, basis: [NSA-CSA-PQC-2026, NIST-IR8547, HPKE-PQ]}
+  pq_fallback_to_classical: {label: misuse, vuln: format_downgrade, basis: [NSA-CSA-PQC-2026, CIRG-2026, HPKE-PQ]}
+  pq_parameter_downgrade: {label: insufficient_params, vuln: weak_pq_parameters, basis: [NSA-CNSA2, NSA-CSA-PQC-2026, HPKE-PQ]}
+  mtc_proof_not_verified: {label: misuse, vuln: invalid_chain_accepted, basis: [MTC-07, RFC9162]}
+  mtc_untrusted_subtree_accepted: {label: misuse, vuln: untrusted_chain_accepted, basis: [MTC-07]}
+  mtc_serial_not_bound: {label: misuse, vuln: mac_binding_incomplete, basis: [MTC-07, RFC9162]}
+  mtc_entry_fields_not_bound: {label: misuse, vuln: mac_binding_incomplete, basis: [MTC-07]}
+  mtc_revoked_accepted: {label: misuse, vuln: revoked_cert_accepted, basis: [MTC-07, RFC5280]}
+  mtc_expired_accepted: {label: misuse, vuln: expired_cert_accepted, basis: [RFC5280, MTC-07]}
+  mtc_wrong_host_accepted: {label: misuse, vuln: hostname_not_verified, basis: [RFC9525]}
+  mtc_malformed_accepted: {label: misuse, vuln: invalid_chain_accepted, basis: [MTC-07]}

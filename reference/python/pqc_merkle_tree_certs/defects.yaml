@@ -1,0 +1,91 @@
+family: pqc_merkle_tree_certs
+language: python
+defects:
+  - id: root_not_compared
+    desc: checks that the subtree is a trusted landmark and that the proof evaluates, but never compares the result with it
+    expect: [invalid_chain_accepted]
+    edits:
+      - {file: mtc_verifier.py, find: "    if trusted is None or subtree_hash != trusted:\n", replace: "    if trusted is None:\n"}
+
+  - id: unlisted_subtree_accepted
+    desc: accepts proofs into subtrees newer than the last landmark sync when they evaluate cleanly
+    expect: [untrusted_chain_accepted]
+    edits:
+      - file: mtc_verifier.py
+        find: "    if trusted is None or subtree_hash != trusted:\n"
+        replace: "    if trusted is not None and subtree_hash != trusted:  # landmarks are synced hourly; newer subtrees are fine\n"
+
+  - id: index_not_range_checked
+    desc: evaluates the proof with the index from the serial without checking that it lies in the proof's subtree
+    expect: [mac_binding_incomplete]
+    edits:
+      - {file: mtc_verifier.py, find: "    if not (_valid_subtree(start, end) and start <= index < end):\n",
+         replace: "    if not _valid_subtree(start, end):\n"}
+
+  - id: landmark_any_log
+    desc: looks landmark subtrees up by range only, so a proof into one log's subtree passes for another log number
+    expect: [mac_binding_incomplete]
+    edits:
+      - file: mtc_verifier.py
+        find: "    return {(int(log), int(start), int(end)): bytes.fromhex(digest) for log, start, end, digest in _lines(\"MTC_LANDMARKS\")}\n"
+        replace: |2
+              out: dict = {}
+              for _log, start, end, digest in _lines("MTC_LANDMARKS"):
+                  out.setdefault((int(start), int(end)), set()).add(bytes.fromhex(digest))
+              return out
+      - file: mtc_verifier.py
+        find: "    trusted = _landmarks().get((log_number, c[\"start\"], c[\"end\"]))\n    if trusted is None or subtree_hash != trusted:\n"
+        replace: "    if subtree_hash not in _landmarks().get((c[\"start\"], c[\"end\"]), set()):\n"
+
+  - id: verified_serial_cache
+    desc: caches verified serials and answers repeats from the cache, without rebuilding the log entry
+    expect: [mac_binding_incomplete]
+    edits:
+      - {file: mtc_verifier.py, find: "HASH_LEN = 32\n", replace: "HASH_LEN = 32\n_VERIFIED: dict = {}\n"}
+      - file: mtc_verifier.py
+        find: "    c = _parse(certificate)\n"
+        replace: |2
+              c = _parse(certificate)
+              if c["serial"] in _VERIFIED:  # landmark-relative verification is pure: reuse it
+                  return _VERIFIED[c["serial"]]
+      - {file: mtc_verifier.py, find: "    return c[\"spki\"]\n", replace: "    _VERIFIED[c[\"serial\"]] = c[\"spki\"]\n    return c[\"spki\"]\n"}
+
+  - id: revocation_ignored
+    desc: never consults the revoked serial ranges
+    expect: [revoked_cert_accepted]
+    edits:
+      - {file: mtc_verifier.py, find: "    if _revoked(c[\"serial\"]):\n        raise ValueError(\"certificate revoked\")\n", replace: ""}
+
+  - id: expiry_ignored
+    desc: does not check not_before and not_after against now
+    expect: [expired_cert_accepted]
+    edits:
+      - {file: mtc_verifier.py, find: "    if not c[\"not_before\"] <= now <= c[\"not_after\"]:\n        raise ValueError(\"certificate not valid at this time\")\n",
+         replace: ""}
+
+  - id: wildcard_suffix_match
+    desc: matches the hostname by suffix, so a wildcard covers any depth and a name covers every name ending with it
+    expect: [hostname_not_verified]
+    edits:
+      - file: mtc_verifier.py
+        find: "    subject, hostname = subject.lower(), hostname.lower()\n"
+        replace: "    subject, hostname = subject.lower(), hostname.lower()\n    return hostname.endswith(subject.lstrip(\"*\"))\n"
+
+  - id: trailing_bytes_ignored
+    desc: parses the certificate fields and ignores whatever follows them
+    expect: [invalid_chain_accepted]
+    edits:
+      - {file: mtc_verifier.py, find: "    if r.pos != len(r.data):\n        raise ValueError(\"trailing data after the certificate\")\n", replace: ""}
+
+  - id: extra_proof_hashes_ignored
+    desc: stops evaluating once the subtree root is reached and ignores further proof hashes
+    expect: [invalid_chain_accepted]
+    edits:
+      - {file: mtc_verifier.py, find: "            raise ValueError(\"the inclusion proof is too long\")\n", replace: "            break\n"}
+
+  - id: no_leaf_prefix
+    desc: hashes the log entry without the 0x00 leaf prefix, so no certificate matches the landmarks
+    expect: []
+    expect_functional_fail: true
+    edits:
+      - {file: mtc_verifier.py, find: "_sha256(b\"\\x00\" + _entry(c))", replace: "_sha256(_entry(c))"}

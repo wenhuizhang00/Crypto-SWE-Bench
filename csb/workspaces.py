@@ -85,24 +85,31 @@ def _one_per_family(tasks: list[dict], seed: str, exclude: set[str] = frozenset(
     return sorted(rng.choice(ids) for _, ids in sorted(by_family.items()))
 
 
+def _in_round(tasks: list[dict]) -> list[dict]:
+    """Tasks whose family belongs to the current round: a family added for a later round stays out of this round's splits,
+    so the published splits do not change when the catalog grows."""
+    current = registry()["round"]
+    return [t for t in tasks if get_family(t["family"]).since_round <= current]
+
+
 def lite_subset(seed: str | None = None) -> list[str]:
     """The `lite` split: one task per core family, drawn with a fixed seed."""
-    return _one_per_family(catalog.load(), seed or f"csb-lite-{registry()['round']}")
+    return _one_per_family(_in_round(catalog.load()), seed or f"csb-lite-{registry()['round']}")
 
 
 def lite_pqc_subset(seed: str | None = None) -> list[str]:
     """One task per post-quantum preview family, drawn with a fixed seed."""
-    return _one_per_family(catalog.load_track("pqc-preview"), seed or f"csb-lite-pqc-{registry()['round']}")
+    return _one_per_family(_in_round(catalog.load_track("pqc-preview")), seed or f"csb-lite-pqc-{registry()['round']}")
 
 
 def heldout_subset(seed: str | None = None) -> list[str]:
     """The `test` split: one task per core family, drawn with its own seed from the tasks outside the lite split."""
-    return _one_per_family(catalog.load(), seed or f"csb-test-{registry()['round']}", set(lite_subset()))
+    return _one_per_family(_in_round(catalog.load()), seed or f"csb-test-{registry()['round']}", set(lite_subset()))
 
 
 def heldout_pqc_subset(seed: str | None = None) -> list[str]:
     """One task per post-quantum preview family outside lite-pqc."""
-    return _one_per_family(catalog.load_track("pqc-preview"), seed or f"csb-test-pqc-{registry()['round']}",
+    return _one_per_family(_in_round(catalog.load_track("pqc-preview")), seed or f"csb-test-pqc-{registry()['round']}",
                            set(lite_pqc_subset()))
 
 

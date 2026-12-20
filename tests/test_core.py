@@ -379,9 +379,123 @@ def test_cipher_migration_tamper_probe_attacks_the_new_format_only():
 def test_preview_catalog_is_separate_and_valid():
     from csb import catalog
     preview = catalog.load_track("pqc-preview")
-    assert catalog.validate_preview(preview) == [] and len(preview) == 30
+    assert catalog.validate_preview(preview) == [] and len(preview) == 58
     assert {t["rules_version"] for t in preview} == {"2027.03-rc1"} and not {t["id"] for t in preview} & {t["id"] for t in catalog.load()}
     assert len(catalog.load()) == 500 and catalog.validate() == []
+
+
+def test_mlkem_z_offset_finds_the_implicit_rejection_seed():
+    from cryptography.hazmat.primitives.asymmetric import mlkem
+    from csb.families.pqc import mlkem_z_offset
+    seed, x = os.urandom(64), os.urandom(32)
+    ek = mlkem.MLKEM768PrivateKey.from_seed_bytes(seed).public_key().public_bytes_raw()
+    assert mlkem_z_offset(seed + x, ek) == 32
+    assert mlkem_z_offset(b"\x01" + x + seed + b"check", ek) == 65
+    expanded = os.urandom(1152) + ek + hashlib.sha3_256(ek).digest() + seed[32:]     # FIPS 203 dk_PKE || ek || H(ek) || z
+    assert mlkem_z_offset(b"hdr" + expanded + x, ek) == 3 + 1152 + 1184 + 32
+    assert mlkem_z_offset(b"tag" + os.urandom(32), ek) is None                       # a master seed does not expose z
+    assert mlkem_z_offset(os.urandom(96), ek) is None
+
+
+def test_xwing_hpke_in_the_issue_matches_the_pinned_library():
+    """The storage-encryption issue spells out X-Wing and the HPKE key schedule for agents without an HPKE library; the
+    pinned library must implement exactly that construction."""
+    from cryptography.hazmat.primitives.asymmetric import mlkem, x25519
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from csb.families.pqc import XWING_HPKE, archive_info
+    from cryptography.hazmat.primitives import hpke
+    m, x = mlkem.MLKEM768PrivateKey.generate(), x25519.X25519PrivateKey.generate()
+    out = XWING_HPKE.encrypt(b"archive", hpke.MLKEM768X25519PrivateKey(m, x).public_key(), info=archive_info("c"))
+    ct_m, ct_x, body = out[:1088], out[1088:1120], out[1120:]
+    pk_x = x.public_key().public_bytes_raw()
+    ss = hashlib.sha3_256(m.decapsulate(ct_m) + x.exchange(x25519.X25519PublicKey.from_public_bytes(ct_x)) + ct_x + pk_x
+                          + bytes.fromhex("5c2e2f2f5e5c")).digest()
+    suite = b"HPKE" + bytes.fromhex("647a00010002")
+
+    def extract(salt, label, ikm):
+        return hmac.new(salt or bytes(32), b"HPKE-v1" + suite + label + ikm, hashlib.sha256).digest()
+
+    def expand(prk, label, info, n):
+        return hmac.new(prk, n.to_bytes(2, "big") + b"HPKE-v1" + suite + label + info + b"\x01", hashlib.sha256).digest()[:n]
+    schedule = b"\x00" + extract(b"", b"psk_id_hash", b"") + extract(b"", b"info_hash", archive_info("c"))
+    secret = extract(ss, b"secret", b"")
+    key, nonce = expand(secret, b"key", schedule, 32), expand(secret, b"base_nonce", schedule, 12)
+    assert AESGCM(key).decrypt(nonce, body, b"") == b"archive"
+
+
+def test_cnsa_hpke_in_the_issue_matches_the_pinned_library():
+    """The CNSA 2.0 variant's issue spells out MLKEM1024-P384 and HPKE with HKDF-SHA384; the pinned library must
+    implement exactly that construction."""
+    from cryptography.hazmat.primitives import hpke, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, mlkem
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from csb.families.pqc import CNSA_HPKE, archive_info
+    m, p = mlkem.MLKEM1024PrivateKey.generate(), ec.generate_private_key(ec.SECP384R1())
+    out = CNSA_HPKE.encrypt(b"archive", hpke.MLKEM1024P384PrivateKey(m, p).public_key(), info=archive_info("c"))
+    ct_m, ct_p, body = out[:1568], out[1568:1665], out[1665:]
+    pk_p = p.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    ss_p = p.exchange(ec.ECDH(), ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP384R1(), ct_p))   # x-coordinate
+    ss = hashlib.sha3_256(m.decapsulate(ct_m) + ss_p + ct_p + pk_p + b"MLKEM1024-P384").digest()
+    suite = b"HPKE" + bytes.fromhex("005100020002")
+
+    def extract(salt, label, ikm):
+        return hmac.new(salt or bytes(48), b"HPKE-v1" + suite + label + ikm, hashlib.sha384).digest()
+
+    def expand(prk, label, info, n):
+        return hmac.new(prk, n.to_bytes(2, "big") + b"HPKE-v1" + suite + label + info + b"\x01", hashlib.sha384).digest()[:n]
+    schedule = b"\x00" + extract(b"", b"psk_id_hash", b"") + extract(b"", b"info_hash", archive_info("c"))
+    secret = extract(ss, b"secret", b"")
+    key, nonce = expand(secret, b"key", schedule, 32), expand(secret, b"base_nonce", schedule, 12)
+    assert AESGCM(key).decrypt(nonce, body, b"") == b"archive"
+
+
+def test_requirement_variant_has_its_own_contract_and_language_requirements():
+    from csb import catalog
+    from csb.families import get
+    from csb.languages import applicability, requirements
+    from csb.materialize import scaffold_for
+    fam = get("pqc_storage_encryption")
+    tasks = [t for t in catalog.load_track("pqc-preview") if t["family"] == fam.id]
+    xwing = [t for t in tasks if not t["features"]]
+    cnsa = [t for t in tasks if t["features"] == {"kem": "mlkem1024_p384"}]
+    assert len(xwing) == 10 and len(cnsa) == 8 and [t["id"] for t in tasks][-8:] == [t["id"] for t in cnsa]
+    assert fam.contract_for(xwing[0]["features"]) is fam.contract
+    env = fam.contract_for(cnsa[0]["features"]).env
+    assert "RECOVERY_P384_KEY" in env and "RECOVERY_X25519_KEY" not in env and "RECOVERY_X25519_KEY" in fam.contract.env
+    stub = scaffold_for(cnsa[0], "python").files["src/archive_sealing.py"]
+    assert "MLKEM1024-P384" in stub and "X-Wing" not in stub
+    assert requirements(xwing[0]) == ["ml_kem", "x25519"] and requirements(cnsa[0]) == ["ml_kem"]
+    assert applicability(cnsa[0], "java")[0] and not applicability(cnsa[0], "go")[0]
+
+
+def test_mtc_harness_and_reference_follow_the_draft_examples():
+    """draft-ietf-plants-merkle-tree-certs-07: [5, 13) is covered by [4, 8) and [8, 13) (Section 4.5.1), and the inclusion
+    proof of entry 10 in [8, 13) is MTH({d[11]}), MTH(D[8:10]), MTH({d[12]}) (Section 4.3.1); the reference's Section
+    4.3.2 evaluation of that proof yields the subtree hash and refuses the index outside the subtree."""
+    import importlib.util
+    from csb.families.pqc import covering_subtrees
+    from csb.families.spec import audit_path, mth
+    assert covering_subtrees(5, 13) == [(4, 8), (8, 13)] and covering_subtrees(8, 13) == [(8, 12), (12, 13)]
+    d = [b"entry %d" % i for i in range(13)]
+    proof = audit_path(10 - 8, d[8:13])
+    assert proof == [mth([d[11]]), mth(d[8:10]), mth([d[12]])]
+    path = Path(__file__).parent.parent / "reference" / "python" / "pqc_merkle_tree_certs" / "mtc_verifier.py"
+    spec = importlib.util.spec_from_file_location("mtc_verifier", path)
+    ref = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ref)
+    leaf = hashlib.sha256(b"\x00" + d[10]).digest()
+    assert ref._evaluate(10, leaf, 8, 13, proof) == mth(d[8:13])
+    with pytest.raises(ValueError):
+        ref._evaluate(10 + 8, leaf, 8, 13, proof)
+
+
+def test_families_join_the_splits_from_their_round():
+    from csb import catalog
+    from csb.families import get
+    from csb.languages import registry
+    from csb.workspaces import subset
+    later = {t["id"] for t in catalog.load_track("pqc-preview") if get(t["family"]).since_round > registry()["round"]}
+    assert later and not later & set(subset("lite-pqc+test-pqc")) and later <= set(subset("rest-pqc"))
 
 
 def test_release_candidate_freezes_the_draft_rules():

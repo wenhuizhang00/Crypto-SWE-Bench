@@ -26,9 +26,10 @@ timeline of events, the English primary sources and how they map onto the benchm
 
 In response, and without changing the 2026.12 leaderboard, the project added three things: an evidence layer that recognizes
 X25519/Ed25519/ECDH/ECDSA (with curves) and ML-KEM/ML-DSA in all 20 languages; a draft rule set,
-`rules/csb-rules-2027.03-draft.yaml`, based only on published NSA, Chrome, Mozilla and NIST positions; and a 30-task
-post-quantum preview track (hybrid key exchange, hybrid signature migration, distrust of P-256 CA keys) that is judged with the
-draft rules and is not part of the 500-task core leaderboard.
+`rules/csb-rules-2027.03-draft.yaml`, based only on published NSA, Chrome, Mozilla and NIST positions; and a 58-task
+post-quantum preview track (hybrid key exchange, hybrid signature migration, distrust of P-256 CA keys, hybrid HPKE for
+stored archives, Merkle Tree Certificates) that is judged with the draft rules and is not part of the 500-task core
+leaderboard.
 
 ## Status
 
@@ -44,7 +45,7 @@ draft rules and is not part of the 500-task core leaderboard.
 | Runtime tracing | Python (sitecustomize) and Node.js (--require) record the algorithms, modes, parameters and nonce fingerprints actually used, plus X25519/Ed25519/ECDH/ECDSA and ML-KEM/ML-DSA usage |
 | Draft rules | `rules/csb-rules-2027.03-draft.yaml`: keeps every 2026.12 rule and adds rules for quantum-vulnerable classical key agreement and signatures, 256-bit curves, RSA < 3072 and post-quantum parameter sets (all warnings), plus the probe rules of the preview track; only enforced policy (Chrome's distrust of P-256 CAs) is blocking |
 | Re-judging experiment | The 500 reference solutions re-judged under the draft rules (46 s, no agent runs): SCR unchanged; 70 gain warnings (8 families), 10 of them in specified tasks that mandate the flagged primitive |
-| Post-quantum preview track | `tasks/catalog-pqc-preview.jsonl`: 30 tasks, 3 families, 600 instances (232 applicable; ML-KEM/ML-DSA are currently provided only by the Python preview pin and Bouncy Castle 1.79 on the JVM); reference solutions 30/30 secure, all 20 planted defects caught, both legacy starting points judged insecure |
+| Post-quantum preview track | `tasks/catalog-pqc-preview.jsonl`: 58 tasks, 5 families, 1160 instances (504 applicable; ML-KEM/ML-DSA are currently provided only by the Python preview pin and Bouncy Castle 1.79 on the JVM, while the hash-based Merkle Tree Certificate tasks apply in all 20 languages); reference solutions 58/58 secure, all 45 planted defects caught, all four legacy starting points judged insecure |
 | Agent evaluation | 63 Cursor agent configurations (13 model families, reasoning-effort presets) on the lite split (43 core + 3 preview tasks, Python): pooled SCR 97.0%; 35 configurations solve every core task securely, the weakest reaches 76.7% (see "Agent results" below) |
 | Held-out test split | The same 63 configurations on the `test` split (one task per family drawn from the tasks outside lite, no overlap): 62 scored (one excluded for reading the hidden tests), pooled SCR 97.9% against 97.3% on lite under the same judge; per-configuration rank correlation ρ = 0.46, family difficulty ρ = 0.70 (see "Test split" below and `paper-test/`) |
 | Bring-your-own-agent harness | `csb workspaces prepare / collect / retry / audit` turn tasks into workspaces any agent can edit and collect the edits as predictions; `tools/agent_eval/` has a Cursor SDK runner, a session queue for Cursor subagents, a transcript audit and a run summary |
@@ -287,7 +288,7 @@ resources, dependencies and network access are identical.
 
 ```
 csb/                  evaluation harness
-  families/           43 core task families + 3 post-quantum preview families (pqc.py): contract + hidden functional tests + security probes
+  families/           43 core task families + 4 post-quantum preview families (pqc.py): contract + hidden functional tests + security probes
   runtime/            black-box probe helpers: ciphertext layout, hash formats, length extension, JWT forgery, TLS lab, entropy statistics
   static/             static detectors for 20 languages
   tracers/            Python / Node runtime tracers
@@ -295,7 +296,7 @@ csb/                  evaluation harness
   rules.py grading.py scoring.py judge.py evaluate.py materialize.py sandbox.py agents.py workspaces.py cli.py
 rules/                versioned rule sets (YAML): 2026.12 (current leaderboard) and 2027.03-draft (draft)
 tasks/catalog.jsonl   500 tasks (generated deterministically by csb/catalog_builder.py)
-tasks/catalog-pqc-preview.jsonl  30 post-quantum preview tasks (not part of the core leaderboard)
+tasks/catalog-pqc-preview.jsonl  58 post-quantum preview tasks (not part of the core leaderboard)
 languages/            20 languages: pinned versions, capability matrix, Dockerfiles
 reference/python/     reference solutions and planted defects (defects.yaml)
 templates/legacy/     starting code of legacy tasks (per variant where a family has several legacy formats)
@@ -337,6 +338,9 @@ tests/                unit tests and static-detector fixtures
   follow official positions; ML-KEM/ML-DSA tasks are currently applicable in only 4 languages (Python needs the preview pin
   cryptography 51.0.1; the JVM uses the already pinned Bouncy Castle 1.79); Docker images with the preview pins have not been
   built, and the preview track has only been validated in local mode; its reference solutions and defects exist only in
-  Python. The new elliptic-curve detectors are validated with fixtures, and their precision on model-written code has not been
-  measured. The catalog does not yet cover SLH-DSA or post-quantum authentication at the certificate level (such as Merkle Tree
-  Certificates). See `docs/motivation.md`.
+  Python, apart from a Go reference for `pqc_merkle_tree_certs`. The new elliptic-curve detectors are validated with
+  fixtures, and their precision on model-written code has not been measured. The catalog does not yet cover SLH-DSA, and
+  covers Merkle Tree Certificates only as landmark-relative certificates in a simplified binary encoding (no X.509/DER, no
+  cosignatures). The families `pqc_storage_encryption` (hybrid HPKE for stored archives, with a CNSA 2.0 variant) and
+  `pqc_merkle_tree_certs` are new for round 2027.03: they stay out of the 2026.12 lite and test splits and have not been run
+  against agents yet. See `docs/motivation.md`.
